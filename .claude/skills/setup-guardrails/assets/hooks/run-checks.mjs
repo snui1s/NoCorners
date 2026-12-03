@@ -30,18 +30,22 @@ function failure(command, run) {
 
 export function runChecks({ mode, root, stdin }) {
   const payload = parse(stdin);
-  if (payload.stop_hook_active === true) return { code: 0, message: "" };
+  // A stop hook that blocks again would loop forever, so once it has blocked it only reports.
+  const alreadyBlocked = payload.stop_hook_active === true;
 
   const configPath = join(root, ".claude/guardrails.json");
   if (!existsSync(configPath)) {
-    return { code: BLOCK, message: `Missing ${configPath}. Create it with {"fullCheck": "<command>", "fast": {"py": "<command with {files}>"}}; see .claude/hooks/guardrails.example.json.` };
+    return { code: BLOCK, message: `Missing ${configPath}. Create it with {"fullCheck": "<command>", "fast": {"py": "<command with {files}>"}}; see .claude/hooks/guardrails/guardrails.example.json.` };
   }
   const config = JSON.parse(readFileSync(configPath, "utf8"));
 
   if (mode === "full") {
     if (!config.fullCheck) return { code: 0, message: "" };
     const run = execute(config.fullCheck, root);
-    return run.status === 0 ? { code: 0, message: "" } : failure(config.fullCheck, run);
+    if (run.status === 0) return { code: 0, message: "" };
+    const problem = failure(config.fullCheck, run);
+    return alreadyBlocked ? { code: 0, message: `Still failing after the earlier block, not blocking again.
+${problem.message}` } : problem;
   }
 
   const edited = payload.tool_input?.file_path ?? changedFiles(root);
@@ -49,7 +53,7 @@ export function runChecks({ mode, root, stdin }) {
   for (const [extension, template] of Object.entries(config.fast ?? {})) {
     const matching = files.filter((file) => extname(file) === `.${extension}`);
     if (matching.length === 0) continue;
-    const command = template.replace("{files}", matching.map((file) => `"${file}"`).join(" "));
+    const command = template.replaceAll("{files}", matching.map((file) => `"${file}"`).join(" "));
     const run = execute(command, root);
     if (run.status !== 0) return failure(command, run);
   }

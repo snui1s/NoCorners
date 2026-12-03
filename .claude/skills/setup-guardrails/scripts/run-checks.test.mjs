@@ -62,3 +62,17 @@ test("missing_config_explains_what_to_create", () => {
   assert.equal(result.code, 2);
   assert.match(result.message, /guardrails\.json/);
 });
+
+test("fast_check_replaces_every_files_placeholder", () => {
+  const rejectLiteral = "node -e \"process.exit(process.argv.some((a) => a.includes('{' + 'files}')) ? 1 : 0)\" {files}";
+  const root = project({ fast: { ts: `${rejectLiteral} && ${rejectLiteral}` } });
+  const result = runChecks({ mode: "fast", root, stdin: JSON.stringify({ tool_input: { file_path: join(root, "a.ts") } }) });
+  assert.equal(result.code, 0, result.message);
+});
+
+test("stop_hook_already_active_still_runs_check_and_reports_without_blocking", () => {
+  const root = project({ fullCheck: "node -e \"console.log('still failing');process.exit(1)\"" });
+  const result = runChecks({ mode: "full", root, stdin: JSON.stringify({ stop_hook_active: true }) });
+  assert.equal(result.code, 0);
+  assert.match(result.message, /still failing/);
+});

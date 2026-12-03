@@ -42,7 +42,7 @@ export function findViolations(source) {
       } else if (/@ts-expect-error/.test(comment) && !REASON.test(comment)) {
         violations.push({ line: number, message: "@ts-expect-error needs a reason after ' -- '" });
       } else if (/(?:eslint|oxlint)-disable/.test(comment)) {
-        const directive = /(?:eslint|oxlint)-disable(?:-next-line|-line)?\s+([^\s*]+)/.exec(comment);
+        const directive = /(?:eslint|oxlint)-disable(?:-next-line|-line)?\s+([^\s*-][^\s*]*)/.exec(comment);
         if (directive === null) {
           violations.push({ line: number, message: "lint disable needs a specific rule name" });
         } else if (!REASON.test(comment)) {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -20,17 +20,45 @@ test("copies_python_and_hook_assets", () => {
   const root = project({ "apps/api/pyproject.toml": "[project]\nname='x'\n" });
   const result = install(root);
   assert.ok(existsSync(join(root, "tools/guardrails/python/check_suppressions.py")));
-  assert.ok(existsSync(join(root, ".claude/hooks/run-checks.mjs")));
-  assert.ok(existsSync(join(root, ".claude/hooks/settings.example.json")));
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/run-checks.mjs")));
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/settings.example.json")));
   assert.equal(result.ok, true);
 });
 
-test("refuses_when_destination_exists_and_changes_nothing", () => {
+test("keeps_existing_hooks_and_installs_next_to_them", () => {
+  const root = project({ "pyproject.toml": "[project]\n", ".claude/hooks/mine.sh": "echo mine" });
+  const result = install(root);
+  assert.equal(result.ok, true);
+  assert.equal(readFileSync(join(root, ".claude/hooks/mine.sh"), "utf8"), "echo mine");
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/run-checks.mjs")));
+});
+
+test("leaves_an_existing_destination_untouched_and_installs_the_rest", () => {
   const root = project({ "pyproject.toml": "[project]\n", "tools/guardrails/python/keep.txt": "mine" });
   const result = install(root);
-  assert.equal(result.ok, false);
-  assert.match(result.message, /Refusing to overwrite/);
-  assert.equal(existsSync(join(root, ".claude/hooks/run-checks.mjs")), false);
+  assert.equal(result.ok, true);
+  assert.equal(readFileSync(join(root, "tools/guardrails/python/keep.txt"), "utf8"), "mine");
+  assert.equal(existsSync(join(root, "tools/guardrails/python/check_suppressions.py")), false);
+  assert.ok(result.skipped.some((line) => line.includes("tools/guardrails/python") && line.includes("exists")));
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/run-checks.mjs")));
+});
+
+test("second_run_refuses_cleanly", () => {
+  const root = project({ "pyproject.toml": "[project]\n" });
+  assert.equal(install(root).ok, true);
+  const second = install(root);
+  assert.equal(second.ok, false);
+  assert.match(second.message, /Nothing installed/);
+});
+
+test("adds_the_frontend_later_without_touching_the_first_install", () => {
+  const root = project({ "pyproject.toml": "[project]\n" });
+  install(root);
+  writeFileSync(join(root, "package.json"), "{}");
+  const result = install(root);
+  assert.equal(result.ok, true);
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop-react/index.ts")));
+  assert.ok(existsSync(join(root, "tools/guardrails/typescript/check-suppressions.mjs")));
 });
 
 test("reports_skipped_frontend_when_no_package_json", () => {
@@ -50,14 +78,7 @@ test("works_without_makefile", () => {
   const root = project({ "pyproject.toml": "[project]\n" });
   const result = install(root);
   assert.equal(result.ok, true);
-  assert.ok(existsSync(join(root, ".claude/hooks/run-checks.mjs")));
-});
-
-test("second_run_refuses_cleanly", () => {
-  const root = project({ "pyproject.toml": "[project]\n" });
-  assert.equal(install(root).ok, true);
-  const second = install(root);
-  assert.equal(second.ok, false);
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/run-checks.mjs")));
 });
 
 test("copies_react_plugin_when_package_json_present", () => {
@@ -79,4 +100,10 @@ test("copies_typescript_suppression_checker_when_package_json_present", () => {
   const root = project({ "package.json": "{}" });
   install(root);
   assert.ok(existsSync(join(root, "tools/guardrails/typescript/check-suppressions.mjs")));
+});
+
+test("does_not_install_the_checkers_own_test_file_into_the_project", () => {
+  const root = project({ "pyproject.toml": "[project]\n" });
+  install(root);
+  assert.equal(existsSync(join(root, "tools/guardrails/python/test_check_suppressions.py")), false);
 });

@@ -10,7 +10,10 @@ import sys
 import tokenize
 from pathlib import Path
 
-DIRECTIVE = re.compile(r"#\s*(?P<kind>noqa|type:\s*ignore|pyright:\s*ignore)(?P<rest>.*)$", re.IGNORECASE)
+DIRECTIVE = re.compile(
+    r"#\s*(?P<kind>noqa|type:\s*ignore|pyright:\s*ignore)(?P<rest>.*)$",
+    re.IGNORECASE,
+)
 CODED = {
     "noqa": re.compile(r"^:\s*[A-Z]+\d+"),
     "type:ignore": re.compile(r"^\[[^\]]+\]"),
@@ -28,7 +31,10 @@ def _comments(source: str) -> list[tuple[int, str]]:
         ]
     except (tokenize.TokenError, IndentationError):
         # Broken source still has to be checked; scanning lines may over-report strings.
-        return [(number, line[line.index("#") :]) for number, line in enumerate(source.splitlines(), 1) if "#" in line]
+        lines = enumerate(source.splitlines(), 1)
+        return [
+            (number, line[line.index("#") :]) for number, line in lines if "#" in line
+        ]
 
 
 def find_violations(source: str) -> list[tuple[int, str]]:
@@ -51,7 +57,8 @@ def _python_files(paths: list[str]) -> list[Path]:
     for raw in paths:
         path = Path(raw)
         files.extend(sorted(path.rglob("*.py")) if path.is_dir() else [path])
-    return [f for f in files if ".venv" not in f.parts and "node_modules" not in f.parts]
+    skipped = {".venv", "node_modules"}
+    return [f for f in files if not skipped.intersection(f.parts)]
 
 
 def main(argv: list[str]) -> int:

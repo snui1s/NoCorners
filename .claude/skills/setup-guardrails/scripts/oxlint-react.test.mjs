@@ -80,3 +80,11 @@ test("colour_rule_allows_values_built_from_css_variables_and_circular_radii", ()
   const code = 'export const A = () => <div className="bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] rounded-[50%] rounded-[999px]" />;\n';
   assert.ok(!has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"));
 });
+
+test("use_client_rule_allows_create_context_and_member_component_wrappers", () => {
+  const context = '"use client";\nimport { createContext } from "react";\nexport const Ctx = createContext(null);\n';
+  const wrapper = '"use client";\nimport { motion } from "framer-motion";\nexport const A = () => <motion.div animate={{ opacity: 1 }} />;\n';
+  for (const code of [context, wrapper]) {
+    assert.ok(!has(lint("a.tsx", code), "no-unneeded-use-client"));
+  }
+});

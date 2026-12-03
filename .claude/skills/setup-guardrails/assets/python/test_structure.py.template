@@ -17,6 +17,11 @@ ROUTE_FORBIDDEN = {"sqlalchemy.select", "sqlalchemy.insert", "sqlalchemy.update"
 ROUTE_EXCEPTIONS: set[str] = set()
 
 
+def test_the_scan_finds_the_code_it_is_meant_to_check():
+    assert SRC.is_dir(), f"{SRC} not found: set PACKAGE and keep the src/<package> layout, or change SRC"
+    assert list(SRC.rglob("routes.py")), f"no routes.py under {SRC}: the layer test would pass without checking anything"
+
+
 def _imports(path: Path) -> set[str]:
     tree = ast.parse(path.read_text(encoding="utf-8"))
     names: set[str] = set()

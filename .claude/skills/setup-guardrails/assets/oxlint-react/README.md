@@ -26,10 +26,12 @@ Register next to anti-slop in the Oxlint config (and add `tools/oxlint/anti-slop
   "rules": {
     "anti-slop-react/no-hardcoded-colour-in-classname": "error",
     "anti-slop-react/no-fetch-in-effect": "error",
-    "anti-slop-react/no-unneeded-use-client": "error"
+    "anti-slop-react/no-unneeded-use-client": "warn"
   }
 }
 ```
+
+`no-unneeded-use-client` is a heuristic and starts at `warn`: it counts hooks, `on*` handlers, browser globals, `createContext` and member components such as `<motion.div>`, but it cannot see that a file is a deliberate client boundary for a library. Check a warning before removing the directive. The colour rule covers `className`, `cn`, `clsx`, `cva`, `twMerge` and arbitrary values only; it does not see a class string kept in a constant, inline `style` colours or palette classes.
 
 The plugin imports `@oxlint/plugins`; pin it to the same version as `oxlint`, and the nearest `package.json` must have `"type": "module"`.
 

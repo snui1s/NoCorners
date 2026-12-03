@@ -5,6 +5,8 @@ import type { ESTree } from "@oxlint/plugins";
 const BROWSER_GLOBALS = new Set(["window", "document", "localStorage", "sessionStorage", "navigator"]);
 const HOOK_NAME = /^use[A-Z0-9]/;
 const HANDLER_NAME = /^on[A-Z]/;
+// APIs that only exist on the client even though their names are not hooks.
+const CLIENT_ONLY_CALLS = new Set(["createContext"]);
 
 /** Disallow the "use client" directive in files that use nothing which needs the browser. */
 export const noUnneededUseClientRule = defineRule({
@@ -24,10 +26,20 @@ export const noUnneededUseClientRule = defineRule({
 				needsClient = false;
 			},
 			CallExpression(node) {
-				if (node.callee.type === "Identifier" && HOOK_NAME.test(node.callee.name)) needsClient = true;
-				if (node.callee.type === "MemberExpression" && node.callee.property.type === "Identifier" && HOOK_NAME.test(node.callee.property.name)) {
+				if (node.callee.type === "Identifier" && (HOOK_NAME.test(node.callee.name) || CLIENT_ONLY_CALLS.has(node.callee.name))) {
 					needsClient = true;
 				}
+				if (
+					node.callee.type === "MemberExpression" &&
+					node.callee.property.type === "Identifier" &&
+					(HOOK_NAME.test(node.callee.property.name) || CLIENT_ONLY_CALLS.has(node.callee.property.name))
+				) {
+					needsClient = true;
+				}
+			},
+			// <motion.div> and similar compound components come from client libraries.
+			JSXOpeningElement(node) {
+				if (node.name.type === "JSXMemberExpression") needsClient = true;
 			},
 			JSXAttribute(node) {
 				if (node.name.type === "JSXIdentifier" && HANDLER_NAME.test(node.name.name)) needsClient = true;

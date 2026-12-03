@@ -48,3 +48,8 @@ test("does_not_flag_the_words_inside_strings", () => {
 test("reports_line_numbers", () => {
   assert.deepEqual(findViolations("a();\nb as any;\n").map((v) => v.line), [2]);
 });
+
+test("flags_blanket_disable_that_only_has_a_reason", () => {
+  assert.equal(count("// eslint-disable-next-line -- reason\nfoo();\n"), 1);
+  assert.equal(count("/* eslint-disable -- reason */\n"), 1);
+});

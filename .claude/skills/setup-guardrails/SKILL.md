@@ -17,7 +17,7 @@ From the target repository root:
 node <skill-directory>/scripts/install.mjs
 ```
 
-It copies `assets/python/` to `tools/guardrails/python/` (only when a `pyproject.toml` exists within two directory levels) and `assets/hooks/` to `.claude/hooks/`. It lists what it skipped, for example the frontend when there is no `package.json`. It refuses to overwrite: if a destination exists, review it and move it aside yourself; do not delete it.
+It copies `assets/python/` to `tools/guardrails/python/` (only when a `pyproject.toml` exists within two directory levels) and `assets/hooks/` to `.claude/hooks/guardrails/` (its own folder, so existing hooks are untouched). With a `package.json` it also copies the React plugin and the TypeScript checker. It never overwrites: a destination that already exists is skipped and reported, so you can run it again later (for example after adding the frontend). Review an existing destination yourself; do not delete it.
 
 Complete when the command exits 0 and the copied and skipped lists match the repository's layout.
 
@@ -31,9 +31,9 @@ Complete when ruff, mypy, `check_suppressions.py` and the structure test have ru
 
 ## 3. Hooks
 
-Create `.claude/guardrails.json` from `.claude/hooks/guardrails.example.json` with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). Merge `.claude/hooks/settings.example.json` into `.claude/settings.json` by hand: never overwrite the existing file, keep every existing hook, and show the user the merged result.
+Create `.claude/guardrails.json` from `.claude/hooks/guardrails/guardrails.example.json` with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). Merge `.claude/hooks/guardrails/settings.example.json` into `.claude/settings.json` by hand: never overwrite the existing file, keep every existing hook, and show the user the merged result.
 
-The `PostToolUse` hook checks each edited file; the `Stop` hook runs the full check and blocks until it passes. A missing tool gives an install hint, and an already-active stop hook never re-blocks, so Claude cannot loop.
+The `PostToolUse` hook checks each edited file; the `Stop` hook runs the full check and blocks Claude from stopping while it fails. A missing tool gives an install hint. To stop Claude looping, a stop hook that has already blocked once only reports the failure on its next run and does not block again; so read the report, a second failure is not silently accepted. Hook commands run through the platform shell (cmd.exe on Windows), so write them to work there.
 
 Complete when an injected violation (a bare `# noqa`) in a scratch file makes the hook exit 2 and removing it makes it exit 0.
 
