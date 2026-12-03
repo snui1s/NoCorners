@@ -1,0 +1,16 @@
+{
+  "name": "nocorners",
+  "owner": {
+    "name": "snui1s"
+  },
+  "plugins": [
+    {
+      "name": "nocorners",
+      "source": "./",
+      "description": "Skills and guardrails that stop AI coding agents from cutting corners in Next.js + FastAPI projects."
+    }
+  ],
+  "metadata": {
+    "description": "Guardrails and skills that keep AI coding agents from cutting corners."
+  }
+}

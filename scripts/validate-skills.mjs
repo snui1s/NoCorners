@@ -59,7 +59,7 @@ function main(argv) {
     maxLines = Number(args[maxIndex + 1]);
     args.splice(maxIndex, 2);
   }
-  const skillsDir = resolve(args[0] ?? join(dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..", ".claude", "skills"));
+  const skillsDir = resolve(args[0] ?? join(dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..", "skills"));
   const problems = readdirSync(skillsDir)
     .map((entry) => join(skillsDir, entry))
     .filter((path) => statSync(path).isDirectory())

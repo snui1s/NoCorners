@@ -4,6 +4,19 @@ NoCorners is a set of Claude Code skills that make Claude write **Next.js + Fast
 
 This document lists every rule, so anyone who installs it can see what it puts into their project.
 
+## Install
+
+As a Claude Code plugin:
+
+```
+/plugin marketplace add snui1s/NoCorners
+/plugin install nocorners@nocorners
+```
+
+Or without the plugin system: clone the repository and copy the folders in `skills/` into `.claude/skills/` of your project, or into `~/.claude/skills/` to use them in every project.
+
+The skills only advise. To put the checks into a project, run `/nocorners:setup` there (or ask Claude to use the `setup-guardrails` skill); it installs the lint, type, hook and CI pieces described below.
+
 ## Core idea: skills advise, tools enforce
 
 A skill is only text for Claude to read. It loads when its `description` matches the task, and in a long session Claude can forget it. So the work is split in two layers.
@@ -17,7 +30,7 @@ A rule a machine can check should not live only in a skill.
 
 ## The five skills
 
-They live in `.claude/skills/`. Each has a short `SKILL.md` that routes to details in `references/`.
+They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SKILL.md` that routes to details in `references/`.
 
 | Skill | Loads when |
 |---|---|
@@ -42,7 +55,7 @@ Rules that apply to every language: fix the cause, never silence a tool, never w
 5. When you change code, delete comments that no longer hold. Never leave a stale one.
 6. Never delete a comment a tool requires: `SAFETY:`, the reason after a lint disable, a TODO's task id.
 
-### Comment slop to delete ([comment-slop.md](.claude/skills/no-shortcuts/references/comment-slop.md))
+### Comment slop to delete ([comment-slop.md](skills/no-shortcuts/references/comment-slop.md))
 
 | Pattern | Example |
 |---|---|
@@ -81,7 +94,7 @@ Do not add or widen any of these to make a check pass:
 
 Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next. Finish the work, leave it uncommitted, say what changed, and wait. A request to "commit" covers only the commit; "push" and "PR" each need their own word.
 
-### When a check fails ([when-lint-fails.md](.claude/skills/no-shortcuts/references/when-lint-fails.md))
+### When a check fails ([when-lint-fails.md](skills/no-shortcuts/references/when-lint-fails.md))
 
 Work through this order and stop at the first step that fixes it.
 
@@ -97,7 +110,7 @@ Never counts as a fix: adding to an ignore list, lowering severity, loosening `s
 
 ## 2. setup-guardrails
 
-Installs the enforcement into a project. Run `node .claude/skills/setup-guardrails/scripts/install.mjs [project folder]`.
+Installs the enforcement into a project. Ask Claude to use the `setup-guardrails` skill, or run `node <skill folder>/scripts/install.mjs [project folder]` yourself (`<skill folder>` is `skills/setup-guardrails` in a clone).
 
 The installer:
 
@@ -185,9 +198,9 @@ Effect rules (enabled only when the project uses `effect`, or on request): `no-m
 | `no-fetch-in-effect` | error | Calling `fetch` directly inside `useEffect` or `useLayoutEffect` |
 | `no-unneeded-use-client` | warn | `"use client"` in a file with no hook, `on*` handler, browser global, `createContext` or `<lib.Component>` |
 
-**Optional extra:** `@cloudflare/oxlint-config` (type-aware rules such as floating promises and `no-unsafe-*`) is not installed by default, because it needs a type-aware runner and the preset is still young. The comparison is in [frontend-base.md](.claude/skills/setup-guardrails/references/frontend-base.md).
+**Optional extra:** `@cloudflare/oxlint-config` (type-aware rules such as floating promises and `no-unsafe-*`) is not installed by default, because it needs a type-aware runner and the preset is still young. The comparison is in [frontend-base.md](skills/setup-guardrails/references/frontend-base.md).
 
-Oxlint configuration: [frontend-oxlint-config.md](.claude/skills/setup-guardrails/references/frontend-oxlint-config.md). Updating anti-slop from upstream: [anti-slop-update.md](.claude/skills/setup-guardrails/references/anti-slop-update.md). The upstream source of anti-slop is unknown; see `assets/anti-slop/UPSTREAM.md`.
+Oxlint configuration: [frontend-oxlint-config.md](skills/setup-guardrails/references/frontend-oxlint-config.md). Updating anti-slop from upstream: [anti-slop-update.md](skills/setup-guardrails/references/anti-slop-update.md). The upstream source of anti-slop is unknown; see `assets/anti-slop/UPSTREAM.md`.
 
 ### 2.2a Existing violations: baseline (`baseline.mjs`)
 
@@ -226,7 +239,7 @@ Five core rules:
 
 **Checklist for a new endpoint:** schema (reject extra fields, bound lengths) → service function → authorization first → route (`response_model`, explicit status, CSRF/auth) → tests (success, validation error, another user gets 404) → add a row to the access test table → update the API contract and `.env.example`.
 
-Details in `references/`: [layers](.claude/skills/backend-fastapi/references/layers.md), [access-control](.claude/skills/backend-fastapi/references/access-control.md), [errors](.claude/skills/backend-fastapi/references/errors.md), [jobs](.claude/skills/backend-fastapi/references/jobs.md), [migrations](.claude/skills/backend-fastapi/references/migrations.md), [testing](.claude/skills/backend-fastapi/references/testing.md).
+Details in `references/`: [layers](skills/backend-fastapi/references/layers.md), [access-control](skills/backend-fastapi/references/access-control.md), [errors](skills/backend-fastapi/references/errors.md), [jobs](skills/backend-fastapi/references/jobs.md), [migrations](skills/backend-fastapi/references/migrations.md), [testing](skills/backend-fastapi/references/testing.md).
 
 - **Layers:** code is called top to bottom and a lower layer never imports a higher one. `service.py` does not import FastAPI request or response types.
 - **Access:** define permission levels once (`view < edit < owner`) and compare by rank. An admin does not bypass ownership of private data unless a requirement says so. Never take an owner id from the request body. List endpoints filter through the access module's query helper.
@@ -251,7 +264,7 @@ Five core rules:
 
 **Never:** `fetch` inside `useEffect` for data; `any`, `as unknown as T`, `@ts-ignore` or a silenced rule to make types pass; state copied from props and synced by an effect (derive it instead); business rules duplicated from the backend.
 
-Details in `references/`: [structure](.claude/skills/frontend-nextjs/references/structure.md), [data-and-state](.claude/skills/frontend-nextjs/references/data-and-state.md), [testing](.claude/skills/frontend-nextjs/references/testing.md).
+Details in `references/`: [structure](skills/frontend-nextjs/references/structure.md), [data-and-state](skills/frontend-nextjs/references/data-and-state.md), [testing](skills/frontend-nextjs/references/testing.md).
 
 - **Structure:** `app/` (routes, route groups such as `(app)` and `(auth)`), `components/<feature>/`, `lib/api-client`, `lib/auth`. Push the client boundary down. Pass serialisable props from server to client, and never import a server-only module into a client file. Props are a named type; prefer composition over many boolean props.
 - **Data and state:** failures are an `ApiError` with a stable `code`; the UI maps codes to messages and never shows raw server text. Load initial data in a server component; on the client load through the API client from an event or a hook with clear loading, error and empty states. Keep state local, put shareable state (filters, panel) in the URL, and keep one session provider. Forms validate on the client with the same rules as the backend, but the backend decides. Disable submit while pending, show field errors with `role="alert"`, and keep the user's input.
@@ -274,13 +287,13 @@ Decide how it looks from tokens and craft rules, not per-component guesses.
 - Never convey state by colour alone; add an icon or text.
 - Thai text: set `lang="th"`, use a Thai-capable font (for example Noto Sans Thai) with a Latin font for English and digits, load fonts through `next/font`, give Thai more line height than Latin, and check tone marks are not clipped.
 
-Details in `references/`: [tokens](.claude/skills/ui-design/references/tokens.md), [responsive](.claude/skills/ui-design/references/responsive.md), [accessibility](.claude/skills/ui-design/references/accessibility.md).
+Details in `references/`: [tokens](skills/ui-design/references/tokens.md), [responsive](skills/ui-design/references/responsive.md), [accessibility](skills/ui-design/references/accessibility.md).
 
 - **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`). Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px, small 40px, icon 40px).
 - **Responsive:** name the screen variants once (phone, tablet, wide) plus `touch:` for coarse pointers. Inputs are at least 16px on touch screens so iOS does not zoom. No fixed widths that overflow 360px. Tables become cards or scroll inside their own box. Reserve space to avoid layout shift. Dialogs fit the viewport.
 - **Accessibility:** use the right element first and add `role` or `aria-*` only when needed. Icon-only buttons have an `aria-label`, and toggles use `aria-pressed`. Use native `<dialog>` with `showModal()`. Errors use `role="alert"` and passive status uses `role="status"`. Turn off animation under `prefers-reduced-motion`.
 
-### The 30 craft rules ([craft-guidelines.md](.claude/skills/ui-design/references/craft-guidelines.md))
+### The 30 craft rules ([craft-guidelines.md](skills/ui-design/references/craft-guidelines.md))
 
 Read only the part that matches the work.
 
@@ -308,7 +321,7 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 
 ## Corrections become checks
 
-When the user corrects Claude on the same kind of mistake twice, `no-shortcuts` tells it not to just remember: fix the code, propose a design change or a check (a lint rule, a structure test, a checker pattern), write the failing test first, ask before adding it, and log it in `docs/corrections.md` (installed from `assets/docs/corrections.md`, with the order of preference and a list of rules that are still prose only). Details: [corrections.md](.claude/skills/no-shortcuts/references/corrections.md).
+When the user corrects Claude on the same kind of mistake twice, `no-shortcuts` tells it not to just remember: fix the code, propose a design change or a check (a lint rule, a structure test, a checker pattern), write the failing test first, ask before adding it, and log it in `docs/corrections.md` (installed from `assets/docs/corrections.md`, with the order of preference and a list of rules that are still prose only). Details: [corrections.md](skills/no-shortcuts/references/corrections.md).
 
 ## Not yet proven
 
@@ -317,7 +330,11 @@ The skills have not been tried in fresh Claude sessions (an attempt with `claude
 ## Layout
 
 ```
-.claude/skills/
+.claude-plugin/              plugin.json and marketplace.json (what makes this installable as a plugin)
+commands/setup.md            the /nocorners:setup command
+.github/workflows/test.yml   CI for this repository
+LICENSE                      MIT
+skills/
   no-shortcuts/       SKILL.md, references/{comments,comment-slop,when-lint-fails}.md
   setup-guardrails/   SKILL.md, scripts/, references/, assets/{python,typescript,anti-slop,oxlint-react,hooks}
   backend-fastapi/    SKILL.md, references/
@@ -330,9 +347,9 @@ docs/superpowers/             design, plan, trial notes
 ## Tests
 
 ```
-node scripts/validate-skills.mjs .claude/skills
-node --test scripts/validate-skills.test.mjs .claude/skills/setup-guardrails/scripts/install.test.mjs .claude/skills/setup-guardrails/scripts/run-checks.test.mjs .claude/skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs .claude/skills/setup-guardrails/scripts/protect.test.mjs .claude/skills/setup-guardrails/scripts/ci-check.test.mjs .claude/skills/setup-guardrails/scripts/baseline.test.mjs
-python -m pytest .claude/skills/setup-guardrails/assets/python/test_check_suppressions.py
+node scripts/validate-skills.mjs skills
+node --test scripts/validate-skills.test.mjs skills/setup-guardrails/scripts/install.test.mjs skills/setup-guardrails/scripts/run-checks.test.mjs skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs skills/setup-guardrails/scripts/protect.test.mjs skills/setup-guardrails/scripts/ci-check.test.mjs skills/setup-guardrails/scripts/baseline.test.mjs
+python -m pytest skills/setup-guardrails/assets/python/test_check_suppressions.py
 ```
 
-The `anti-slop-react` rule tests need `OXLINT_DIR` pointing at a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (see `assets/oxlint-react/README.md`). Then run `node --test .claude/skills/setup-guardrails/scripts/oxlint-react.test.mjs`.
+The `anti-slop-react` rule tests need `OXLINT_DIR` pointing at a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (see `assets/oxlint-react/README.md`). Then run `node --test skills/setup-guardrails/scripts/oxlint-react.test.mjs`.

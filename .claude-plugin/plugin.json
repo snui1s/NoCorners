@@ -1,0 +1,9 @@
+{
+  "name": "nocorners",
+  "version": "0.1.0",
+  "description": "Skills and guardrails that stop AI coding agents from cutting corners in Next.js + FastAPI projects: no suppressed lint, no excuse comments, structure enforced by tools.",
+  "author": { "name": "snui1s" },
+  "homepage": "https://github.com/snui1s/NoCorners",
+  "repository": "https://github.com/snui1s/NoCorners",
+  "keywords": ["guardrails", "lint", "fastapi", "nextjs", "code-quality"]
+}
