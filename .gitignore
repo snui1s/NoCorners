@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+.superpowers/
+.claude/settings.local.json
+.claude/launch.json
+.claude/.guardrails-state.json
