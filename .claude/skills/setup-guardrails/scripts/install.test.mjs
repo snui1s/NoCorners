@@ -74,3 +74,9 @@ test("does_not_copy_react_plugin_without_package_json", () => {
   install(root);
   assert.equal(existsSync(join(root, "tools/oxlint/anti-slop-react")), false);
 });
+
+test("copies_typescript_suppression_checker_when_package_json_present", () => {
+  const root = project({ "package.json": "{}" });
+  install(root);
+  assert.ok(existsSync(join(root, "tools/guardrails/typescript/check-suppressions.mjs")));
+});

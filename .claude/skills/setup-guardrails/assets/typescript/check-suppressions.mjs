@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+// Fails on TypeScript shortcuts that silence a tool or the type system.
+// Allowed: `// oxlint-disable-next-line <rule> -- <reason>` and `// @ts-expect-error -- <reason>`.
+// Usage: node check-suppressions.mjs <file-or-dir> [...]
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { extname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs"]);
+const SKIPPED = new Set(["node_modules", ".next", "dist", ".git"]);
+const REASON = /--\s*\S/;
+
+function commentStart(line) {
+  let quote;
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    if (quote !== undefined) {
+      if (char === "\\") i += 1;
+      else if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+    } else if (char === "/" && (line[i + 1] === "/" || line[i + 1] === "*")) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function withoutStrings(code) {
+  return code.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+}
+
+export function findViolations(source) {
+  const violations = [];
+  source.split(/\r?\n/).forEach((line, index) => {
+    const number = index + 1;
+    const start = commentStart(line);
+    const comment = start === -1 ? undefined : line.slice(start);
+    if (comment !== undefined) {
+      if (/@ts-ignore|@ts-nocheck/.test(comment)) {
+        violations.push({ line: number, message: "@ts-ignore and @ts-nocheck are not allowed; fix the type" });
+      } else if (/@ts-expect-error/.test(comment) && !REASON.test(comment)) {
+        violations.push({ line: number, message: "@ts-expect-error needs a reason after ' -- '" });
+      } else if (/(?:eslint|oxlint)-disable/.test(comment)) {
+        const directive = /(?:eslint|oxlint)-disable(?:-next-line|-line)?\s+([^\s*]+)/.exec(comment);
+        if (directive === null) {
+          violations.push({ line: number, message: "lint disable needs a specific rule name" });
+        } else if (!REASON.test(comment)) {
+          violations.push({ line: number, message: "lint disable needs a reason after ' -- '" });
+        }
+      }
+    }
+    const code = withoutStrings(start === -1 ? line : line.slice(0, start));
+    if (/\bas\s+any\b|<any>\s*\w/.test(code)) {
+      violations.push({ line: number, message: "`as any` is not allowed; narrow or decode the value" });
+    }
+    if (/\bas\s+unknown\s+as\b/.test(code)) {
+      violations.push({ line: number, message: "`as unknown as T` is not allowed; decode the value at its boundary" });
+    }
+  });
+  return violations;
+}
+
+function filesIn(path) {
+  if (!statSync(path).isDirectory()) return [path];
+  return readdirSync(path)
+    .filter((entry) => !SKIPPED.has(entry))
+    .flatMap((entry) => filesIn(join(path, entry)))
+    .filter((file) => EXTENSIONS.has(extname(file)));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  let failed = false;
+  for (const file of (process.argv.length > 2 ? process.argv.slice(2) : ["."]).flatMap(filesIn)) {
+    for (const violation of findViolations(readFileSync(file, "utf8"))) {
+      console.log(`${file}:${violation.line}: ${violation.message}`);
+      failed = true;
+    }
+  }
+  process.exit(failed ? 1 : 0);
+}
