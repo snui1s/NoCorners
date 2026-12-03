@@ -4,7 +4,7 @@ Compared on 2026-12-03. Cloudflare facts come from its README, `index.js` and `p
 
 ## What each one is
 
-| | anti-slop (vendored in `install-anti-slop`) | `@cloudflare/oxlint-config` |
+| | anti-slop (vendored in `assets/anti-slop`) | `@cloudflare/oxlint-config` |
 |---|---|---|
 | Kind | Oxlint JS plugin: 19 custom rules (plus the native `oxc/no-accumulating-spread`) | Shareable config preset. Ships no custom rules; turns on built-in Oxlint rules |
 | Needs | `@oxlint/plugins` pinned to the Oxlint version | `oxlint`, a type-aware runner (`tsrs`), Node 22.18+ |

@@ -39,7 +39,7 @@ Complete when an injected violation (a bare `# noqa`) in a scratch file makes th
 
 ## 4. Frontend
 
-`install.mjs` copies three things when a `package.json` exists: the anti-slop plugin (`tools/oxlint/anti-slop/`, 18 generic rules plus the opt-in Effect rules, copied from `install-anti-slop`), the additive React plugin (`tools/oxlint/anti-slop-react/`) and the TypeScript suppression checker. Install the dependencies and merge the config as [references/frontend-oxlint-config.md](references/frontend-oxlint-config.md) describes. Provenance is in `tools/oxlint/anti-slop/UPSTREAM.md`; to pull in upstream changes use the update procedure of the `install-anti-slop` skill.
+`install.mjs` copies three things when a `package.json` exists: the anti-slop plugin (`tools/oxlint/anti-slop/`, 18 generic rules plus the opt-in Effect rules, vendored in `assets/anti-slop`), the additive React plugin (`tools/oxlint/anti-slop-react/`) and the TypeScript suppression checker. Install the dependencies and merge the config as [references/frontend-oxlint-config.md](references/frontend-oxlint-config.md) describes. Provenance is in `tools/oxlint/anti-slop/UPSTREAM.md`; to pull in upstream changes use [references/anti-slop-update.md](references/anti-slop-update.md).
 
 `tools/guardrails/typescript/check-suppressions.mjs` is also copied. It rejects what the lint rules do not: `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a reason, a lint disable without a rule name and a reason, `as any` and `as unknown as T`. Put it in `fullCheck` as well as the `fast` hook.
 
