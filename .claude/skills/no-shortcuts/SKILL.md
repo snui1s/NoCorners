@@ -14,8 +14,9 @@ Fix the cause. Never make a tool go quiet, and never write a comment that excuse
 - Allowed: a non-obvious business reason, a constraint from outside the code (spec, ADR, vendor quirk), a trade-off the next reader would otherwise undo.
 - Required lint annotations are exempt: `SAFETY:` before a type assertion, and the reason after a lint disable.
 - When you change code, delete comments that no longer hold. Never leave a stale one.
+- Never delete a comment a tool requires: `SAFETY:`, the reason after a lint disable, a TODO's task id.
 
-Examples and the reasoning: [references/comments.md](references/comments.md)
+Examples and the reasoning: [references/comments.md](references/comments.md). What counts as comment slop (separators, step narration, empty labels, emoji, end markers) and what to keep: [references/comment-slop.md](references/comment-slop.md)
 
 ## Never silence a tool
 
