@@ -1,0 +1,34 @@
+# Guardrails gate. Fill in the two setup steps for your project, then keep the rest.
+name: guardrails
+
+on:
+  pull_request:
+
+jobs:
+  protected-files:
+    # Fails when a pull request edits the lint, type or hook configuration without the `guardrails-change` label.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check guardrail files
+        run: node .claude/hooks/guardrails/ci-check.mjs "origin/${{ github.base_ref }}"
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+
+  checks:
+    # Runs the same full check the Stop hook runs locally, so skipping the hook does not skip the check.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Add the steps that install your dependencies here (for example setup-python and pip install -e ".[dev]",
+      # and npm ci in the web package), so the commands in .claude/guardrails.json can run.
+      - name: Full check
+        run: node .claude/hooks/guardrails/run-checks.mjs --full

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -75,4 +76,55 @@ test("stop_hook_already_active_still_runs_check_and_reports_without_blocking", (
   const result = runChecks({ mode: "full", root, stdin: JSON.stringify({ stop_hook_active: true }) });
   assert.equal(result.code, 0);
   assert.match(result.message, /still failing/);
+});
+
+function gitProject(config) {
+  const root = project(config);
+  const git = (args) => spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  git(["init", "-q"]);
+  git(["config", "user.email", "t@example.com"]);
+  git(["config", "user.name", "t"]);
+  writeFileSync(join(root, "a.py"), "x = 1\n");
+  git(["add", "-A"]);
+  git(["commit", "-qm", "init"]);
+  return root;
+}
+const bashRun = JSON.stringify({ tool_name: "Bash", tool_input: { command: "sed -i s/1/2/ a.py" } });
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+test("fast_check_uses_the_notebook_path_of_a_notebook_edit", () => {
+  const root = project({ fast: { ipynb: "node -e \"process.exit(1)\"" } });
+  const stdin = JSON.stringify({ tool_name: "NotebookEdit", tool_input: { notebook_path: join(root, "n.ipynb") } });
+  assert.equal(runChecks({ mode: "fast", root, stdin }).code, 2);
+});
+
+test("bash_command_triggers_the_check_on_files_it_changed", () => {
+  const root = gitProject({ fast: { py: "node -e \"process.exit(1)\"" } });
+  pause(30);
+  writeFileSync(join(root, "a.py"), "x = 2\n");
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 2);
+});
+
+test("bash_command_does_not_recheck_files_that_did_not_change_since_the_last_check", () => {
+  const root = gitProject({ fast: { py: "node -e \"process.exit(1)\"" } });
+  pause(30);
+  writeFileSync(join(root, "a.py"), "x = 2\n");
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 2);
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 0);
+});
+
+test("bash_command_checks_new_untracked_files_and_ignores_unconfigured_extensions", () => {
+  const root = gitProject({ fast: { py: "node -e \"process.exit(1)\"" } });
+  pause(30);
+  writeFileSync(join(root, "notes.md"), "hello\n");
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 0);
+  pause(30);
+  writeFileSync(join(root, "new.py"), "y = 1\n");
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 2);
+});
+
+test("bash_command_with_nothing_changed_passes", () => {
+  const root = gitProject({ fast: { py: "node -e \"process.exit(1)\"" } });
+  pause(30);
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 0);
 });

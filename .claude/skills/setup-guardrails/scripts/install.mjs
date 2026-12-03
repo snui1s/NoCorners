@@ -13,6 +13,7 @@ const TYPESCRIPT = { destination: "tools/guardrails/typescript", source: "assets
 const ANTI_SLOP = { destination: "tools/oxlint/anti-slop", source: "assets/anti-slop" };
 const REACT = { destination: "tools/oxlint/anti-slop-react", source: "assets/oxlint-react" };
 // Own folder, so projects that already keep hooks in .claude/hooks do not collide.
+const CI = { destination: ".github/workflows/guardrails.yml", source: "assets/ci/guardrails.yml", file: true };
 const HOOKS = { destination: ".claude/hooks/guardrails", source: "assets/hooks" };
 
 function hasFile(root, fileName, depth = 2) {
@@ -29,16 +30,16 @@ export function install(target) {
   const root = resolve(target);
   const python = hasFile(root, "pyproject.toml");
   const frontend = hasFile(root, "package.json");
-  const wanted = [HOOKS, ...(python ? [PYTHON] : []), ...(frontend ? [ANTI_SLOP, REACT, TYPESCRIPT] : [])];
+  const wanted = [HOOKS, CI, ...(python ? [PYTHON] : []), ...(frontend ? [ANTI_SLOP, REACT, TYPESCRIPT] : [])];
 
   const copied = [];
   const skipped = [];
-  for (const { destination, source } of wanted) {
+  for (const { destination, source, file } of wanted) {
     if (existsSync(join(root, destination))) {
       skipped.push(`${destination}: exists, left untouched (review it, move it aside, run again to replace)`);
       continue;
     }
-    mkdirSync(join(root, destination), { recursive: true });
+    mkdirSync(file ? dirname(join(root, destination)) : join(root, destination), { recursive: true });
     cpSync(join(skillRoot, source), join(root, destination), {
       recursive: true,
       filter: (path) => !NOT_INSTALLED.has(basename(path)),

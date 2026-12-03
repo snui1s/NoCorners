@@ -182,12 +182,15 @@ Oxlint configuration: [frontend-oxlint-config.md](.claude/skills/setup-guardrail
 
 ### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
 
-- **`PostToolUse`** (after `Edit` or `Write`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix.
+- **`PreToolUse`**: when Claude edits a guardrail file (lint, type or hook configuration, the plugins), the ruff or mypy sections of `pyproject.toml`, or runs a shell command that rewrites one, Claude Code asks the user in the permission prompt. The hook never denies or approves by itself. More paths go in `guardrails.json` under `protected`.
+- **`PostToolUse`** (after `Edit`, `Write`, `MultiEdit`, `NotebookEdit` or `Bash`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix. After a `Bash` command it checks the files that changed since the previous run, so `sed -i` cannot bypass it.
 - **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails.
 - Loop guard: a stop hook that has already blocked once only reports on its next run and does not block again.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
 - If `guardrails.json` is missing, it says what to create.
 - Commands run through the platform shell (cmd.exe on Windows), so write them to work there.
+- **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check, so skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
+- The shell scan in `PreToolUse` is a heuristic and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
 
 ---
 
@@ -289,11 +292,12 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Whether slow work should go to a queue.
 - Completeness of the access test table.
 - Checkable but not yet enabled: `TODO` without a task id, `Any`, unused parameters, broad `except`, non-null `!` (ruff or Oxlint could do these).
-- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-unneeded-use-client` is a heuristic.
+- Monorepos: the installer places `tools/oxlint/` at the repository root, which only works when the Oxlint config and `node_modules` are there too. Move it into the package that owns them (for example `apps/web/`); see `references/frontend-oxlint-config.md`.
+- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Not yet proven
 
-The skills have not been tried in fresh Claude sessions to confirm they load by themselves from their `description`. A manual protocol is in [trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md).
+The skills have not been tried in fresh Claude sessions (an attempt with `claude -p` from this environment stopped at "OAuth session expired") to confirm they load by themselves from their `description`. A manual protocol is in [trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md).
 
 ## Layout
 
@@ -312,7 +316,7 @@ docs/superpowers/             design, plan, trial notes
 
 ```
 node scripts/validate-skills.mjs .claude/skills
-node --test scripts/validate-skills.test.mjs .claude/skills/setup-guardrails/scripts/install.test.mjs .claude/skills/setup-guardrails/scripts/run-checks.test.mjs .claude/skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs
+node --test scripts/validate-skills.test.mjs .claude/skills/setup-guardrails/scripts/install.test.mjs .claude/skills/setup-guardrails/scripts/run-checks.test.mjs .claude/skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs .claude/skills/setup-guardrails/scripts/protect.test.mjs .claude/skills/setup-guardrails/scripts/ci-check.test.mjs
 python -m pytest .claude/skills/setup-guardrails/assets/python/test_check_suppressions.py
 ```
 

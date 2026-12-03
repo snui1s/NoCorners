@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Claude Code hook: exit 2 blocks and feeds the message back to Claude.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";
-import { extname, join, resolve } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const BLOCK = 2;
@@ -48,8 +48,7 @@ export function runChecks({ mode, root, stdin }) {
 ${problem.message}` } : problem;
   }
 
-  const edited = payload.tool_input?.file_path ?? changedFiles(root);
-  const files = [edited].flat().filter(Boolean).map((file) => resolve(root, file));
+  const files = filesToCheck(payload, root).map((file) => resolve(root, file));
   for (const [extension, template] of Object.entries(config.fast ?? {})) {
     const matching = files.filter((file) => extname(file) === `.${extension}`);
     if (matching.length === 0) continue;
@@ -60,12 +59,43 @@ ${problem.message}` } : problem;
   return { code: 0, message: "" };
 }
 
+const STATE_FILE = ".claude/.guardrails-state.json";
+
+/** What a hook run should check: the file just edited, or for a shell command the files it changed. */
+function filesToCheck(payload, root) {
+  if (payload.tool_name === "Bash") return changedSinceLastRun(root);
+  const edited = payload.tool_input?.file_path ?? payload.tool_input?.notebook_path;
+  return edited === undefined ? changedFiles(root) : [edited];
+}
+
 function changedFiles(root) {
   try {
-    return execSync("git diff --name-only HEAD", { cwd: root, encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+    return execSync("git ls-files --modified --others --exclude-standard", { cwd: root, encoding: "utf8" }).split(String.fromCharCode(10)).map((line) => line.trim()).filter(Boolean);
   } catch {
     return [];
   }
+}
+
+/** Files whose modification time differs from the one recorded at the previous hook run. */
+function changedSinceLastRun(root) {
+  const statePath = join(root, STATE_FILE);
+  let seen = {};
+  try {
+    seen = JSON.parse(readFileSync(statePath, "utf8")).seen ?? {};
+  } catch {
+    seen = {};
+  }
+  const current = {};
+  for (const file of changedFiles(root)) {
+    try {
+      current[file] = statSync(resolve(root, file)).mtimeMs;
+    } catch {
+      continue;
+    }
+  }
+  mkdirSync(dirname(statePath), { recursive: true });
+  writeFileSync(statePath, JSON.stringify({ seen: current }));
+  return Object.keys(current).filter((file) => current[file] !== seen[file]);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
