@@ -1,6 +1,6 @@
-# NoCorner_skills
+# NoCorners
 
-NoCorner is a set of Claude Code skills that make Claude write **Next.js + FastAPI** projects well the first time, without being briefed on every task. It holds two things: rules written for Claude to read (skills), and tooling that enforces those rules mechanically (lint, type checks, tests, hooks).
+NoCorners is a set of Claude Code skills that make Claude write **Next.js + FastAPI** projects well the first time, without being briefed on every task. It holds two things: rules written for Claude to read (skills), and tooling that enforces those rules mechanically (lint, type checks, tests, hooks).
 
 This document lists every rule, so anyone who installs it can see what it puts into their project.
 
@@ -76,6 +76,10 @@ Do not add or widen any of these to make a check pass:
 - No empty `except` or `catch`, and no `except Exception: pass`.
 - No unused parameters, imports or helpers "for later".
 - Do not widen a type to make an error disappear; narrow the value or fix the type at its source.
+
+### Git: only when told
+
+Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next. Finish the work, leave it uncommitted, say what changed, and wait. A request to "commit" covers only the commit; "push" and "PR" each need their own word.
 
 ### When a check fails ([when-lint-fails.md](.claude/skills/no-shortcuts/references/when-lint-fails.md))
 
