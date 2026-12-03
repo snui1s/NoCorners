@@ -14,8 +14,9 @@ Fix the cause. Never make a tool go quiet, and never write a comment that excuse
 - Allowed: a non-obvious business reason, a constraint from outside the code (spec, ADR, vendor quirk), a trade-off the next reader would otherwise undo.
 - Required lint annotations are exempt: `SAFETY:` before a type assertion, and the reason after a lint disable.
 - When you change code, delete comments that no longer hold. Never leave a stale one.
+- Never delete a comment a tool requires: `SAFETY:`, the reason after a lint disable, a TODO's task id.
 
-Examples and the reasoning: [references/comments.md](references/comments.md)
+Examples and the reasoning: [references/comments.md](references/comments.md). What counts as comment slop (separators, step narration, empty labels, emoji, end markers) and what to keep: [references/comment-slop.md](references/comment-slop.md)
 
 ## Never silence a tool
 
@@ -34,3 +35,9 @@ When a check fails, follow [references/when-lint-fails.md](references/when-lint-
 - No empty `except` or `catch`, and no `except Exception: pass`. Handle the error or let it propagate.
 - No unused parameters, imports or helpers "for later".
 - Do not widen a type to make an error disappear. Narrow the value or fix the type at its source.
+
+## Git: only when told
+
+- Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next one.
+- Finish the work and leave it uncommitted. Say what changed and what you could do next, then wait.
+- A request such as "commit" covers only the commit; "push" and "PR" each need their own word.

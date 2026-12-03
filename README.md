@@ -1,2 +1,319 @@
-# fullstack_skills
-fullstack_skills
+# NoCorners
+
+NoCorners is a set of Claude Code skills that make Claude write **Next.js + FastAPI** projects well the first time, without being briefed on every task. It holds two things: rules written for Claude to read (skills), and tooling that enforces those rules mechanically (lint, type checks, tests, hooks).
+
+This document lists every rule, so anyone who installs it can see what it puts into their project.
+
+## Core idea: skills advise, tools enforce
+
+A skill is only text for Claude to read. It loads when its `description` matches the task, and in a long session Claude can forget it. So the work is split in two layers.
+
+| Layer | Purpose | Examples |
+|---|---|---|
+| **Enforced by tools** | Rules a machine can check, checked every time, cannot be skipped | no `# type: ignore` without a reason, no hard-coded colours in `className` |
+| **Read by Claude (skills)** | Judgement and structure a machine cannot check | how to split layers, how to design UI, when to use a queue |
+
+A rule a machine can check should not live only in a skill.
+
+## The five skills
+
+They live in `.claude/skills/`. Each has a short `SKILL.md` that routes to details in `references/`.
+
+| Skill | Loads when |
+|---|---|
+| [`no-shortcuts`](#1-no-shortcuts) | Writing or editing any code, or a lint, type or test check fails |
+| [`setup-guardrails`](#2-setup-guardrails) | Starting a project, or adding checks and hooks to an existing one |
+| [`backend-fastapi`](#3-backend-fastapi) | Changing endpoints, models, migrations, workers, integrations |
+| [`frontend-nextjs`](#4-frontend-nextjs) | Changing pages, components, API calls, state, frontend tests |
+| [`ui-design`](#5-ui-design) | Anything about look and feel: colour, type, motion, accessibility |
+
+---
+
+## 1. no-shortcuts
+
+Rules that apply to every language: fix the cause, never silence a tool, never write a comment that excuses code.
+
+### Comment rules
+
+1. A comment says **why**, never **what**. Do not restate the code.
+2. Do not use a comment to explain a hack, workaround or bug fix. If the code needs one, fix or rename the code instead.
+3. Allowed comments: a non-obvious business reason, a constraint from outside the code (spec, ADR, vendor quirk), a trade-off the next reader would otherwise undo.
+4. Annotations a tool requires are exempt: `SAFETY:` before a type assertion, and the reason after a lint disable.
+5. When you change code, delete comments that no longer hold. Never leave a stale one.
+6. Never delete a comment a tool requires: `SAFETY:`, the reason after a lint disable, a TODO's task id.
+
+### Comment slop to delete ([comment-slop.md](.claude/skills/no-shortcuts/references/comment-slop.md))
+
+| Pattern | Example |
+|---|---|
+| Decorative separators, ALL CAPS banners | `// ===== Auth =====` |
+| Restating the next line | `// Initialize count` above `let count = 0` |
+| Step narration | `// Step 1: validate` |
+| Empty labels | `// Main logic`, `// Helper function` |
+| Vague TODOs that name no task | `// TODO: improve this` |
+| Docs that echo the signature | `@param price The price.` |
+| Decorative emoji | `// ✅ Validation` |
+| End markers | `} // end if` |
+| One comment per line | `// Loop items`, `// Get item` |
+| Stiff or loud wording | "This function is responsible for..." |
+
+Length rule: one line; two only when the second carries a new fact; never three.
+
+When asked only to clean up comments, change comments only and never touch the code. When writing new code, rule 2 applies: fix the code, do not write a comment.
+
+### Never silence a tool
+
+Do not add or widen any of these to make a check pass:
+
+- Python: `# noqa`, `# type: ignore`, `# pyright: ignore`, `Any`, `cast(...)` to dodge mypy
+- TypeScript: `eslint-disable`, `oxlint-disable`, `@ts-ignore`, `@ts-expect-error`, `as any`, `as unknown as T`, non-null `!` to skip a check
+- Config: lowering a rule's severity, adding a rule to an ignore list, loosening `strict`
+
+### Leave no mess
+
+- No commented-out code.
+- No `TODO` or `FIXME` without a task id.
+- No empty `except` or `catch`, and no `except Exception: pass`.
+- No unused parameters, imports or helpers "for later".
+- Do not widen a type to make an error disappear; narrow the value or fix the type at its source.
+
+### Git: only when told
+
+Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next. Finish the work, leave it uncommitted, say what changed, and wait. A request to "commit" covers only the commit; "push" and "PR" each need their own word.
+
+### When a check fails ([when-lint-fails.md](.claude/skills/no-shortcuts/references/when-lint-fails.md))
+
+Work through this order and stop at the first step that fixes it.
+
+1. Read the message and understand why the rule exists.
+2. Fix the code: rename, extract, narrow the type, validate at the boundary, handle the error.
+3. If a fix seems impossible, the design is often wrong. Fix the design.
+4. If the rule is genuinely wrong for this case, **stop and ask the user**. Name the rule, file, line, why it does not apply, and what you would change. Do not disable it first and ask later.
+5. Only with the user's approval, add a suppression, and only in the form with a rule code and a reason, for example `# noqa: B008 -- FastAPI Depends idiom`. A bare disable or a whole-file disable is never allowed.
+
+Never counts as a fix: adding to an ignore list, lowering severity, loosening `strict`, casting through `any` or `unknown`, deleting or skipping a failing test, catching the exception and continuing.
+
+---
+
+## 2. setup-guardrails
+
+Installs the enforcement into a project. Run `node .claude/skills/setup-guardrails/scripts/install.mjs [project folder]`.
+
+The installer:
+
+- **Never overwrites.** An existing destination is skipped and reported, so it is safe to run again (for example after adding the frontend).
+- Puts hooks in their own folder, `.claude/hooks/guardrails/`, so existing project hooks do not collide.
+- Installs the Python part when it finds a `pyproject.toml` (up to two levels deep) and the frontend part when it finds a `package.json`.
+- Reports what it skipped.
+
+### 2.1 Python (`tools/guardrails/python/`)
+
+**ruff rules** (`ruff-additions.toml`)
+
+| Rule set | Checks |
+|---|---|
+| `E F I UP B` | Baseline (errors, pyflakes, imports, pyupgrade, bugbear) |
+| `PGH` | `# noqa` and `# type: ignore` without a specific code |
+| `ERA` | Commented-out code |
+| `S` | Security smells, including `assert` used as a type-narrowing shortcut |
+| `C90` | Function complexity (limit 12) |
+| `SIM`, `RUF` | Simplifiable code and ruff-specific rules |
+| `PLR0911` `PLR0912` `PLR0915` | Too many returns, branches, statements |
+
+Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` (they misfire on Thai and CJK text). In `tests/`, `S101 S105 S106` are allowed. Left out as too noisy: `PLR2004` (magic numbers), `PLR0913/0917` (argument counts, inflated by FastAPI parameters), `PLC0415`.
+
+**mypy** (`mypy-additions.toml`): `strict = true` and `warn_unreachable = true`. New projects start strict. An existing project adopts it one package at a time with `[[tool.mypy.overrides]]`; do not lower the global setting.
+
+**Python suppression checker** (`check_suppressions.py`): every `# noqa`, `# type: ignore` and `# pyright: ignore` must have a specific code and a reason after ` -- `, for example `# type: ignore[assignment] -- vendor stub is wrong`. It reads comments with `tokenize`, so text inside strings is not flagged.
+
+**Structure test** (`test_structure.py.template`), an import scan that checks:
+
+- `routes.py` must not import SQLAlchemy query builders (`select`, `insert`, `update`, `delete`).
+- A vendor SDK may be imported only inside its own integration package.
+- The scan must find real code, so a wrong package name fails instead of passing vacuously.
+- Accepted exceptions go in `ROUTE_EXCEPTIONS`, so they stay visible in one place.
+
+### 2.2 Frontend
+
+**TypeScript suppression checker** (`tools/guardrails/typescript/check-suppressions.mjs`):
+
+- No `@ts-ignore` or `@ts-nocheck`.
+- `@ts-expect-error` needs a reason after `--`.
+- `eslint-disable` and `oxlint-disable` need a rule name and a reason after `--`; blanket disables are rejected.
+- No `as any` or `<any>`.
+- No `as unknown as T`.
+
+**anti-slop** (`tools/oxlint/anti-slop/`): 18 generic rules, plus `oxc/no-accumulating-spread`, which ships with Oxlint.
+
+| Rule | Disallows |
+|---|---|
+| `no-array-filter-map` | Adjacent `filter` then `map` passes; use lazy iterator helpers or one transformation |
+| `no-reduce-accumulator-copy` | Copying a growing reducer accumulator (`Object.assign`, `Array.from`, `concat`/`slice`) |
+| `no-chained-type-assertions` | Chained `as` assertions |
+| `no-conditional-empty-object-spread` | Conditionally spreading `{}` to omit fields |
+| `no-known-value-widening` | Passing a value with a known type into an explicitly broad or anonymous type that discards evidence |
+| `no-module-mocking` | Vitest/Jest module mocking; replace dependencies through real interfaces (allowed in `*.test.ts(x)` files) |
+| `no-object-parameters` | Object function parameters; use an owner-provided type parsed at its boundary |
+| `no-reflect-apply` | `Reflect.apply` |
+| `no-reflect-get` | `Reflect.get` |
+| `no-runtime-typeof` | Runtime `typeof` checks; decode external values into meaningful types at the I/O boundary |
+| `no-shape-in-symbol-names` | The substring "shape" in symbol names |
+| `no-unknown-parameters` | Parameters typed `unknown` (except `cause` and type-predicate subjects) |
+| `no-unknown-returns` | Functions returning `unknown` or `Promise<unknown>` |
+| `no-unknown-type-aliases` | Type aliases that resolve to `unknown` |
+| `no-unsafe-dictionary-type` | Dictionaries whose values are `unknown`, `any`, `object` or `{}` |
+| `no-widen-then-assert` | Widening a known value, then asserting it back to a narrower type |
+| `require-readable-spacing` | Requires readable blank lines between statement groups |
+| `require-safety-comment-for-type-assertion` | Every type assertion except `as const` needs a `SAFETY:` comment |
+
+Effect rules (enabled only when the project uses `effect`, or on request): `no-manual-effect-error-tag`, `no-manual-tag-comparison`, `no-manual-tagged-construction`, `no-service-constructor-imports`, `prefer-effect-match`.
+
+**anti-slop-react** (`tools/oxlint/anti-slop-react/`) is original work, added beside anti-slop without editing its rules.
+
+| Rule | Level | Disallows |
+|---|---|---|
+| `no-hardcoded-colour-in-classname` | error | Arbitrary colours or radii in a class name (`bg-[#fff]`, `text-[rgb(...)]`, `rounded-[4px]`); use tokens. Values that read `var(--x)`, `rounded-[50%]` and `rounded-[999px]` are allowed |
+| `no-fetch-in-effect` | error | Calling `fetch` directly inside `useEffect` or `useLayoutEffect` |
+| `no-unneeded-use-client` | warn | `"use client"` in a file with no hook, `on*` handler, browser global, `createContext` or `<lib.Component>` |
+
+**Optional extra:** `@cloudflare/oxlint-config` (type-aware rules such as floating promises and `no-unsafe-*`) is not installed by default, because it needs a type-aware runner and the preset is still young. The comparison is in [frontend-base.md](.claude/skills/setup-guardrails/references/frontend-base.md).
+
+Oxlint configuration: [frontend-oxlint-config.md](.claude/skills/setup-guardrails/references/frontend-oxlint-config.md). Updating anti-slop from upstream: [anti-slop-update.md](.claude/skills/setup-guardrails/references/anti-slop-update.md). The upstream source of anti-slop is unknown; see `assets/anti-slop/UPSTREAM.md`.
+
+### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
+
+- **`PostToolUse`** (after `Edit` or `Write`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix.
+- **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails.
+- Loop guard: a stop hook that has already blocked once only reports on its next run and does not block again.
+- If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
+- If `guardrails.json` is missing, it says what to create.
+- Commands run through the platform shell (cmd.exe on Windows), so write them to work there.
+
+---
+
+## 3. backend-fastapi
+
+Five core rules:
+
+1. **Routes are thin.** A route parses the request, calls one service function and returns the response model. No queries and no business rules in a route.
+2. **One module decides access.** Every endpoint that touches an owned resource goes through it. No access is a 404, not a 403, so ids cannot be probed.
+3. **One error shape.** Raise a single `ApiProblem(status, code)`; one handler renders `{"error": {"code": ...}}`. Never leak internals in a 500.
+4. **Slow or flaky work goes to a queue.** A request never waits on OCR, an LLM, a scan or a third-party call. Jobs are delivered at least once, so every step must be safe to repeat.
+5. **Schema changes only through Alembic.**
+
+**Boundaries**
+
+- Only `integrations/<vendor>/` may call that vendor's API or import its SDK. Everything else depends on a small interface (a Protocol) and receives the implementation by injection, with a fake for tests.
+- Validate anything an LLM or external system returns before saving it.
+- Settings come from environment variables through one settings class with bounds on values. Secrets never appear in code, logs or error bodies.
+- Every request and job logs a correlation id.
+
+**Checklist for a new endpoint:** schema (reject extra fields, bound lengths) → service function → authorization first → route (`response_model`, explicit status, CSRF/auth) → tests (success, validation error, another user gets 404) → add a row to the access test table → update the API contract and `.env.example`.
+
+Details in `references/`: [layers](.claude/skills/backend-fastapi/references/layers.md), [access-control](.claude/skills/backend-fastapi/references/access-control.md), [errors](.claude/skills/backend-fastapi/references/errors.md), [jobs](.claude/skills/backend-fastapi/references/jobs.md), [migrations](.claude/skills/backend-fastapi/references/migrations.md), [testing](.claude/skills/backend-fastapi/references/testing.md).
+
+- **Layers:** code is called top to bottom and a lower layer never imports a higher one. `service.py` does not import FastAPI request or response types.
+- **Access:** define permission levels once (`view < edit < owner`) and compare by rank. An admin does not bypass ownership of private data unless a requirement says so. Never take an owner id from the request body. List endpoints filter through the access module's query helper.
+- **Errors:** codes are stable snake_case strings listed in the API contract. Unexpected errors log the full trace and return a generic code. Do not catch `Exception` to hide a failure. Login failures return the same code and take similar time.
+- **Jobs:** the worker is a separate process using the same code. The queue must not lose a held job if a worker dies. Retry with a delay and a fixed count, then dead-letter with a reason. Use one named state machine. Cross the queue with ids, not copies of data. Handle SIGTERM.
+- **Migrations:** one migration per change, never edit an applied one, read the autogenerated output, add a nullable column then backfill then tighten, store time as UTC, no `create_all()` in production, no hand-written SQL against a live schema, do not drop a column in the same release that stops using it.
+- **Testing:** service tests call functions directly, a few API tests per endpoint, the access table runs over every route, worker tests use fakes including the repeat-delivery case. Name tests by behaviour, no `time.sleep`, and a bug fix starts with a failing test.
+
+---
+
+## 4. frontend-nextjs
+
+Five core rules:
+
+1. **One API client.** All backend calls live in one module that owns the base URL, cookies, CSRF, error mapping and types. Components never call `fetch` directly.
+2. **Server first.** A component is a server component until it needs state, effects, event handlers or a browser API. Put `"use client"` on the smallest component that needs it, not on the page.
+3. **The browser talks only to your own API.** Never call a third-party or internal service from the browser.
+4. **Types come from one place.** Request and response types are defined once next to the client. Decode unknown input at the boundary; do not scatter `typeof` checks or casts.
+5. **Test behaviour through roles and labels.**
+
+**Checklist for a new screen:** route in `app/` (the page stays a server component) → components in `components/<feature>/`, one per file → data through the API client → a skeleton shaped like the content for loading, and `role="alert"` for errors → tokens and the shared button styles, no new CSS files → a test beside the component → run the whole project check.
+
+**Never:** `fetch` inside `useEffect` for data; `any`, `as unknown as T`, `@ts-ignore` or a silenced rule to make types pass; state copied from props and synced by an effect (derive it instead); business rules duplicated from the backend.
+
+Details in `references/`: [structure](.claude/skills/frontend-nextjs/references/structure.md), [data-and-state](.claude/skills/frontend-nextjs/references/data-and-state.md), [testing](.claude/skills/frontend-nextjs/references/testing.md).
+
+- **Structure:** `app/` (routes, route groups such as `(app)` and `(auth)`), `components/<feature>/`, `lib/api-client`, `lib/auth`. Push the client boundary down. Pass serialisable props from server to client, and never import a server-only module into a client file. Props are a named type; prefer composition over many boolean props.
+- **Data and state:** failures are an `ApiError` with a stable `code`; the UI maps codes to messages and never shows raw server text. Load initial data in a server component; on the client load through the API client from an event or a hook with clear loading, error and empty states. Keep state local, put shareable state (filters, panel) in the URL, and keep one session provider. Forms validate on the client with the same rules as the backend, but the backend decides. Disable submit while pending, show field errors with `role="alert"`, and keep the user's input.
+- **Testing:** Vitest and Testing Library. Find elements by role and accessible name, not class or test id. Assert visible results and focus, not internal state. Fake only the network edge and never mock your own modules. Test keyboard behaviour (Escape closes, focus returns, Tab stays in a modal). Cover loading, empty, error and success.
+
+---
+
+## 5. ui-design
+
+Decide how it looks from tokens and craft rules, not per-component guesses.
+
+**Core rules**
+
+- Colours, radii, shadows and motion durations come from tokens. Never write a literal colour or radius in a component (`color-mix(... var(--x) ...)` is fine).
+- Style with Tailwind utilities in the component. Do not add CSS files or class rules.
+- Use one shared set of button styles; do not invent a new button look.
+- Before styling, read the project's token file and look at two existing screens.
+- Text contrast is at least 4.5:1 in light and dark. Touch targets are at least 40px. Every focusable element has a visible focus ring. Respect reduced motion.
+- Design phone first, then widen.
+- Never convey state by colour alone; add an icon or text.
+- Thai text: set `lang="th"`, use a Thai-capable font (for example Noto Sans Thai) with a Latin font for English and digits, load fonts through `next/font`, give Thai more line height than Latin, and check tone marks are not clipped.
+
+Details in `references/`: [tokens](.claude/skills/ui-design/references/tokens.md), [responsive](.claude/skills/ui-design/references/responsive.md), [accessibility](.claude/skills/ui-design/references/accessibility.md).
+
+- **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`). Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px, small 40px, icon 40px).
+- **Responsive:** name the screen variants once (phone, tablet, wide) plus `touch:` for coarse pointers. Inputs are at least 16px on touch screens so iOS does not zoom. No fixed widths that overflow 360px. Tables become cards or scroll inside their own box. Reserve space to avoid layout shift. Dialogs fit the viewport.
+- **Accessibility:** use the right element first and add `role` or `aria-*` only when needed. Icon-only buttons have an `aria-label`, and toggles use `aria-pressed`. Use native `<dialog>` with `showModal()`. Errors use `role="alert"` and passive status uses `role="status"`. Turn off animation under `prefers-reduced-motion`.
+
+### The 30 craft rules ([craft-guidelines.md](.claude/skills/ui-design/references/craft-guidelines.md))
+
+Read only the part that matches the work.
+
+| Work | Section |
+|---|---|
+| Animation, transitions, gestures, press feedback | Part 1: UI Motion & Interaction (rules 1-10) |
+| Fonts, line height, wrapping, numbers in text | Part 2: Typography & Text Layout (rules 11-20) |
+| Radii, borders, alignment, spacing | Part 3: Spatial & Geometry (rules 21-23) |
+| Colour, shadows, dark mode | Part 4: Color & Elevation (rules 24-26) |
+| Hit areas, loading, skeletons, layout shift | Part 5: States, Resilience & Polish (rules 27-30) |
+
+The 30 rules: 1 Entrances · 2 Buttons (Tactile Feedback) · 3 Wrong Passwords / Error States · 4 Steppers & Wizards · 5 Accordions · 6 GPU-Accelerated Movement · 7 Theme Switches · 8 Tooltips · 9 Flicks & Drags (Physics) · 10 Carousels & Overscroll · 11 Comfortable Line Heights · 12 Box Padding Balance · 13 Element Alignment · 14 Text Alignment Defaults · 15 Optimal Line Length (Measure) · 16 Font Weight Contrast · 17 Vertical Text Spacing · 18 Proximity & Grouping · 19 Button & Input Proportions · 20 Marketing & Landing Page Scale · 21 Concentric Border Radius · 22 Hairline Translucent Borders · 23 Optical Alignment · 24 Tinted Neutrals · 25 Layered Shadows · 26 Dark Mode Elevation & Desaturation · 27 Tabular Numbers · 28 Generous Hit Areas · 29 Optimistic UI & Content-Matched Skeletons · 30 Zero Layout Shift (CLS Prevention)
+
+---
+
+## Rules not enforced by tools
+
+These live only in the skills. A machine cannot check them yet, so they rely on review.
+
+- How to split layers, and what counts as business logic.
+- The design of the permission model.
+- Whether slow work should go to a queue.
+- Completeness of the access test table.
+- Checkable but not yet enabled: `TODO` without a task id, `Any`, unused parameters, broad `except`, non-null `!` (ruff or Oxlint could do these).
+- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-unneeded-use-client` is a heuristic.
+
+## Not yet proven
+
+The skills have not been tried in fresh Claude sessions to confirm they load by themselves from their `description`. A manual protocol is in [trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md).
+
+## Layout
+
+```
+.claude/skills/
+  no-shortcuts/       SKILL.md, references/{comments,comment-slop,when-lint-fails}.md
+  setup-guardrails/   SKILL.md, scripts/, references/, assets/{python,typescript,anti-slop,oxlint-react,hooks}
+  backend-fastapi/    SKILL.md, references/
+  frontend-nextjs/    SKILL.md, references/
+  ui-design/          SKILL.md, references/
+scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
+docs/superpowers/             design, plan, trial notes
+```
+
+## Tests
+
+```
+node scripts/validate-skills.mjs .claude/skills
+node --test scripts/validate-skills.test.mjs .claude/skills/setup-guardrails/scripts/install.test.mjs .claude/skills/setup-guardrails/scripts/run-checks.test.mjs .claude/skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs
+python -m pytest .claude/skills/setup-guardrails/assets/python/test_check_suppressions.py
+```
+
+The `anti-slop-react` rule tests need `OXLINT_DIR` pointing at a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (see `assets/oxlint-react/README.md`). Then run `node --test .claude/skills/setup-guardrails/scripts/oxlint-react.test.mjs`.
