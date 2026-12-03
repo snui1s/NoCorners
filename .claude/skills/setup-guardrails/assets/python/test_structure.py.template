@@ -1,0 +1,52 @@
+"""Layer and vendor boundaries, checked by import scan.
+
+Rendered from a template: replace PACKAGE and VENDOR_SDKS, then keep this file in tests/.
+"""
+
+import ast
+from pathlib import Path
+
+PACKAGE = "{{PACKAGE}}"
+SRC = Path(__file__).resolve().parent.parent / "src" / PACKAGE
+# Third-party SDK module -> the only subpackage (relative to the package) allowed to import it.
+VENDOR_SDKS: dict[str, str] = {{VENDOR_SDKS}}
+# Query builders a routes.py must not import: routes call services, services query.
+# Importing Session or a model class as a type is fine.
+ROUTE_FORBIDDEN = {"sqlalchemy.select", "sqlalchemy.insert", "sqlalchemy.update", "sqlalchemy.delete"}
+# Files with a known, accepted violation (relative to the package). Keep this list short and visible.
+ROUTE_EXCEPTIONS: set[str] = set()
+
+
+def _imports(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = ("." * node.level) + (node.module or "")
+            names.add(base)
+            names.update(f"{base}.{alias.name}".lstrip(".") for alias in node.names)
+    return names
+
+
+def test_routes_do_not_build_queries():
+    offenders = [
+        f"{path.relative_to(SRC)} imports {name}"
+        for path in SRC.rglob("routes.py")
+        if path.relative_to(SRC).as_posix() not in ROUTE_EXCEPTIONS
+        for name in _imports(path)
+        if name in ROUTE_FORBIDDEN
+    ]
+    assert offenders == []
+
+
+def test_vendor_sdks_stay_inside_their_integration_package():
+    offenders = []
+    for path in SRC.rglob("*.py"):
+        relative = path.relative_to(SRC).as_posix()
+        for name in _imports(path):
+            owner = VENDOR_SDKS.get(name.split(".")[0])
+            if owner is not None and not relative.startswith(owner):
+                offenders.append(f"{relative} imports {name}, allowed only in {owner}")
+    assert offenders == []

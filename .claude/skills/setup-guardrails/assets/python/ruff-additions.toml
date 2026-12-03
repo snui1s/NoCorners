@@ -1,0 +1,23 @@
+# Merge into pyproject.toml. Selection checked against a real FastAPI project:
+# see README.md in this folder for the kept and dropped rules.
+[tool.ruff.lint]
+select = [
+  "E", "F", "I", "UP", "B",
+  "PGH",  # blanket `# noqa` and `# type: ignore`
+  "ERA",  # commented-out code
+  "S",    # security smells, includes assert used as a type-narrowing shortcut
+  "C90",  # cyclomatic complexity
+  "SIM",
+  "RUF",
+  "PLR0911", "PLR0912", "PLR0915",  # too many returns, branches, statements
+]
+ignore = [
+  "B008",    # FastAPI Depends(...) in argument defaults is the framework's idiom
+  "RUF001", "RUF002", "RUF003",  # ambiguous-character checks misfire on Thai and CJK text
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # assert and fake credentials are normal in tests
