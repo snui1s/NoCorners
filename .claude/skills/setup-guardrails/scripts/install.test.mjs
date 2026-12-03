@@ -107,3 +107,19 @@ test("does_not_install_the_checkers_own_test_file_into_the_project", () => {
   install(root);
   assert.equal(existsSync(join(root, "tools/guardrails/python/test_check_suppressions.py")), false);
 });
+
+test("copies_the_anti_slop_plugin_with_its_rules_when_package_json_present", () => {
+  const root = project({ "package.json": "{}" });
+  const result = install(root);
+  assert.equal(result.ok, true);
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop/index.ts")));
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts")));
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop/vendor/eslint-stylistic/LICENSE")));
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop/UPSTREAM.md")));
+});
+
+test("does_not_copy_anti_slop_without_package_json", () => {
+  const root = project({ "pyproject.toml": "[project]\n" });
+  install(root);
+  assert.equal(existsSync(join(root, "tools/oxlint/anti-slop")), false);
+});

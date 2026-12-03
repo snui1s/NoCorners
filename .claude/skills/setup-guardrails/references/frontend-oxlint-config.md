@@ -1,0 +1,77 @@
+# Oxlint configuration for the frontend
+
+`install.mjs` copies the plugins into `tools/oxlint/`. This file is what to merge into the project's Oxlint config (`oxlint.config.ts`, `.oxlintrc.json`, or `lint` in a Vite+ config). Keep every existing entry.
+
+## Dependencies
+
+Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrade moves both. Read the installed `oxlint` version from the lockfile and install `@oxlint/plugins` at that version as a dev dependency. Only when the repository has no `oxlint` query `npm view oxlint version` and install both at it. The nearest `package.json` of the plugin files must have `"type": "module"`. Do not replace the package manager or rewrite unrelated ranges.
+
+## Config
+
+```json
+{
+  "ignorePatterns": [
+    ".agents/**", ".claude/**", ".codex/**", ".cursor/**", ".gemini/**", ".opencode/**", ".windsurf/**",
+    "tools/oxlint/**"
+  ],
+  "jsPlugins": [
+    { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
+    { "name": "anti-slop-react", "specifier": "./tools/oxlint/anti-slop-react/index.ts" }
+  ],
+  "rules": {
+    "oxc/no-accumulating-spread": "error",
+    "anti-slop/no-array-filter-map": "error",
+    "anti-slop/no-reduce-accumulator-copy": "error",
+    "anti-slop/no-chained-type-assertions": "error",
+    "anti-slop/no-conditional-empty-object-spread": "error",
+    "anti-slop/no-known-value-widening": "error",
+    "anti-slop/no-module-mocking": "error",
+    "anti-slop/no-object-parameters": "error",
+    "anti-slop/no-reflect-apply": "error",
+    "anti-slop/no-reflect-get": "error",
+    "anti-slop/no-runtime-typeof": "error",
+    "anti-slop/no-shape-in-symbol-names": "error",
+    "anti-slop/no-unknown-parameters": "error",
+    "anti-slop/no-unknown-returns": "error",
+    "anti-slop/no-unknown-type-aliases": "error",
+    "anti-slop/no-unsafe-dictionary-type": "error",
+    "anti-slop/no-widen-then-assert": "error",
+    "anti-slop/require-readable-spacing": "error",
+    "anti-slop/require-safety-comment-for-type-assertion": "error",
+    "anti-slop-react/no-hardcoded-colour-in-classname": "error",
+    "anti-slop-react/no-fetch-in-effect": "error",
+    "anti-slop-react/no-unneeded-use-client": "warn"
+  },
+  "overrides": [
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off" } }
+  ]
+}
+```
+
+Do not broadly ignore all dot-directories; some repositories keep owned source there. For Vite+, put these under `lint.ignorePatterns`, `lint.jsPlugins`, `lint.rules` and add the same ignore patterns to `fmt.ignorePatterns` so `vp check` does not reformat the plugins.
+
+## Effect rules (opt-in)
+
+Register only when the repository declares `effect` in a package manifest, or the user asks. Do not enable them because Effect appears in a lockfile.
+
+```json
+{
+  "jsPlugins": [{ "name": "anti-slop-effect", "specifier": "./tools/oxlint/anti-slop/effect/index.ts" }],
+  "rules": {
+    "anti-slop-effect/no-manual-effect-error-tag": "error",
+    "anti-slop-effect/no-manual-tag-comparison": "error",
+    "anti-slop-effect/no-manual-tagged-construction": "error",
+    "anti-slop-effect/no-service-constructor-imports": "error",
+    "anti-slop-effect/prefer-effect-match": "error"
+  }
+}
+```
+
+It checks relative project imports; package-alias imports are not covered.
+
+## Notes on specific rules
+
+- `no-array-filter-map`: prefer a lazy `.values().filter(...).map(...).toArray()` pipeline only when the runtime has iterator helpers; otherwise a single `flatMap` or a locally mutating reducer. Review callback order, indexes, sparse arrays and `thisArg` before rewriting. Receiver types are not inferred.
+- `no-reduce-accumulator-copy` pairs with native `oxc/no-accumulating-spread`. Mutating a fresh local accumulator is allowed; named callbacks and nested accumulator properties are not fully analysed, so do not claim every quadratic reducer is ruled out.
+- `require-readable-spacing`: apply with lint autofix, run the formatter, then lint again; a second fix/format pass must change nothing. Keep whitespace fixes in a separate commit from semantic edits. Do not enable a whole competing formatting preset.
+- Do not suppress a rule, lower a severity, add an unsafe cast or launder a type to make lint pass; see [no-shortcuts](../../no-shortcuts/SKILL.md).

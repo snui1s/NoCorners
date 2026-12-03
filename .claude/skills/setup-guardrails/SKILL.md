@@ -1,6 +1,6 @@
 ---
 name: setup-guardrails
-description: Install machine-enforced guardrails into a Next.js + FastAPI project so shortcuts are caught by tools, not memory. Use when starting a project, adding lint/type/structure checks, setting up Claude Code hooks that run checks after edits, or when asked to stop Claude using noqa, type ignore, any or lint disables. Delegates frontend lint to install-anti-slop.
+description: Install machine-enforced guardrails into a Next.js + FastAPI project so shortcuts are caught by tools, not memory. Use when starting a project, adding lint/type/structure checks, setting up Claude Code hooks that run checks after edits, or when asked to stop Claude using noqa, type ignore, any or lint disables. Ships the anti-slop Oxlint rules for TypeScript.
 ---
 
 # Set up guardrails
@@ -39,7 +39,7 @@ Complete when an injected violation (a bare `# noqa`) in a scratch file makes th
 
 ## 4. Frontend
 
-Run the `install-anti-slop` skill for the Oxlint rules. Do not duplicate them here. `install.mjs` also copies the additive React plugin to `tools/oxlint/anti-slop-react/` when a `package.json` exists; register it as its README describes, next to anti-slop.
+`install.mjs` copies three things when a `package.json` exists: the anti-slop plugin (`tools/oxlint/anti-slop/`, 18 generic rules plus the opt-in Effect rules, copied from `install-anti-slop`), the additive React plugin (`tools/oxlint/anti-slop-react/`) and the TypeScript suppression checker. Install the dependencies and merge the config as [references/frontend-oxlint-config.md](references/frontend-oxlint-config.md) describes. Provenance is in `tools/oxlint/anti-slop/UPSTREAM.md`; to pull in upstream changes use the update procedure of the `install-anti-slop` skill.
 
 `tools/guardrails/typescript/check-suppressions.mjs` is also copied. It rejects what the lint rules do not: `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a reason, a lint disable without a rule name and a reason, `as any` and `as unknown as T`. Put it in `fullCheck` as well as the `fast` hook.
 

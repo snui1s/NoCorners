@@ -10,6 +10,7 @@ const NOT_INSTALLED = new Set(["test_check_suppressions.py", "__pycache__"]);
 
 const PYTHON = { destination: "tools/guardrails/python", source: "assets/python" };
 const TYPESCRIPT = { destination: "tools/guardrails/typescript", source: "assets/typescript" };
+const ANTI_SLOP = { destination: "tools/oxlint/anti-slop", source: "assets/anti-slop" };
 const REACT = { destination: "tools/oxlint/anti-slop-react", source: "assets/oxlint-react" };
 // Own folder, so projects that already keep hooks in .claude/hooks do not collide.
 const HOOKS = { destination: ".claude/hooks/guardrails", source: "assets/hooks" };
@@ -28,7 +29,7 @@ export function install(target) {
   const root = resolve(target);
   const python = hasFile(root, "pyproject.toml");
   const frontend = hasFile(root, "package.json");
-  const wanted = [HOOKS, ...(python ? [PYTHON] : []), ...(frontend ? [REACT, TYPESCRIPT] : [])];
+  const wanted = [HOOKS, ...(python ? [PYTHON] : []), ...(frontend ? [ANTI_SLOP, REACT, TYPESCRIPT] : [])];
 
   const copied = [];
   const skipped = [];
