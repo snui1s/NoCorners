@@ -59,3 +59,18 @@ test("second_run_refuses_cleanly", () => {
   const second = install(root);
   assert.equal(second.ok, false);
 });
+
+test("copies_react_plugin_when_package_json_present", () => {
+  const root = project({ "apps/web/package.json": "{}" });
+  const result = install(root);
+  assert.equal(result.ok, true);
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop-react/index.ts")));
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop-react/rules/no-fetch-in-effect.ts")));
+  assert.ok(!result.skipped.some((line) => line.includes("frontend")));
+});
+
+test("does_not_copy_react_plugin_without_package_json", () => {
+  const root = project({ "pyproject.toml": "[project]\n" });
+  install(root);
+  assert.equal(existsSync(join(root, "tools/oxlint/anti-slop-react")), false);
+});

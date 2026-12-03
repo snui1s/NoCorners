@@ -39,4 +39,8 @@ Complete when an injected violation (a bare `# noqa`) in a scratch file makes th
 
 ## 4. Frontend
 
-Run the `install-anti-slop` skill for the Oxlint rules. Do not duplicate them here.
+Run the `install-anti-slop` skill for the Oxlint rules. Do not duplicate them here. `install.mjs` also copies the additive React plugin to `tools/oxlint/anti-slop-react/` when a `package.json` exists; register it as its README describes, next to anti-slop.
+
+Optional: cloudflare's type-aware rules (`@cloudflare/oxlint-config`) catch floating promises and `@ts-ignore`, which anti-slop does not. They need a type-aware runner and the preset is young, so offer them and let the project opt in. Comparison: [references/frontend-base.md](references/frontend-base.md).
+
+Complete when Oxlint runs with both plugins registered and any findings in existing code are reported, not suppressed.

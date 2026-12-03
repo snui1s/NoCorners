@@ -27,6 +27,6 @@ Use anti-slop as the base, as decided in the design. The premise that cloudflare
 
 Add cloudflare's type-aware rules **in addition**, because they close gaps anti-slop does not touch (floating promises, `no-unsafe-*`, `@ts-ignore`). Cost: type-aware linting needs `tsrs` and is slower, and the preset is young (0.2.0). Adopt it behind a flag in `setup-guardrails` and let the project opt in, rather than making it the default.
 
-## Open decision for the user
+## Decision
 
-Whether to include the cloudflare type-aware rules as an optional layer (recommended), as the default, or not at all.
+The user chose the optional layer on 2026-12-03: anti-slop is the base, cloudflare's type-aware rules are offered and the project opts in.

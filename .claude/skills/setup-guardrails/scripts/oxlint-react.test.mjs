@@ -1,0 +1,82 @@
+// Needs an Oxlint toolchain: set OXLINT_DIR to a folder whose node_modules has oxlint and @oxlint/plugins
+// at the same version (see assets/oxlint-react/README.md). Without it the suite fails loudly instead of skipping.
+import assert from "node:assert/strict";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const pluginSource = resolve(here, "../assets/oxlint-react");
+const toolchain = process.env.OXLINT_DIR;
+
+function lint(fileName, code) {
+  assert.ok(toolchain, "OXLINT_DIR must point at a folder containing node_modules/oxlint");
+  const work = mkdtempSync(join(toolchain, "run-"));
+  cpSync(pluginSource, join(work, "plugin"), { recursive: true });
+  const config = {
+    jsPlugins: [{ name: "anti-slop-react", specifier: "./plugin/index.ts" }],
+    rules: {
+      "anti-slop-react/no-hardcoded-colour-in-classname": "error",
+      "anti-slop-react/no-fetch-in-effect": "error",
+      "anti-slop-react/no-unneeded-use-client": "error",
+    },
+  };
+  writeFileSync(join(work, "package.json"), JSON.stringify({ type: "module" }));
+  writeFileSync(join(work, "oxlint.json"), JSON.stringify(config));
+  mkdirSync(join(work, "src"));
+  writeFileSync(join(work, "src", fileName), code);
+  const bin = join(toolchain, "node_modules", ".bin", process.platform === "win32" ? "oxlint.cmd" : "oxlint");
+  const run = spawnSync(bin, ["-c", "oxlint.json", "--format", "json", "src"], { cwd: work, encoding: "utf8", shell: true });
+  const report = JSON.parse(run.stdout || '{"diagnostics":[]}');
+  return report.diagnostics.map((d) => d.code ?? d.rule ?? "");
+}
+
+const has = (codes, rule) => codes.some((code) => code.includes(rule));
+
+test("colour_rule_flags_arbitrary_hex_colour", () => {
+  assert.ok(has(lint("a.tsx", 'export const A = () => <div className="bg-[#ff0000] p-2" />;\n'), "no-hardcoded-colour-in-classname"));
+});
+
+test("colour_rule_flags_arbitrary_rgb_and_radius", () => {
+  assert.ok(has(lint("a.tsx", 'export const A = () => <div className="text-[rgb(1,2,3)]" />;\n'), "no-hardcoded-colour-in-classname"));
+  assert.ok(has(lint("a.tsx", 'export const A = () => <div className="rounded-[7px]" />;\n'), "no-hardcoded-colour-in-classname"));
+});
+
+test("colour_rule_allows_token_classes_and_sizes", () => {
+  const codes = lint("a.tsx", 'export const A = () => <div className="bg-brand w-[240px] text-ink" />;\n');
+  assert.ok(!has(codes, "no-hardcoded-colour-in-classname"));
+});
+
+test("fetch_rule_flags_fetch_inside_use_effect", () => {
+  const code = 'import { useEffect } from "react";\nexport function A() {\n  useEffect(() => {\n    fetch("/api/x");\n  }, []);\n  return null;\n}\n';
+  assert.ok(has(lint("a.tsx", code), "no-fetch-in-effect"));
+});
+
+test("fetch_rule_allows_fetch_in_event_handler_and_api_client", () => {
+  const code = 'import { useEffect } from "react";\nexport function A() {\n  useEffect(() => {\n    apiClient.get("/x");\n  }, []);\n  const save = () => fetch("/api/x");\n  return <button onClick={save} />;\n}\n';
+  assert.ok(!has(lint("a.tsx", code), "no-fetch-in-effect"));
+});
+
+test("use_client_rule_flags_static_component", () => {
+  assert.ok(has(lint("a.tsx", '"use client";\nexport const A = () => <p>hi</p>;\n'), "no-unneeded-use-client"));
+});
+
+test("use_client_rule_allows_hooks_handlers_and_browser_apis", () => {
+  const hook = '"use client";\nimport { useState } from "react";\nexport function A() { const [n] = useState(0); return <p>{n}</p>; }\n';
+  const handler = '"use client";\nexport const B = () => <button onClick={() => {}} />;\n';
+  const browser = '"use client";\nexport const C = () => <p>{window.innerWidth}</p>;\n';
+  for (const code of [hook, handler, browser]) {
+    assert.ok(!has(lint("a.tsx", code), "no-unneeded-use-client"));
+  }
+});
+
+test("use_client_rule_ignores_files_without_the_directive", () => {
+  assert.ok(!has(lint("a.tsx", "export const A = () => <p>hi</p>;\n"), "no-unneeded-use-client"));
+});
+
+test("colour_rule_allows_values_built_from_css_variables_and_circular_radii", () => {
+  const code = 'export const A = () => <div className="bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] rounded-[50%] rounded-[999px]" />;\n';
+  assert.ok(!has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"));
+});

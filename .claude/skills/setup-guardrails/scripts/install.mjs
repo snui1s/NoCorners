@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PYTHON_DESTINATION = "tools/guardrails/python";
 const HOOKS_DESTINATION = ".claude/hooks";
+const REACT_DESTINATION = "tools/oxlint/anti-slop-react";
 const IGNORED_DIRECTORIES = new Set(["node_modules", ".venv", ".git", ".next", "dist"]);
 
 function hasFile(root, fileName, depth = 2) {
@@ -22,7 +23,7 @@ export function install(target) {
   const root = resolve(target);
   const python = hasFile(root, "pyproject.toml");
   const frontend = hasFile(root, "package.json");
-  const destinations = [HOOKS_DESTINATION, ...(python ? [PYTHON_DESTINATION] : [])];
+  const destinations = [HOOKS_DESTINATION, ...(python ? [PYTHON_DESTINATION] : []), ...(frontend ? [REACT_DESTINATION] : [])];
 
   const existing = destinations.filter((destination) => existsSync(join(root, destination)));
   if (existing.length > 0) {
@@ -47,7 +48,13 @@ export function install(target) {
   } else {
     skipped.push("python guardrails: no pyproject.toml found");
   }
-  if (!frontend) skipped.push("frontend guardrails: no package.json found");
+  if (frontend) {
+    mkdirSync(join(root, REACT_DESTINATION), { recursive: true });
+    cpSync(join(skillRoot, "assets/oxlint-react"), join(root, REACT_DESTINATION), { recursive: true });
+    copied.push(REACT_DESTINATION);
+  } else {
+    skipped.push("frontend guardrails: no package.json found");
+  }
 
   return { ok: true, copied, skipped, message: "Installed." };
 }
