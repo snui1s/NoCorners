@@ -36,6 +36,10 @@ When a check fails, follow [references/when-lint-fails.md](references/when-lint-
 - No unused parameters, imports or helpers "for later".
 - Do not widen a type to make an error disappear. Narrow the value or fix the type at its source.
 
+## When you are corrected
+
+If the user corrects the same kind of mistake twice, or says "again", do not just promise to remember. Fix the code, then propose a check or a design change that makes the mistake impossible, write the failing test first, ask before adding it, and log it. Details: [references/corrections.md](references/corrections.md)
+
 ## Git: only when told
 
 - Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next one.

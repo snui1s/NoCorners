@@ -119,12 +119,16 @@ The installer:
 | `C90` | Function complexity (limit 12) |
 | `SIM`, `RUF` | Simplifiable code and ruff-specific rules |
 | `PLR0911` `PLR0912` `PLR0915` | Too many returns, branches, statements |
+| `TD003` | A TODO without a link to a task |
+| `ANN401` | `Any` in an annotation |
+| `ARG` | Unused arguments (`ARG002` is ignored: methods that implement an interface) |
+| `BLE001` | A blind `except Exception` |
 
 Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` (they misfire on Thai and CJK text). In `tests/`, `S101 S105 S106` are allowed. Left out as too noisy: `PLR2004` (magic numbers), `PLR0913/0917` (argument counts, inflated by FastAPI parameters), `PLC0415`.
 
 **mypy** (`mypy-additions.toml`): `strict = true` and `warn_unreachable = true`. New projects start strict. An existing project adopts it one package at a time with `[[tool.mypy.overrides]]`; do not lower the global setting.
 
-**Python suppression checker** (`check_suppressions.py`): every `# noqa`, `# type: ignore` and `# pyright: ignore` must have a specific code and a reason after ` -- `, for example `# type: ignore[assignment] -- vendor stub is wrong`. It reads comments with `tokenize`, so text inside strings is not flagged.
+**Python suppression checker** (`check_suppressions.py`): every `# noqa`, `# type: ignore` and `# pyright: ignore` must have a specific code and a reason after ` -- `, for example `# type: ignore[assignment] -- vendor stub is wrong`. It reads comments with `tokenize`, so text inside strings is not flagged. It also flags comment slop: decorative separators (`# =====`), step narration (`# Step 1`), end markers (`# end if`) and emoji in comments.
 
 **Structure test** (`test_structure.py.template`), an import scan that checks:
 
@@ -132,6 +136,8 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - A vendor SDK may be imported only inside its own integration package.
 - The scan must find real code, so a wrong package name fails instead of passing vacuously.
 - Accepted exceptions go in `ROUTE_EXCEPTIONS`, so they stay visible in one place.
+
+**Route table test** (`test_route_table.py.template`): every route that takes an owned id (`OWNED_PARAMS`, for example `document_id`) must have a row in the access test table, so a new endpoint cannot ship without a cross-user test. It fails when a route has no row, and when `OWNED_PARAMS` matches no route at all. Replace `APP_IMPORT`, `APP_EXPR`, `TABLE_IMPORT`, `TABLE_NAME` and `OWNED_PARAMS`.
 
 ### 2.2 Frontend
 
@@ -142,6 +148,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - `eslint-disable` and `oxlint-disable` need a rule name and a reason after `--`; blanket disables are rejected.
 - No `as any` or `<any>`.
 - No `as unknown as T`.
+- The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji).
 
 **anti-slop** (`tools/oxlint/anti-slop/`): 18 generic rules, plus `oxc/no-accumulating-spread`, which ships with Oxlint.
 
@@ -166,6 +173,8 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 | `require-readable-spacing` | Requires readable blank lines between statement groups |
 | `require-safety-comment-for-type-assertion` | Every type assertion except `as const` needs a `SAFETY:` comment |
 
+Also enabled, from Oxlint's TypeScript rules: `typescript/no-non-null-assertion` (`value!`), off in test files.
+
 Effect rules (enabled only when the project uses `effect`, or on request): `no-manual-effect-error-tag`, `no-manual-tag-comparison`, `no-manual-tagged-construction`, `no-service-constructor-imports`, `prefer-effect-match`.
 
 **anti-slop-react** (`tools/oxlint/anti-slop-react/`) is original work, added beside anti-slop without editing its rules.
@@ -179,6 +188,10 @@ Effect rules (enabled only when the project uses `effect`, or on request): `no-m
 **Optional extra:** `@cloudflare/oxlint-config` (type-aware rules such as floating promises and `no-unsafe-*`) is not installed by default, because it needs a type-aware runner and the preset is still young. The comparison is in [frontend-base.md](.claude/skills/setup-guardrails/references/frontend-base.md).
 
 Oxlint configuration: [frontend-oxlint-config.md](.claude/skills/setup-guardrails/references/frontend-oxlint-config.md). Updating anti-slop from upstream: [anti-slop-update.md](.claude/skills/setup-guardrails/references/anti-slop-update.md). The upstream source of anti-slop is unknown; see `assets/anti-slop/UPSTREAM.md`.
+
+### 2.2a Existing violations: baseline (`baseline.mjs`)
+
+A ratchet for projects that already have violations. `init` records the count per file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Works with any checker that prints `path:line: [CODE ]message` (ruff's concise format and both suppression checkers do). `guardrails.baseline.example.json` shows it in `guardrails.json`. The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
 
 ### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
 
@@ -290,10 +303,12 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - How to split layers, and what counts as business logic.
 - The design of the permission model.
 - Whether slow work should go to a queue.
-- Completeness of the access test table.
-- Checkable but not yet enabled: `TODO` without a task id, `Any`, unused parameters, broad `except`, non-null `!` (ruff or Oxlint could do these).
 - Monorepos: the installer places `tools/oxlint/` at the repository root, which only works when the Oxlint config and `node_modules` are there too. Move it into the package that owns them (for example `apps/web/`); see `references/frontend-oxlint-config.md`.
 - Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
+
+## Corrections become checks
+
+When the user corrects Claude on the same kind of mistake twice, `no-shortcuts` tells it not to just remember: fix the code, propose a design change or a check (a lint rule, a structure test, a checker pattern), write the failing test first, ask before adding it, and log it in `docs/corrections.md` (installed from `assets/docs/corrections.md`, with the order of preference and a list of rules that are still prose only). Details: [corrections.md](.claude/skills/no-shortcuts/references/corrections.md).
 
 ## Not yet proven
 
@@ -316,7 +331,7 @@ docs/superpowers/             design, plan, trial notes
 
 ```
 node scripts/validate-skills.mjs .claude/skills
-node --test scripts/validate-skills.test.mjs .claude/skills/setup-guardrails/scripts/install.test.mjs .claude/skills/setup-guardrails/scripts/run-checks.test.mjs .claude/skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs .claude/skills/setup-guardrails/scripts/protect.test.mjs .claude/skills/setup-guardrails/scripts/ci-check.test.mjs
+node --test scripts/validate-skills.test.mjs .claude/skills/setup-guardrails/scripts/install.test.mjs .claude/skills/setup-guardrails/scripts/run-checks.test.mjs .claude/skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs .claude/skills/setup-guardrails/scripts/protect.test.mjs .claude/skills/setup-guardrails/scripts/ci-check.test.mjs .claude/skills/setup-guardrails/scripts/baseline.test.mjs
 python -m pytest .claude/skills/setup-guardrails/assets/python/test_check_suppressions.py
 ```
 

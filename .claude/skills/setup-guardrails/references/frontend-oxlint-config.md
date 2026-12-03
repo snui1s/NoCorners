@@ -40,13 +40,16 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     "anti-slop/require-safety-comment-for-type-assertion": "error",
     "anti-slop-react/no-hardcoded-colour-in-classname": "error",
     "anti-slop-react/no-fetch-in-effect": "error",
-    "anti-slop-react/no-unneeded-use-client": "warn"
+    "anti-slop-react/no-unneeded-use-client": "warn",
+    "typescript/no-non-null-assertion": "error"
   },
   "overrides": [
-    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off" } }
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off", "typescript/no-non-null-assertion": "off" } }
   ]
 }
 ```
+
+`typescript/no-non-null-assertion` flags `value!`. On the Next.js sample it found 18 uses (6 outside tests), so adopt it with a baseline in an existing project.
 
 Do not broadly ignore all dot-directories; some repositories keep owned source there. For Vite+, put these under `lint.ignorePatterns`, `lint.jsPlugins`, `lint.rules` and add the same ignore patterns to `fmt.ignorePatterns` so `vp check` does not reformat the plugins.
 

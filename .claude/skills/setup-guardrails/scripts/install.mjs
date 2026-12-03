@@ -14,6 +14,7 @@ const ANTI_SLOP = { destination: "tools/oxlint/anti-slop", source: "assets/anti-
 const REACT = { destination: "tools/oxlint/anti-slop-react", source: "assets/oxlint-react" };
 // Own folder, so projects that already keep hooks in .claude/hooks do not collide.
 const CI = { destination: ".github/workflows/guardrails.yml", source: "assets/ci/guardrails.yml", file: true };
+const DOCS = { destination: "docs/corrections.md", source: "assets/docs/corrections.md", file: true };
 const HOOKS = { destination: ".claude/hooks/guardrails", source: "assets/hooks" };
 
 function hasFile(root, fileName, depth = 2) {
@@ -30,7 +31,7 @@ export function install(target) {
   const root = resolve(target);
   const python = hasFile(root, "pyproject.toml");
   const frontend = hasFile(root, "package.json");
-  const wanted = [HOOKS, CI, ...(python ? [PYTHON] : []), ...(frontend ? [ANTI_SLOP, REACT, TYPESCRIPT] : [])];
+  const wanted = [HOOKS, CI, DOCS, ...(python ? [PYTHON] : []), ...(frontend ? [ANTI_SLOP, REACT, TYPESCRIPT] : [])];
 
   const copied = [];
   const skipped = [];

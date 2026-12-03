@@ -27,7 +27,22 @@ Merge `tools/guardrails/python/ruff-additions.toml` and `mypy-additions.toml` in
 
 Render the structure test: copy `test_structure.py.template` to `tests/test_structure.py`, replace `{{PACKAGE}}` with the package name and `{{VENDOR_SDKS}}` with a dict from SDK module to the only subpackage allowed to import it (use `{}` if none). Run it; a real violation may appear, list it in `ROUTE_EXCEPTIONS` only after the user accepts it.
 
+For FastAPI projects also render `test_route_table.py.template` (placeholders `APP_IMPORT`, `APP_EXPR`, `TABLE_IMPORT`, `TABLE_NAME`, `OWNED_PARAMS`) so an endpoint with no row in the access test table fails a test.
+
 Complete when ruff, mypy, `check_suppressions.py` and the structure test have run and every failure is fixed or reported.
+
+## Existing code: record a baseline
+
+In a project that already has violations, do not let the first run fail everything and do not exempt files by hand. Record what exists, then only allow it to shrink:
+
+```bash
+node .claude/hooks/guardrails/baseline.mjs init -- ruff check app --output-format concise
+node .claude/hooks/guardrails/baseline.mjs init -- node tools/guardrails/typescript/check-suppressions.mjs web/src
+```
+
+`init` writes `.claude/guardrails-baseline.json` (counts per file and rule, no line numbers) and `.claude/known-debt.md`, and prints the worst files first: that list is the cleanup backlog, to fix in its own pull request. After that, `baseline.mjs check -- <command>` fails only when a count goes up or a new file or rule appears, and lowers the record when something is fixed, so it cannot come back. Use it in `guardrails.json` as `guardrails.baseline.example.json` shows (`--paths {files}` limits the comparison to the files just edited). The checker command must print `path:line: [CODE ]message` lines.
+
+Commit the baseline and `known-debt.md`. Files listed in `known-debt.md` must not be copied as patterns; see the backend and frontend skills.
 
 ## 3. Hooks
 

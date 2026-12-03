@@ -1,0 +1,7 @@
+{
+  "fullCheck": "node .claude/hooks/guardrails/baseline.mjs check -- ruff check app --output-format concise && node .claude/hooks/guardrails/baseline.mjs check -- node tools/guardrails/typescript/check-suppressions.mjs web/src",
+  "fast": {
+    "py": "node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- ruff check {files} --output-format concise",
+    "ts": "node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- node tools/guardrails/typescript/check-suppressions.mjs {files}"
+  }
+}

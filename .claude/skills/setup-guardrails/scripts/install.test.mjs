@@ -139,3 +139,13 @@ test("keeps_an_existing_guardrails_workflow", () => {
   assert.equal(readFileSync(join(root, ".github/workflows/guardrails.yml"), "utf8"), "mine");
   assert.ok(result.skipped.some((line) => line.includes("guardrails.yml") && line.includes("exists")));
 });
+
+test("installs_the_corrections_log_template_and_keeps_an_existing_one", () => {
+  const fresh = project({ "pyproject.toml": "[project]\n" });
+  install(fresh);
+  assert.match(readFileSync(join(fresh, "docs/corrections.md"), "utf8"), /Corrections/);
+
+  const existing = project({ "pyproject.toml": "[project]\n", "docs/corrections.md": "mine" });
+  install(existing);
+  assert.equal(readFileSync(join(existing, "docs/corrections.md"), "utf8"), "mine");
+});

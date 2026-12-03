@@ -1,0 +1,19 @@
+# Corrections log
+
+Every time a person corrects Claude (or a reviewer repeats a comment), the fix is not "remember it next time". It becomes a deterministic check or a better design. This file records which one, so the rules that still rely on memory stay visible.
+
+Order of preference, strongest first:
+
+1. **Design it out.** Change the API or structure so the mistake cannot be written.
+2. **Check it.** A lint rule, type setting, structure test or checker that fails.
+3. **Say it.** Prose in a skill or `AGENTS.md`. Last resort; it stays on the open list below.
+
+| Date | Correction | Mechanism | Where | Status |
+|---|---|---|---|---|
+| YYYY-MM-DD | What went wrong, in one line | design / check / prose | file or rule name | enforced / open |
+
+## Still prose only
+
+Rules in the log marked `prose` or `open`. Review this list now and then; each one is a candidate for a check.
+
+-

@@ -1,0 +1,42 @@
+"""Every route that takes an owned resource id must have a row in the access test table.
+
+Without this, a new endpoint can ship with no cross-user test. Rendered from a template: replace APP_IMPORT,
+APP_EXPR, TABLE_IMPORT, TABLE_NAME and OWNED_PARAMS, then keep this file in tests/.
+"""
+
+import re
+
+from fastapi.routing import APIRoute
+{{APP_IMPORT}}
+{{TABLE_IMPORT}}
+
+# Path parameters that identify an owned resource, for example {"document_id", "folder_id"}.
+OWNED_PARAMS: set[str] = {{OWNED_PARAMS}}
+# Routes that take an owned id but need no row (public or health endpoints). Keep this list short and visible.
+EXEMPT: set[tuple[str, str]] = set()
+
+
+def _shape(path: str) -> str:
+    return re.sub(r"\{[^}]*\}", "{}", path)
+
+
+def _owned_routes() -> set[tuple[str, str]]:
+    found: set[tuple[str, str]] = set()
+    for route in {{APP_EXPR}}.routes:
+        if not isinstance(route, APIRoute):
+            continue
+        if not OWNED_PARAMS.intersection(route.param_convertors):
+            continue
+        for method in route.methods - {"HEAD", "OPTIONS"}:
+            found.add((method.lower(), _shape(route.path)))
+    return found
+
+
+def test_the_scan_finds_routes_that_take_an_owned_id():
+    assert _owned_routes(), f"no route takes any of {OWNED_PARAMS}: set OWNED_PARAMS to the real parameter names"
+
+
+def test_every_owned_route_has_a_row_in_the_access_table():
+    in_table = {(method.lower(), _shape(path)) for method, path, *_ in {{TABLE_NAME}}}
+    missing = sorted(_owned_routes() - in_table - EXEMPT)
+    assert missing == [], f"add these routes to the access test table: {missing}"

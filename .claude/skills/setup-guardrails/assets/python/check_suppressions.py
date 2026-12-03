@@ -37,9 +37,23 @@ def _comments(source: str) -> list[tuple[int, str]]:
         ]
 
 
+SLOP = (
+    (re.compile(r"#\s*[=\-*~_]{4,}"), "decorative separator comment"),
+    (re.compile(r"#\s*step\s*\d+\b", re.IGNORECASE), "step-narration comment"),
+    (
+        re.compile(r"#\s*end\s+(of\b|if\b|for\b|while\b|def\b|class\b|try\b|with\b)"),
+        "end-marker comment",
+    ),
+    (re.compile("[☀-➿\U0001f300-\U0001faff]"), "emoji in a comment"),
+)
+
+
 def find_violations(source: str) -> list[tuple[int, str]]:
     violations: list[tuple[int, str]] = []
     for line, comment in _comments(source):
+        for pattern, message in SLOP:
+            if pattern.search(comment):
+                violations.append((line, message))
         match = DIRECTIVE.search(comment)
         if match is None:
             continue

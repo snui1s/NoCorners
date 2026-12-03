@@ -53,3 +53,21 @@ test("flags_blanket_disable_that_only_has_a_reason", () => {
   assert.equal(count("// eslint-disable-next-line -- reason\nfoo();\n"), 1);
   assert.equal(count("/* eslint-disable -- reason */\n"), 1);
 });
+
+test("flags_decorative_separator_comments", () => {
+  assert.equal(count("// ===== Auth =====\nfoo();\n"), 1);
+  assert.equal(count("/* ---------- */\n"), 1);
+});
+
+test("flags_step_narration_and_end_marker_and_emoji_comments", () => {
+  assert.equal(count("// Step 1: validate\n"), 1);
+  assert.equal(count("}  // end if\n"), 1);
+  assert.equal(count("// \u2705 validation\n"), 1);
+  assert.equal(count("const x = 1; // \u{1F680} fast\n"), 1);
+});
+
+test("allows_plain_why_comments_and_slop_words_inside_strings", () => {
+  assert.equal(count("// Retry only on 5xx: the vendor returns 429 for quota.\n"), 0);
+  assert.equal(count('const t = "// ===== not a comment =====";\n'), 0);
+  assert.equal(count("// endpoint is public\n"), 0);
+});
