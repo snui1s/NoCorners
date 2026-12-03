@@ -1,0 +1,42 @@
+---
+name: setup-guardrails
+description: Install machine-enforced guardrails into a Next.js + FastAPI project so shortcuts are caught by tools, not memory. Use when starting a project, adding lint/type/structure checks, setting up Claude Code hooks that run checks after edits, or when asked to stop Claude using noqa, type ignore, any or lint disables. Delegates frontend lint to install-anti-slop.
+---
+
+# Set up guardrails
+
+Rules a machine can check must be enforced by a machine. This skill copies the checks into a project; see [no-shortcuts](../no-shortcuts/SKILL.md) for why.
+
+Read the repository's agent instructions and `git status` first. Pre-existing uncommitted work stays untouched.
+
+## 1. Copy the assets
+
+From the target repository root:
+
+```bash
+node <skill-directory>/scripts/install.mjs
+```
+
+It copies `assets/python/` to `tools/guardrails/python/` (only when a `pyproject.toml` exists within two directory levels) and `assets/hooks/` to `.claude/hooks/`. It lists what it skipped, for example the frontend when there is no `package.json`. It refuses to overwrite: if a destination exists, review it and move it aside yourself; do not delete it.
+
+Complete when the command exits 0 and the copied and skipped lists match the repository's layout.
+
+## 2. Python checks
+
+Merge `tools/guardrails/python/ruff-additions.toml` and `mypy-additions.toml` into the project's `pyproject.toml`, keeping existing settings. The kept and dropped rules and their reasons are in `tools/guardrails/python/README.md`. For an existing project run the checks first and report the findings; fix them only when the user asked for cleanup. Never lower a rule to make the project pass.
+
+Render the structure test: copy `test_structure.py.template` to `tests/test_structure.py`, replace `{{PACKAGE}}` with the package name and `{{VENDOR_SDKS}}` with a dict from SDK module to the only subpackage allowed to import it (use `{}` if none). Run it; a real violation may appear, list it in `ROUTE_EXCEPTIONS` only after the user accepts it.
+
+Complete when ruff, mypy, `check_suppressions.py` and the structure test have run and every failure is fixed or reported.
+
+## 3. Hooks
+
+Create `.claude/guardrails.json` from `.claude/hooks/guardrails.example.json` with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). Merge `.claude/hooks/settings.example.json` into `.claude/settings.json` by hand: never overwrite the existing file, keep every existing hook, and show the user the merged result.
+
+The `PostToolUse` hook checks each edited file; the `Stop` hook runs the full check and blocks until it passes. A missing tool gives an install hint, and an already-active stop hook never re-blocks, so Claude cannot loop.
+
+Complete when an injected violation (a bare `# noqa`) in a scratch file makes the hook exit 2 and removing it makes it exit 0.
+
+## 4. Frontend
+
+Run the `install-anti-slop` skill for the Oxlint rules. Do not duplicate them here.

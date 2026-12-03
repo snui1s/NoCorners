@@ -1,0 +1,8 @@
+{
+  "fullCheck": "make check",
+  "fast": {
+    "py": "ruff check {files} && python tools/guardrails/python/check_suppressions.py {files}",
+    "ts": "npx oxlint {files}",
+    "tsx": "npx oxlint {files}"
+  }
+}
