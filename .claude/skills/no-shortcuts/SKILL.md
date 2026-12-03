@@ -1,0 +1,36 @@
+---
+name: no-shortcuts
+description: Rules against shortcuts when writing or editing any code (Python, TypeScript, SQL, config). Use whenever you write, change or review code, add a comment, or hit a lint, type or test failure. Covers comments that justify hacks, suppression directives (noqa, type ignore, eslint-disable, as any), dead code and swallowed errors.
+---
+
+# No shortcuts
+
+Fix the cause. Never make a tool go quiet, and never write a comment that excuses code you could fix.
+
+## Comments
+
+- A comment says **why**, never **what**. Do not restate the code.
+- Do not use a comment to explain a hack, workaround or bug fix. If the code needs one, fix or rename the code.
+- Allowed: a non-obvious business reason, a constraint from outside the code (spec, ADR, vendor quirk), a trade-off the next reader would otherwise undo.
+- Required lint annotations are exempt: `SAFETY:` before a type assertion, and the reason after a lint disable.
+- When you change code, delete comments that no longer hold. Never leave a stale one.
+
+Examples and the reasoning: [references/comments.md](references/comments.md)
+
+## Never silence a tool
+
+Do not add or widen any of these to get a check to pass:
+
+- Python: `# noqa`, `# type: ignore`, `# pyright: ignore`, `Any`, `cast(...)` to dodge a mypy error
+- TypeScript: `eslint-disable`, `oxlint-disable`, `@ts-ignore`, `@ts-expect-error`, `as any`, `as unknown as T`, non-null `!` to skip a check
+- Config: lowering a rule severity, adding a rule to an ignore list, loosening `strict`
+
+When a check fails, follow [references/when-lint-fails.md](references/when-lint-fails.md).
+
+## Leave no mess
+
+- No commented-out code. Version control keeps the old version.
+- No `TODO` or `FIXME` without a task id.
+- No empty `except` or `catch`, and no `except Exception: pass`. Handle the error or let it propagate.
+- No unused parameters, imports or helpers "for later".
+- Do not widen a type to make an error disappear. Narrow the value or fix the type at its source.
