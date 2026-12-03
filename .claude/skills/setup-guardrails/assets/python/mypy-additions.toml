@@ -1,0 +1,7 @@
+# Merge into pyproject.toml. New projects start strict.
+# An existing project adopts it one package at a time with [[tool.mypy.overrides]]
+# instead of lowering the global setting.
+[tool.mypy]
+strict = true
+warn_unreachable = true
+disallow_any_explicit = false  # turn on once the codebase is clean; it flags every `Any`

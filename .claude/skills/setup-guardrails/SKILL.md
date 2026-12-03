@@ -1,0 +1,48 @@
+---
+name: setup-guardrails
+description: Install machine-enforced guardrails into a Next.js + FastAPI project so shortcuts are caught by tools, not memory. Use when starting a project, adding lint/type/structure checks, setting up Claude Code hooks that run checks after edits, or when asked to stop Claude using noqa, type ignore, any or lint disables. Ships the anti-slop Oxlint rules for TypeScript.
+---
+
+# Set up guardrails
+
+Rules a machine can check must be enforced by a machine. This skill copies the checks into a project; see [no-shortcuts](../no-shortcuts/SKILL.md) for why.
+
+Read the repository's agent instructions and `git status` first. Pre-existing uncommitted work stays untouched.
+
+## 1. Copy the assets
+
+From the target repository root:
+
+```bash
+node <skill-directory>/scripts/install.mjs
+```
+
+It copies `assets/python/` to `tools/guardrails/python/` (only when a `pyproject.toml` exists within two directory levels) and `assets/hooks/` to `.claude/hooks/guardrails/` (its own folder, so existing hooks are untouched). With a `package.json` it also copies the React plugin and the TypeScript checker. It never overwrites: a destination that already exists is skipped and reported, so you can run it again later (for example after adding the frontend). Review an existing destination yourself; do not delete it.
+
+Complete when the command exits 0 and the copied and skipped lists match the repository's layout.
+
+## 2. Python checks
+
+Merge `tools/guardrails/python/ruff-additions.toml` and `mypy-additions.toml` into the project's `pyproject.toml`, keeping existing settings. The kept and dropped rules and their reasons are in `tools/guardrails/python/README.md`. For an existing project run the checks first and report the findings; fix them only when the user asked for cleanup. Never lower a rule to make the project pass.
+
+Render the structure test: copy `test_structure.py.template` to `tests/test_structure.py`, replace `{{PACKAGE}}` with the package name and `{{VENDOR_SDKS}}` with a dict from SDK module to the only subpackage allowed to import it (use `{}` if none). Run it; a real violation may appear, list it in `ROUTE_EXCEPTIONS` only after the user accepts it.
+
+Complete when ruff, mypy, `check_suppressions.py` and the structure test have run and every failure is fixed or reported.
+
+## 3. Hooks
+
+Create `.claude/guardrails.json` from `.claude/hooks/guardrails/guardrails.example.json` with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). Merge `.claude/hooks/guardrails/settings.example.json` into `.claude/settings.json` by hand: never overwrite the existing file, keep every existing hook, and show the user the merged result.
+
+The `PostToolUse` hook checks each edited file; the `Stop` hook runs the full check and blocks Claude from stopping while it fails. A missing tool gives an install hint. To stop Claude looping, a stop hook that has already blocked once only reports the failure on its next run and does not block again; so read the report, a second failure is not silently accepted. Hook commands run through the platform shell (cmd.exe on Windows), so write them to work there.
+
+Complete when an injected violation (a bare `# noqa`) in a scratch file makes the hook exit 2 and removing it makes it exit 0.
+
+## 4. Frontend
+
+`install.mjs` copies three things when a `package.json` exists: the anti-slop plugin (`tools/oxlint/anti-slop/`, 18 generic rules plus the opt-in Effect rules, vendored in `assets/anti-slop`), the additive React plugin (`tools/oxlint/anti-slop-react/`) and the TypeScript suppression checker. Install the dependencies and merge the config as [references/frontend-oxlint-config.md](references/frontend-oxlint-config.md) describes. Provenance is in `tools/oxlint/anti-slop/UPSTREAM.md`; to pull in upstream changes use [references/anti-slop-update.md](references/anti-slop-update.md).
+
+`tools/guardrails/typescript/check-suppressions.mjs` is also copied. It rejects what the lint rules do not: `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a reason, a lint disable without a rule name and a reason, `as any` and `as unknown as T`. Put it in `fullCheck` as well as the `fast` hook.
+
+Optional: cloudflare's type-aware rules (`@cloudflare/oxlint-config`) catch floating promises and `@ts-ignore`, which anti-slop does not. They need a type-aware runner and the preset is young, so offer them and let the project opt in. Comparison: [references/frontend-base.md](references/frontend-base.md).
+
+Complete when Oxlint runs with both plugins registered and any findings in existing code are reported, not suppressed.

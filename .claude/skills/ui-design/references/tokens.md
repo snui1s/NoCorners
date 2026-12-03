@@ -1,0 +1,29 @@
+# Design tokens
+
+Tokens live in one place and are exposed to Tailwind, so utilities follow the theme and dark mode automatically.
+
+## Example from a real project
+
+```css
+:root {
+  --bg: #faf8f5;  --surface: #ffffff;  --ink: #17181c;  --muted: #646a73;
+  --brand: #f26a21;  --ok: #0f7a47;  --warn: #8f5b00;  --bad: #b3261e;
+  --r-sm: 6px;  --r-md: 8px;  --r-lg: 12px;  --r-xl: 16px;
+  --motion-fast: 120ms;  --motion-enter: 180ms;
+}
+@theme inline { --color-brand: var(--brand); --color-ink: var(--ink); /* ...one per token */ }
+```
+
+Components then use `bg-brand`, `text-ink`, `rounded-md`.
+
+## Rules
+
+- Every colour, radius, shadow and duration is a token. A component with `bg-[#fff]` or `rounded-[7px]` is a bug (the `no-hardcoded-colour-in-classname` rule reports it).
+- Define light and dark values for each colour token; dark mode follows the system and can be overridden with a `data-theme` attribute.
+- Neutral greys carry a slight tint; no pure `#808080`.
+- Status colours (ok, warn, bad) meet contrast on both surfaces and always come with an icon or text.
+- Spacing follows a 4px grid.
+- Need a new colour? Add the token for both themes, check contrast, then use it. Do not tint a component locally.
+- A scrim or overlay uses a token or `color-mix` of tokens.
+- Buttons come from one shared style module (sizes: regular 44px, small 40px, icon 40px). A new variant goes in that module.
+- Tailwind: utilities in the component; no stylesheet rules outside a cascade layer, since they beat utilities.
