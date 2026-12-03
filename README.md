@@ -1,6 +1,6 @@
-# fullstack_skills
+# Ratchet_skills
 
-A set of Claude Code skills that make Claude write **Next.js + FastAPI** projects well the first time, without being briefed on every task. It holds two things: rules written for Claude to read (skills), and tooling that enforces those rules mechanically (lint, type checks, tests, hooks).
+Ratchet is a set of Claude Code skills that make Claude write **Next.js + FastAPI** projects well the first time, without being briefed on every task. It holds two things: rules written for Claude to read (skills), and tooling that enforces those rules mechanically (lint, type checks, tests, hooks).
 
 This document lists every rule, so anyone who installs it can see what it puts into their project.
 
