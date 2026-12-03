@@ -1,0 +1,7 @@
+# Copy into .github/CODEOWNERS and replace @your-team. Changes to the guardrails then need an owner's review.
+/.claude/guardrails.json        @your-team
+/.claude/settings.json          @your-team
+/.claude/hooks/guardrails/      @your-team
+/tools/guardrails/              @your-team
+/tools/oxlint/                  @your-team
+/.github/workflows/guardrails.yml @your-team

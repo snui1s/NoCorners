@@ -40,15 +40,27 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     "anti-slop/require-safety-comment-for-type-assertion": "error",
     "anti-slop-react/no-hardcoded-colour-in-classname": "error",
     "anti-slop-react/no-fetch-in-effect": "error",
-    "anti-slop-react/no-unneeded-use-client": "warn"
+    "anti-slop-react/no-unneeded-use-client": "warn",
+    "typescript/no-non-null-assertion": "error"
   },
   "overrides": [
-    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off" } }
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off", "typescript/no-non-null-assertion": "off" } }
   ]
 }
 ```
 
+`typescript/no-non-null-assertion` flags `value!`. On the Next.js sample it found 18 uses (6 outside tests), so adopt it with a baseline in an existing project.
+
 Do not broadly ignore all dot-directories; some repositories keep owned source there. For Vite+, put these under `lint.ignorePatterns`, `lint.jsPlugins`, `lint.rules` and add the same ignore patterns to `fmt.ignorePatterns` so `vp check` does not reformat the plugins.
+
+## Monorepos
+
+`install.mjs` puts `tools/oxlint/` at the repository root. That only works when the Oxlint config and `node_modules` are also at the root. Two things were tested to fail when the frontend lives in a package such as `apps/web/`:
+
+- A `jsPlugins` specifier is relative to the **config file**. `./tools/oxlint/anti-slop/index.ts` in `apps/web/.oxlintrc.json` cannot find a plugin at the root.
+- Node resolves `@oxlint/plugins` from the **plugin file's location**. A plugin at the root cannot see `apps/web/node_modules`, even with a correct `../../tools/...` specifier.
+
+So move `tools/oxlint/` into the package that owns the Oxlint config and its `node_modules` (for example `apps/web/tools/oxlint/`) and keep the `./tools/oxlint/...` specifiers. In `guardrails.json`, run frontend commands from that package (`npm --prefix apps/web exec oxlint -- {files}`); `npx oxlint` from the root fails when Oxlint is installed only in the package. ruff and Oxlint 1.95 find their own config from a file path, so running them from the root on an absolute path is fine. Oxlint older than 1.95 was not tested.
 
 ## Effect rules (opt-in)
 

@@ -10,6 +10,14 @@ const EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs"
 const SKIPPED = new Set(["node_modules", ".next", "dist", ".git"]);
 const REASON = /--\s*\S/;
 
+// Comment slop: patterns that add no information. The reasons are in no-shortcuts/references/comment-slop.md.
+const SLOP = [
+  [/(?:\/\/|\/\*)\s*[=\-*~_]{4,}/, "decorative separator comment"],
+  [/(?:\/\/|\/\*)\s*step\s*\d+\b/i, "step-narration comment"],
+  [/(?:\/\/|\/\*)\s*end\s+(?:of|if|for|while|function|class|try|switch)\b/i, "end-marker comment"],
+  [/[\u2600-\u27bf\u{1F300}-\u{1FAFF}]/u, "emoji in a comment"],
+];
+
 function commentStart(line) {
   let quote;
   for (let i = 0; i < line.length; i += 1) {
@@ -37,6 +45,9 @@ export function findViolations(source) {
     const start = commentStart(line);
     const comment = start === -1 ? undefined : line.slice(start);
     if (comment !== undefined) {
+      for (const [pattern, message] of SLOP) {
+        if (pattern.test(comment)) violations.push({ line: number, message });
+      }
       if (/@ts-ignore|@ts-nocheck/.test(comment)) {
         violations.push({ line: number, message: "@ts-ignore and @ts-nocheck are not allowed; fix the type" });
       } else if (/@ts-expect-error/.test(comment) && !REASON.test(comment)) {

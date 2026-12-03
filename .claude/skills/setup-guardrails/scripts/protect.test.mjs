@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { decide } from "../assets/hooks/protect.mjs";
+
+function project(files = {}) {
+  const root = mkdtempSync(join(tmpdir(), "protect-"));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  return root;
+}
+
+const edit = (root, path, extra = {}) =>
+  JSON.stringify({ tool_name: "Edit", tool_input: { file_path: join(root, path), ...extra } });
+const bash = (command) => JSON.stringify({ tool_name: "Bash", tool_input: { command } });
+
+test("editing_the_guardrails_config_asks_the_user", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: edit(root, ".claude/guardrails.json") }).decision, "ask");
+});
+
+test("writing_into_the_lint_plugins_asks_the_user", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: edit(root, "apps/web/tools/oxlint/anti-slop/index.ts") }).decision, "ask");
+});
+
+test("nested_lint_config_files_are_protected_by_name", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: edit(root, "apps/api/ruff.toml") }).decision, "ask");
+  assert.equal(decide({ root, stdin: edit(root, "apps/web/.oxlintrc.json") }).decision, "ask");
+});
+
+test("editing_ordinary_source_is_allowed", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: edit(root, "src/app.py") }).decision, "allow");
+});
+
+test("pyproject_dependency_edit_is_allowed", () => {
+  const root = project({ "pyproject.toml": '[project]\ndependencies = ["fastapi"]\n\n[tool.ruff.lint]\nselect = ["E"]\n' });
+  const stdin = edit(root, "pyproject.toml", { old_string: '"fastapi"', new_string: '"fastapi", "httpx"' });
+  assert.equal(decide({ root, stdin }).decision, "allow");
+});
+
+test("pyproject_ruff_ignore_edit_asks", () => {
+  const root = project({ "pyproject.toml": '[tool.ruff.lint]\nselect = ["E", "S"]\n' });
+  const stdin = edit(root, "pyproject.toml", { old_string: 'select = ["E", "S"]', new_string: 'select = ["E"]\nignore = ["S"]' });
+  assert.equal(decide({ root, stdin }).decision, "ask");
+});
+
+test("pyproject_whole_file_write_that_changes_mypy_asks", () => {
+  const root = project({ "pyproject.toml": "[tool.mypy]\nstrict = true\n" });
+  const stdin = JSON.stringify({ tool_name: "Write", tool_input: { file_path: join(root, "pyproject.toml"), content: "[tool.mypy]\nstrict = false\n" } });
+  assert.equal(decide({ root, stdin }).decision, "ask");
+});
+
+test("bash_that_rewrites_a_protected_file_asks", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: bash("sed -i 's/error/off/' .oxlintrc.json") }).decision, "ask");
+  assert.equal(decide({ root, stdin: bash("echo '{}' > .claude/guardrails.json") }).decision, "ask");
+});
+
+test("bash_that_only_reads_or_runs_other_commands_is_allowed", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: bash("cat .claude/guardrails.json") }).decision, "allow");
+  assert.equal(decide({ root, stdin: bash("git status && npm test") }).decision, "allow");
+});
+
+test("extra_protected_paths_come_from_the_config", () => {
+  const root = project({ ".claude/guardrails.json": JSON.stringify({ protected: ["docs/policy.md"] }) });
+  assert.equal(decide({ root, stdin: edit(root, "docs/policy.md") }).decision, "ask");
+});
+
+test("malformed_input_never_throws_and_allows", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: "not json" }).decision, "allow");
+});

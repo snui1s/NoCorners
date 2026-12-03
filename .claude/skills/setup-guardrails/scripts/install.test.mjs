@@ -123,3 +123,29 @@ test("does_not_copy_anti_slop_without_package_json", () => {
   install(root);
   assert.equal(existsSync(join(root, "tools/oxlint/anti-slop")), false);
 });
+
+test("installs_the_ci_workflow_and_the_hook_scripts_it_runs", () => {
+  const root = project({ "pyproject.toml": "[project]\n" });
+  install(root);
+  assert.ok(existsSync(join(root, ".github/workflows/guardrails.yml")));
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/ci-check.mjs")));
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/protect.mjs")));
+  assert.match(readFileSync(join(root, ".github/workflows/guardrails.yml"), "utf8"), /ci-check\.mjs/);
+});
+
+test("keeps_an_existing_guardrails_workflow", () => {
+  const root = project({ "pyproject.toml": "[project]\n", ".github/workflows/guardrails.yml": "mine" });
+  const result = install(root);
+  assert.equal(readFileSync(join(root, ".github/workflows/guardrails.yml"), "utf8"), "mine");
+  assert.ok(result.skipped.some((line) => line.includes("guardrails.yml") && line.includes("exists")));
+});
+
+test("installs_the_corrections_log_template_and_keeps_an_existing_one", () => {
+  const fresh = project({ "pyproject.toml": "[project]\n" });
+  install(fresh);
+  assert.match(readFileSync(join(fresh, "docs/corrections.md"), "utf8"), /Corrections/);
+
+  const existing = project({ "pyproject.toml": "[project]\n", "docs/corrections.md": "mine" });
+  install(existing);
+  assert.equal(readFileSync(join(existing, "docs/corrections.md"), "utf8"), "mine");
+});

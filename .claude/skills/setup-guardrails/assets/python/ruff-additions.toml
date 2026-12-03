@@ -10,10 +10,15 @@ select = [
   "SIM",
   "RUF",
   "PLR0911", "PLR0912", "PLR0915",  # too many returns, branches, statements
+  "TD003",   # a TODO must link to a task
+  "ANN401",  # no `Any` in annotations
+  "ARG",     # unused arguments
+  "BLE001",  # no blind `except Exception`
 ]
 ignore = [
   "B008",    # FastAPI Depends(...) in argument defaults is the framework's idiom
   "RUF001", "RUF002", "RUF003",  # ambiguous-character checks misfire on Thai and CJK text
+  "ARG002",  # a method may take arguments only because it implements an interface
 ]
 
 [tool.ruff.lint.mccabe]

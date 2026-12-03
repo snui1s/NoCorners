@@ -24,6 +24,10 @@ Keep the browser code boring and predictable. Follow [no-shortcuts](../no-shortc
 5. Styling from tokens ([ui-design](../ui-design/SKILL.md)); the shared button styles; no new CSS files.
 6. A test next to the component. Run the project check (format, types, lint, tests) before calling it done.
 
+## Copying existing code
+
+Before copying a pattern from existing code, check that the file is not listed in `.claude/known-debt.md`. Files in it still break the project's own rules; copy from a file that is not, or from the project's chosen example files (the `examples` list in `.claude/guardrails.json`, when set).
+
 ## Never
 
 - `fetch` inside `useEffect` for data; use a server component or the API client from an event or a data hook.

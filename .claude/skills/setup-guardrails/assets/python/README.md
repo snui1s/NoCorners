@@ -13,6 +13,7 @@ Checked against `smart_inbox/apps/api/src` (92 Python files, a working FastAPI p
 | `SIM` | 1 | Keep. |
 | `RUF` | 3 (`RUF001`) | Keep, but ignore `RUF001-003`: they misfire on Thai and CJK text. |
 | `PLR0911/0912/0915` | 6 | Keep (too many returns, branches, statements). |
+| `TD003`, `ANN401`, `ARG`, `BLE001` | 0, 0, 0 (after ignoring `ARG002`), 0 | Keep. The sample was already clean, so they stop regressions. `ARG002` found 6, all arguments that exist only to implement an interface (a SQLAlchemy type's `dialect`, a provider's `doc_type`), so it is ignored. |
 | `PLR2004` magic numbers | 33 | Drop. Mostly HTTP status codes and small limits; noise. |
 | `PLR0913/0917` argument count | 19 | Drop. FastAPI dependency parameters inflate it. |
 | `PLC0415` import placement | 2 | Drop. |

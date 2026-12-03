@@ -25,6 +25,10 @@ Write the backend so the next reader can predict where code lives. Follow [no-sh
 6. Add the route to the access-test table so the next endpoint cannot forget it.
 7. Document the endpoint in the project's API contract and update `.env.example` for any new setting.
 
+## Copying existing code
+
+Before copying a pattern from existing code, check that the file is not listed in `.claude/known-debt.md`. Files in it still break the project's own rules; copy from a file that is not, or from the project's chosen example files (the `examples` list in `.claude/guardrails.json`, when set).
+
 ## Boundaries
 
 - Only `integrations/<vendor>/` may call that vendor's API or import its SDK. Everything else depends on a small interface (a Protocol) and receives the implementation by injection, with a fake for tests.

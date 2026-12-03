@@ -27,13 +27,36 @@ Merge `tools/guardrails/python/ruff-additions.toml` and `mypy-additions.toml` in
 
 Render the structure test: copy `test_structure.py.template` to `tests/test_structure.py`, replace `{{PACKAGE}}` with the package name and `{{VENDOR_SDKS}}` with a dict from SDK module to the only subpackage allowed to import it (use `{}` if none). Run it; a real violation may appear, list it in `ROUTE_EXCEPTIONS` only after the user accepts it.
 
+For FastAPI projects also render `test_route_table.py.template` (placeholders `APP_IMPORT`, `APP_EXPR`, `TABLE_IMPORT`, `TABLE_NAME`, `OWNED_PARAMS`) so an endpoint with no row in the access test table fails a test.
+
 Complete when ruff, mypy, `check_suppressions.py` and the structure test have run and every failure is fixed or reported.
+
+## Existing code: record a baseline
+
+In a project that already has violations, do not let the first run fail everything and do not exempt files by hand. Record what exists, then only allow it to shrink:
+
+```bash
+node .claude/hooks/guardrails/baseline.mjs init -- ruff check app --output-format concise
+node .claude/hooks/guardrails/baseline.mjs init -- node tools/guardrails/typescript/check-suppressions.mjs web/src
+```
+
+`init` writes `.claude/guardrails-baseline.json` (counts per file and rule, no line numbers) and `.claude/known-debt.md`, and prints the worst files first: that list is the cleanup backlog, to fix in its own pull request. After that, `baseline.mjs check -- <command>` fails only when a count goes up or a new file or rule appears, and lowers the record when something is fixed, so it cannot come back. Use it in `guardrails.json` as `guardrails.baseline.example.json` shows (`--paths {files}` limits the comparison to the files just edited). The checker command must print `path:line: [CODE ]message` lines.
+
+Commit the baseline and `known-debt.md`. Files listed in `known-debt.md` must not be copied as patterns; see the backend and frontend skills.
 
 ## 3. Hooks
 
 Create `.claude/guardrails.json` from `.claude/hooks/guardrails/guardrails.example.json` with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). Merge `.claude/hooks/guardrails/settings.example.json` into `.claude/settings.json` by hand: never overwrite the existing file, keep every existing hook, and show the user the merged result.
 
 The `PostToolUse` hook checks each edited file; the `Stop` hook runs the full check and blocks Claude from stopping while it fails. A missing tool gives an install hint. To stop Claude looping, a stop hook that has already blocked once only reports the failure on its next run and does not block again; so read the report, a second failure is not silently accepted. Hook commands run through the platform shell (cmd.exe on Windows), so write them to work there.
+
+Three more hooks and a CI gate close the ways Claude could loosen the checks instead of fixing the code:
+
+- `PreToolUse` runs `protect.mjs`. An edit to a guardrail file (`.claude/guardrails.json`, `.claude/settings*.json`, `tools/guardrails/`, `tools/oxlint/`, the hook folder, `.oxlintrc.json`, `ruff.toml`, `mypy.ini`), to the ruff or mypy sections of any `pyproject.toml`, or a shell command that rewrites one of them, makes Claude Code ask the user in the permission prompt. It never denies by itself and never approves for the user. Add more paths in `guardrails.json` under `"protected"`. Ordinary `pyproject.toml` edits such as adding a dependency pass.
+- `PostToolUse` also covers `MultiEdit`, `NotebookEdit` and `Bash`. After a shell command it checks the files that changed since the previous hook run (state in `.claude/.guardrails-state.json`; add it to `.gitignore`), so `sed -i` cannot bypass the check.
+- `.github/workflows/guardrails.yml` runs `ci-check.mjs`, which fails a pull request that changes guardrail files unless it carries the `guardrails-change` label, and runs the full check. Fill in the dependency-install steps. `CODEOWNERS.example` in the hook folder is a starting point for owner review.
+
+The shell scan for `Bash` is a heuristic: it catches the common write verbs next to a protected path, not every way to write a file. CI is the check that cannot be skipped.
 
 Complete when an injected violation (a bare `# noqa`) in a scratch file makes the hook exit 2 and removing it makes it exit 0.
 
@@ -44,5 +67,7 @@ Complete when an injected violation (a bare `# noqa`) in a scratch file makes th
 `tools/guardrails/typescript/check-suppressions.mjs` is also copied. It rejects what the lint rules do not: `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a reason, a lint disable without a rule name and a reason, `as any` and `as unknown as T`. Put it in `fullCheck` as well as the `fast` hook.
 
 Optional: cloudflare's type-aware rules (`@cloudflare/oxlint-config`) catch floating promises and `@ts-ignore`, which anti-slop does not. They need a type-aware runner and the preset is young, so offer them and let the project opt in. Comparison: [references/frontend-base.md](references/frontend-base.md).
+
+In a monorepo, move `tools/oxlint/` into the package that owns the Oxlint config and its `node_modules`, as the Monorepos section of that reference says.
 
 Complete when Oxlint runs with both plugins registered and any findings in existing code are reported, not suppressed.

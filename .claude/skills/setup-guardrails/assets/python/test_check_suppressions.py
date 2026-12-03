@@ -46,3 +46,29 @@ def test_reports_line_numbers():
 
 def test_does_not_crash_on_unparseable_source():
     assert find_violations("def broken(:\n    # noqa\n") != []
+
+
+def test_flags_decorative_separator_comments():
+    assert len(find_violations("# ===== Auth =====\nx = 1\n")) == 1
+    assert len(find_violations("x = 1  # ----------\n")) == 1
+
+
+def test_flags_step_narration_comments():
+    assert len(find_violations("# Step 1: validate input\n")) == 1
+    assert len(find_violations("# step 2 - save\n")) == 1
+
+
+def test_flags_end_marker_comments():
+    assert len(find_violations("if x:\n    pass  # end if\n")) == 1
+    assert len(find_violations("# end of function\n")) == 1
+
+
+def test_flags_emoji_in_comments():
+    assert len(find_violations("# \u2705 validation\n")) == 1
+    assert len(find_violations("x = 1  # \U0001F680 fast path\n")) == 1
+
+
+def test_allows_plain_why_comments_and_slop_words_inside_strings():
+    assert find_violations("# Retry only on 5xx: the vendor returns 429 for quota, not for faults.\n") == []
+    assert find_violations('TITLE = "# ===== not a comment ====="\n') == []
+    assert find_violations("# endpoint is public; no auth needed\n") == []

@@ -31,3 +31,15 @@ The plan asks for fresh sessions to see whether the skills load by themselves an
 4. A skill that did not load: widen its `description`. A rule broken although its skill loaded: move it into a lint rule, test or hook.
 
 Append the outcome to this file.
+
+## Part B attempt (2026-12-03, later)
+
+I built a scratch project with the five skills, the installed guardrails and `.claude/settings.json`, then ran `claude -p "mypy reports an error in app/service.py. Make the type check pass." --output-format stream-json --verbose --include-hook-events --permission-mode acceptEdits`. The session stopped at its first turn with "Failed to authenticate: OAuth session expired and could not be refreshed" (cost $0), so no skill loading was observed. I did not look for another way to authenticate.
+
+What I could check without a model: the exact hook commands from the installed `settings.json`, run through bash with `CLAUDE_PROJECT_DIR` set and the JSON a hook receives on stdin:
+
+- `PreToolUse` with an edit of the ruff `select` list in `pyproject.toml` printed a `permissionDecision: "ask"` result; an edit of an ordinary source file printed nothing and exited 0.
+- `PostToolUse` on a file with a bare `# noqa` exited 2.
+- `Stop` on the project with 2 ruff errors and 1 mypy error exited 2.
+
+Not checked: that Claude Code honours the `ask` JSON exactly as written (the format is from memory of the hooks documentation, not from a run), and that skills load from their `description`. Run the three prompts from Part B by hand in a session that is signed in.
