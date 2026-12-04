@@ -10,7 +10,10 @@ const PROTECTED_FOLDERS = ["/tools/guardrails/", "/tools/oxlint/", "/.claude/hoo
 const PROTECTED_EXACT = [".claude/guardrails.json", ".claude/settings.json", ".claude/settings.local.json"];
 const PROTECTED_NAMES = new Set([".oxlintrc.json", "oxlint.config.ts", "ruff.toml", ".ruff.toml", "mypy.ini", "guardrails.yml"]);
 const LINT_SECTION = /^\s*\[{1,2}tool\.(ruff|mypy)\b/;
-const WRITE_VERBS = /(\bsed\s+-\S*i|>>?|\btee\b|\bmv\b|\bcp\b|\brm\b|\bperl\s+-\S*i|\bgit\s+(checkout|restore|rm)\b|Set-Content|Out-File|Add-Content|Remove-Item)/;
+// A heuristic: common ways a shell command writes a file. CI is the check that cannot be bypassed.
+const WRITE_VERBS = /(\bsed\s+-\S*i|>>?|\btee\b|\bmv\b|\bcp\b|\brm\b|\bperl\s+-\S*i|\bgit\s+(checkout|restore|rm)\b|Set-Content|Out-File|Add-Content|Remove-Item|\bpython[0-9.]*\s+-c\b|\bnode\s+-e\b|\bdeno\s+eval\b|\bruby\s+-e\b)/;
+// A patch can touch any file, and the command line does not say which.
+const OPAQUE_WRITES = /\bgit\s+apply\b|\bpatch\s+-p\d/;
 
 function parse(stdin) {
   try {
@@ -78,6 +81,9 @@ export function decide({ root, stdin }) {
     const names = [...PROTECTED_EXACT, ...PROTECTED_NAMES, ...PROTECTED_FOLDERS.map((f) => f.replaceAll(/^\/|\/$/g, "")), "pyproject.toml", ...extra];
     if (WRITE_VERBS.test(command) && names.some((name) => command.includes(name))) {
       return ask("This command rewrites a guardrail file (lint, type or hook configuration). Confirm that the user wants the checks changed.");
+    }
+    if (OPAQUE_WRITES.test(command)) {
+      return ask("This command applies a patch, which may change guardrail files without naming them. Confirm that the user wants it applied.");
     }
     return { decision: "allow", reason: "" };
   }

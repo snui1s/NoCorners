@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Claude Code hook: exit 2 blocks and feeds the message back to Claude.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";
 import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -59,11 +59,12 @@ ${problem.message}` } : problem;
   return { code: 0, message: "" };
 }
 
-const STATE_FILE = ".claude/.guardrails-state.json";
+// One file per Claude Code session, so parallel sessions do not overwrite each other's record.
+const STATE_FOLDER = ".claude/.guardrails-state";
 
 /** What a hook run should check: the file just edited, or for a shell command the files it changed. */
 function filesToCheck(payload, root) {
-  if (payload.tool_name === "Bash") return changedSinceLastRun(root);
+  if (payload.tool_name === "Bash") return changedSinceLastRun(root, payload.session_id);
   const edited = payload.tool_input?.file_path ?? payload.tool_input?.notebook_path;
   return edited === undefined ? changedFiles(root) : [edited];
 }
@@ -77,8 +78,9 @@ function changedFiles(root) {
 }
 
 /** Files whose modification time differs from the one recorded at the previous hook run. */
-function changedSinceLastRun(root) {
-  const statePath = join(root, STATE_FILE);
+function changedSinceLastRun(root, session) {
+  const name = String(session ?? "default").replace(/[^A-Za-z0-9_-]/g, "_") || "default";
+  const statePath = join(root, STATE_FOLDER, `${name}.json`);
   let seen = {};
   try {
     seen = JSON.parse(readFileSync(statePath, "utf8")).seen ?? {};
@@ -94,7 +96,10 @@ function changedSinceLastRun(root) {
     }
   }
   mkdirSync(dirname(statePath), { recursive: true });
-  writeFileSync(statePath, JSON.stringify({ seen: current }));
+  // Write then rename, so a reader never sees a half-written file.
+  const temporary = `${statePath}.${process.pid}.tmp`;
+  writeFileSync(temporary, JSON.stringify({ seen: current }));
+  renameSync(temporary, statePath);
   return Object.keys(current).filter((file) => current[file] !== seen[file]);
 }
 

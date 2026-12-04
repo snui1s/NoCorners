@@ -79,3 +79,26 @@ test("malformed_input_never_throws_and_allows", () => {
   const root = project();
   assert.equal(decide({ root, stdin: "not json" }).decision, "allow");
 });
+
+test("inline_scripts_that_write_a_protected_file_ask", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: bash(`python -c "open('.oxlintrc.json', 'w').write('{}')"`) }).decision, "ask");
+  assert.equal(decide({ root, stdin: bash(`node -e "require('fs').writeFileSync('ruff.toml', '')"`) }).decision, "ask");
+  assert.equal(decide({ root, stdin: bash("perl -pi -e 's/error/off/' .oxlintrc.json") }).decision, "ask");
+});
+
+test("applying_a_patch_asks_because_the_files_it_touches_are_not_visible", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: bash("git apply fix.patch") }).decision, "ask");
+});
+
+test("a_leading_dot_slash_does_not_hide_a_protected_path", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: bash("sed -i 's/a/b/' ./ruff.toml") }).decision, "ask");
+  assert.equal(decide({ root, stdin: edit(root, "./tools/oxlint/anti-slop/index.ts") }).decision, "ask");
+});
+
+test("inline_scripts_that_touch_no_protected_file_are_allowed", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: bash(`python -c "print(1 + 1)"`) }).decision, "allow");
+});

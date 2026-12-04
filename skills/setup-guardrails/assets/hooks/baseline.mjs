@@ -34,10 +34,35 @@ function ruleOf(message) {
   return code === null ? message.slice(0, 40).trim() : code[1];
 }
 
-function toolOf(command, tool) {
+// Words that only launch the real checker; the checker's own name comes after them.
+const RUNNERS = [["uv", "run"], ["uvx"], ["npx"], ["npm", "exec"], ["pnpm", "exec"], ["pnpm", "dlx"], ["yarn", "dlx"], ["bunx"], ["poetry", "run"]];
+const INTERPRETERS = new Set(["python", "python3", "py", "node"]);
+
+function nameOf(word) {
+  return basename(word.replace(/^["']|["']$/g, "").split("\\").join("/")).replace(/\.\w+$/, "");
+}
+
+/** The baseline section a command belongs to: the checker's name, not the runner that launches it. */
+export function toolOf(command, tool) {
   if (tool !== undefined && tool !== null) return tool;
-  const first = command.trim().split(/\s+/)[0] ?? "checker";
-  return basename(first.split("\\").join("/")).replace(/\.\w+$/, "");
+  let words = command.trim().split(/\s+/);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const runner of RUNNERS) {
+      if (runner.every((word, index) => words[index] === word)) {
+        words = words.slice(runner.length);
+        changed = true;
+      }
+    }
+    if (INTERPRETERS.has(nameOf(words[0] ?? "")) && words[1] === "-m") {
+      words = words.slice(2);
+      changed = true;
+    } else if (INTERPRETERS.has(nameOf(words[0] ?? "")) && /\.(py|mjs|cjs|js)["']?$/.test(words[1] ?? "")) {
+      words = words.slice(1);
+      changed = true;
+    }
+  }
+  return words[0] === undefined ? "checker" : nameOf(words[0]);
 }
 
 /** `base` is the folder the checker ran in; paths are keyed from the repository root either way. */

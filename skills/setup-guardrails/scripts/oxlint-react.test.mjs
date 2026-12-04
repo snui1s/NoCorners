@@ -11,14 +11,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pluginSource = resolve(here, "../assets/oxlint-react");
 const toolchain = process.env.OXLINT_DIR;
 
-function lint(fileName, code) {
+function lint(fileName, code, colourOptions) {
   assert.ok(toolchain, "OXLINT_DIR must point at a folder containing node_modules/oxlint");
   const work = mkdtempSync(join(toolchain, "run-"));
   cpSync(pluginSource, join(work, "plugin"), { recursive: true });
   const config = {
     jsPlugins: [{ name: "anti-slop-react", specifier: "./plugin/index.ts" }],
     rules: {
-      "anti-slop-react/no-hardcoded-colour-in-classname": "error",
+      "anti-slop-react/no-hardcoded-colour-in-classname": colourOptions === undefined ? "error" : ["error", colourOptions],
       "anti-slop-react/no-fetch-in-effect": "error",
       "anti-slop-react/no-unneeded-use-client": "error",
     },
@@ -87,4 +87,21 @@ test("use_client_rule_allows_create_context_and_member_component_wrappers", () =
   for (const code of [context, wrapper]) {
     assert.ok(!has(lint("a.tsx", code), "no-unneeded-use-client"));
   }
+});
+
+test("colour_rule_flags_typed_values_and_arbitrary_properties", () => {
+  for (const cls of ["[color:#ff0000]", "bg-[color:#fff]", "[background-color:rgb(1,2,3)]", "hover:[border-color:#333]"]) {
+    assert.ok(has(lint("a.tsx", `export const A = () => <div className="${cls}" />;\n`), "no-hardcoded-colour-in-classname"), cls);
+  }
+});
+
+test("colour_rule_allows_arbitrary_properties_that_read_a_variable", () => {
+  const codes = lint("a.tsx", 'export const A = () => <div className="[color:var(--ink)] bg-[color:var(--surface)]" />;\n');
+  assert.ok(!has(codes, "no-hardcoded-colour-in-classname"));
+});
+
+test("palette_classes_pass_by_default_and_fail_when_the_option_is_on", () => {
+  const code = 'export const A = () => <div className="bg-red-500 text-slate-900" />;\n';
+  assert.ok(!has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"));
+  assert.ok(has(lint("a.tsx", code, { forbidPalette: true }), "no-hardcoded-colour-in-classname"));
 });

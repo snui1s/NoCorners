@@ -8,4 +8,4 @@ __pycache__/
 .superpowers/
 .claude/settings.local.json
 .claude/launch.json
-.claude/.guardrails-state.json
+.claude/.guardrails-state/

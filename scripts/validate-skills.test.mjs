@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -55,4 +57,14 @@ test("rejects_reference_to_missing_file", () => {
 test("accepts_valid_skill", () => {
   const dir = makeSkill("alpha", frontmatter("alpha", "Does a thing. Use when needed."));
   assert.deepEqual(validateSkill(dir), []);
+});
+
+test("the_command_line_finds_the_skills_folder_when_the_path_has_spaces", () => {
+  const base = join(mkdtempSync(join(tmpdir(), "skills-")), "with space");
+  mkdirSync(join(base, "scripts"), { recursive: true });
+  mkdirSync(join(base, "skills", "alpha"), { recursive: true });
+  copyFileSync(fileURLToPath(new URL("./validate-skills.mjs", import.meta.url)), join(base, "scripts", "validate-skills.mjs"));
+  writeFileSync(join(base, "skills", "alpha", "SKILL.md"), frontmatter("alpha", "Does a thing."));
+  const result = spawnSync(process.execPath, [join(base, "scripts", "validate-skills.mjs")], { cwd: base, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
 });
