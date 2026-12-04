@@ -1,8 +1,8 @@
 {
-  "fullCheck": "make check",
+  "fullCheck": "node .claude/hooks/guardrails/baseline.mjs check -- ruff check . --output-format concise && node .claude/hooks/guardrails/baseline.mjs check -- mypy . && node .claude/hooks/guardrails/baseline.mjs check -- python tools/guardrails/python/check_suppressions.py . && node .claude/hooks/guardrails/baseline.mjs check -- npx oxlint --format unix . && node .claude/hooks/guardrails/baseline.mjs check -- node tools/guardrails/typescript/check-suppressions.mjs .",
   "fast": {
-    "py": "ruff check {files} && python tools/guardrails/python/check_suppressions.py {files}",
-    "ts": "npx oxlint {files} && node tools/guardrails/typescript/check-suppressions.mjs {files}",
-    "tsx": "npx oxlint {files} && node tools/guardrails/typescript/check-suppressions.mjs {files}"
+    "py": "node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- ruff check {files} --output-format concise && node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- python tools/guardrails/python/check_suppressions.py {files}",
+    "ts": "node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- npx oxlint --format unix {files} && node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- node tools/guardrails/typescript/check-suppressions.mjs {files}",
+    "tsx": "node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- npx oxlint --format unix {files} && node .claude/hooks/guardrails/baseline.mjs check --paths {files} -- node tools/guardrails/typescript/check-suppressions.mjs {files}"
   }
 }
