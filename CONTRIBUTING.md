@@ -63,7 +63,7 @@ Skills are read by Claude, so they follow a few hard limits. `node scripts/valid
 Run what the CI runs, on Linux or Windows:
 
 ```
-node scripts/validate-skills.mjs
+node skills/setup-guardrails/assets/hooks/run-checks.mjs --full
 node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
 python -m pytest -q skills/setup-guardrails/assets/python/test_check_suppressions.py skills/setup-guardrails/assets/python/test_structure_template.py
 node evals/setup.mjs
@@ -71,6 +71,8 @@ node --test evals/*.test.mjs
 ```
 
 Keep one change per pull request, and fill in the template. NoCorners holds itself to its own rules: no suppressions, no excuse comments, no unrelated edits.
+
+The repository runs its own guardrails. `.claude/settings.json` points the hooks at `skills/setup-guardrails/assets/hooks/`, so a session here uses the hooks as they are in your branch. `.claude/guardrails.json` holds the full check (the first command above): skill validation and both suppression checkers, against the baseline in `.claude/guardrails-baseline.json`. The tests are left out of the Stop hook because the rule tests need the Oxlint toolchain; run them yourself. When you correct Claude here, log it in [docs/corrections.md](docs/corrections.md).
 
 ## License
 

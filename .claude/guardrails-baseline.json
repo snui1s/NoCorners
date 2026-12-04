@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "counts": {
+    "ts-suppressions::skills/setup-guardrails/assets/anti-slop/shared/lexical-type-parameters.ts::`as unknown as T` is not allowed; decode": 1,
+    "ts-suppressions::skills/setup-guardrails/assets/anti-slop/shared/type-alias-resolution.ts::`as unknown as T` is not allowed; decode": 1
+  }
+}
