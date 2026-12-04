@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -33,10 +33,46 @@ test("missing_tool_gives_install_hint_instead_of_hanging", () => {
   assert.match(result.message, /not installed|not found|install/i);
 });
 
-test("stop_hook_does_not_loop_when_already_active", () => {
+const stopIn = (session, active) => JSON.stringify({ session_id: session, stop_hook_active: active });
+
+test("stop_hook_blocks_up_to_three_times_in_a_row_then_reports_without_blocking", () => {
   const root = project({ fullCheck: "node -e \"process.exit(1)\"" });
-  const result = runChecks({ mode: "full", root, stdin: JSON.stringify({ stop_hook_active: true }) });
-  assert.equal(result.code, 0);
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", false) }).code, 2);
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", true) }).code, 2);
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", true) }).code, 2);
+  const fourth = runChecks({ mode: "full", root, stdin: stopIn("s", true) });
+  assert.equal(fourth.code, 0);
+  assert.match(fourth.message, /3 times/);
+});
+
+test("stop_hook_count_starts_again_on_a_new_turn", () => {
+  const root = project({ fullCheck: "node -e \"process.exit(1)\"" });
+  for (const active of [false, true, true, true]) runChecks({ mode: "full", root, stdin: stopIn("s", active) });
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", false) }).code, 2);
+});
+
+test("stop_hook_count_starts_again_after_a_pass", () => {
+  const root = project({ fullCheck: "node -e \"process.exit(require('fs').existsSync('pass') ? 0 : 1)\"" });
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", false) }).code, 2);
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", true) }).code, 2);
+  writeFileSync(join(root, "pass"), "");
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", true) }).code, 0);
+  rmSync(join(root, "pass"));
+  for (const expected of [2, 2, 2]) assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", true) }).code, expected);
+});
+
+test("stop_hook_counts_each_session_on_its_own", () => {
+  const root = project({ fullCheck: "node -e \"process.exit(1)\"" });
+  for (const active of [false, true, true, true]) runChecks({ mode: "full", root, stdin: stopIn("a", active) });
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("b", true) }).code, 2);
+});
+
+test("long_check_output_is_cut_to_the_first_lines_with_a_count_of_the_rest", () => {
+  const root = project({ fullCheck: "node -e \"for (let i = 1; i <= 50; i++) console.log('a.py:' + i + ':1: S101 x'); process.exit(1)\"" });
+  const result = runChecks({ mode: "full", root, stdin: "" });
+  assert.match(result.message, /a\.py:20:1/);
+  assert.doesNotMatch(result.message, /a\.py:21:1/);
+  assert.match(result.message, /30 more lines/);
 });
 
 test("fast_check_runs_command_for_edited_file_extension", () => {
@@ -71,9 +107,10 @@ test("fast_check_replaces_every_files_placeholder", () => {
   assert.equal(result.code, 0, result.message);
 });
 
-test("stop_hook_already_active_still_runs_check_and_reports_without_blocking", () => {
+test("stop_hook_that_stops_blocking_still_reports_the_failure", () => {
   const root = project({ fullCheck: "node -e \"console.log('still failing');process.exit(1)\"" });
-  const result = runChecks({ mode: "full", root, stdin: JSON.stringify({ stop_hook_active: true }) });
+  for (const active of [false, true, true]) runChecks({ mode: "full", root, stdin: stopIn("s", active) });
+  const result = runChecks({ mode: "full", root, stdin: stopIn("s", true) });
   assert.equal(result.code, 0);
   assert.match(result.message, /still failing/);
 });

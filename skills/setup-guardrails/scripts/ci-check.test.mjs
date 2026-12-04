@@ -57,6 +57,44 @@ test("pyproject_is_reported_only_when_its_ruff_or_mypy_sections_change", () => {
   assert.deepEqual(protectedChanges({ root: loosened.root, base: "main" }), ["pyproject.toml"]);
 });
 
+const baselineOf = (counts) => `${JSON.stringify({ version: 2, counts }, null, 2)}\n`;
+
+function repoWithBaseline(counts) {
+  const r = repo();
+  r.git("checkout", "-q", "main");
+  r.write(".claude/guardrails-baseline.json", baselineOf(counts));
+  commit(r);
+  r.git("checkout", "-q", "feature");
+  r.git("merge", "-q", "main");
+  return r;
+}
+
+test("a_baseline_whose_counts_only_went_down_is_not_reported", () => {
+  const r = repoWithBaseline({ "ruff::a.py::S101": 3, "ruff::b.py::S101": 1 });
+  r.write(".claude/guardrails-baseline.json", baselineOf({ "ruff::a.py::S101": 2 }));
+  commit(r);
+  assert.deepEqual(protectedChanges({ root: r.root, base: "main" }), []);
+});
+
+test("a_baseline_with_a_higher_count_or_a_new_entry_is_reported", () => {
+  const raised = repoWithBaseline({ "ruff::a.py::S101": 3 });
+  raised.write(".claude/guardrails-baseline.json", baselineOf({ "ruff::a.py::S101": 4 }));
+  commit(raised);
+  assert.deepEqual(protectedChanges({ root: raised.root, base: "main" }), [".claude/guardrails-baseline.json"]);
+
+  const added = repoWithBaseline({ "ruff::a.py::S101": 3 });
+  added.write(".claude/guardrails-baseline.json", baselineOf({ "ruff::a.py::S101": 3, "tsc::src/x.ts::TS2322": 1 }));
+  commit(added);
+  assert.deepEqual(protectedChanges({ root: added.root, base: "main" }), [".claude/guardrails-baseline.json"]);
+});
+
+test("a_pull_request_that_edits_a_tsconfig_is_reported", () => {
+  const r = repo();
+  r.write("apps/web/tsconfig.json", '{ "compilerOptions": { "strict": false } }\n');
+  commit(r);
+  assert.deepEqual(protectedChanges({ root: r.root, base: "main" }), ["apps/web/tsconfig.json"]);
+});
+
 test("the_check_fails_when_protected_files_changed_without_the_label", () => {
   const result = evaluate({ hits: ["ruff.toml"], labels: ["bug"] });
   assert.equal(result.code, 1);

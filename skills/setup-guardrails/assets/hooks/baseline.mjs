@@ -19,6 +19,8 @@ import { pathToFileURL } from "node:url";
 const BASELINE = ".claude/guardrails-baseline.json";
 const KNOWN_DEBT = ".claude/known-debt.md";
 const LINE = /^(.+?):(\d+)(?::\d+)?: (.*)$/;
+// tsc prints `file(line,col): error TS2322: message`; run it with --pretty false.
+const TSC_LINE = /^(.+?)\((\d+),\d+\): (?:error|warning) (TS\d+): .*$/;
 const REPORT_ROWS = 20;
 
 function normalise(root, file) {
@@ -67,11 +69,16 @@ export function toolOf(command, tool) {
 
 /** `base` is the folder the checker ran in; paths are keyed from the repository root either way. */
 export function parseViolations(output, root, base = root) {
-  return output
-    .split("\n")
-    .map((line) => LINE.exec(line.trim()))
-    .filter((match) => match !== null)
-    .map((match) => ({ file: normalise(root, resolve(base, match[1])), line: Number(match[2]), rule: ruleOf(match[3]), text: match[0] }));
+  const violations = [];
+  for (const raw of output.split("\n")) {
+    const line = raw.trim();
+    const tsc = TSC_LINE.exec(line);
+    const match = tsc ?? LINE.exec(line);
+    if (match === null) continue;
+    const rule = tsc === null ? ruleOf(match[3]) : tsc[3];
+    violations.push({ file: normalise(root, resolve(base, match[1])), line: Number(match[2]), rule, text: match[0] });
+  }
+  return violations;
 }
 
 function countsOf(violations, tool) {

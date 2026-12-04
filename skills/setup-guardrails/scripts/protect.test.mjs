@@ -98,6 +98,28 @@ test("a_leading_dot_slash_does_not_hide_a_protected_path", () => {
   assert.equal(decide({ root, stdin: edit(root, "./tools/oxlint/anti-slop/index.ts") }).decision, "ask");
 });
 
+test("typescript_configs_are_protected_by_name_in_any_folder", () => {
+  const root = project();
+  for (const path of ["tsconfig.json", "apps/web/tsconfig.json", "tsconfig.app.json", "packages/ui/tsconfig.base.json"]) {
+    assert.equal(decide({ root, stdin: edit(root, path) }).decision, "ask", path);
+  }
+  assert.equal(decide({ root, stdin: bash("sed -i 's/true/false/' apps/web/tsconfig.json") }).decision, "ask");
+});
+
+test("the_baseline_file_is_protected", () => {
+  const root = project();
+  assert.equal(decide({ root, stdin: edit(root, ".claude/guardrails-baseline.json") }).decision, "ask");
+  assert.equal(decide({ root, stdin: bash("echo '{}' > .claude/guardrails-baseline.json") }).decision, "ask");
+});
+
+test("recording_a_new_baseline_asks_but_checking_against_it_is_allowed", () => {
+  const root = project();
+  const init = "node .claude/hooks/guardrails/baseline.mjs init --tool ruff -- ruff check . --output-format concise";
+  const check = "node .claude/hooks/guardrails/baseline.mjs check --tool ruff -- ruff check . --output-format concise";
+  assert.equal(decide({ root, stdin: bash(init) }).decision, "ask");
+  assert.equal(decide({ root, stdin: bash(check) }).decision, "allow");
+});
+
 test("inline_scripts_that_touch_no_protected_file_are_allowed", () => {
   const root = project();
   assert.equal(decide({ root, stdin: bash(`python -c "print(1 + 1)"`) }).decision, "allow");

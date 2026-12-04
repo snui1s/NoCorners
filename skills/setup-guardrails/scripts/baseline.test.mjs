@@ -27,6 +27,17 @@ test("parses_ruff_style_and_checker_style_lines", () => {
   assert.deepEqual(parsed.map((v) => [v.file, v.rule]), [["app/routes.py", "S101"], ["tools/x.py", "noqa needs a reason after ' -- '"]]);
 });
 
+test("parses_typescript_compiler_lines_with_the_error_code_as_the_rule", () => {
+  const output = [
+    "src/a.ts(10,5): error TS2322: Type 'string' is not assignable to type 'number'.",
+    "  The expected type comes from property 'n'.",
+    "src\\b.tsx(3,1): error TS7006: Parameter 'x' implicitly has an 'any' type.",
+    "Found 2 errors in 2 files.",
+  ].join("\n");
+  const parsed = parseViolations(output, process.cwd());
+  assert.deepEqual(parsed.map((v) => [v.file, v.line, v.rule]), [["src/a.ts", 10, "TS2322"], ["src/b.tsx", 3, "TS7006"]]);
+});
+
 test("init_records_the_baseline_and_lists_the_worst_files_first", () => {
   const dir = root();
   const result = run({ mode: "init", root: dir, paths: null, command: prints("a.py:1:1: S101 x", "b.py:2:1: S101 x", "b.py:9:1: S101 x") });

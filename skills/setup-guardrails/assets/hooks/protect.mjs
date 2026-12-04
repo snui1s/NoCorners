@@ -7,8 +7,13 @@ import { pathToFileURL } from "node:url";
 
 // Matched anywhere in the path, so apps/web/tools/oxlint/... is covered in a monorepo.
 const PROTECTED_FOLDERS = ["/tools/guardrails/", "/tools/oxlint/", "/.claude/hooks/guardrails/"];
-const PROTECTED_EXACT = [".claude/guardrails.json", ".claude/settings.json", ".claude/settings.local.json"];
+export const BASELINE_FILE = ".claude/guardrails-baseline.json";
+const PROTECTED_EXACT = [".claude/guardrails.json", ".claude/settings.json", ".claude/settings.local.json", BASELINE_FILE];
 const PROTECTED_NAMES = new Set([".oxlintrc.json", "oxlint.config.ts", "ruff.toml", ".ruff.toml", "mypy.ini", "guardrails.yml"]);
+// tsconfig.json and its variants such as tsconfig.app.json or tsconfig.base.json.
+const TSCONFIG = /^tsconfig(\.[\w-]+)?\.json$/;
+// Recording a baseline accepts every current violation, so it is the user's call.
+const BASELINE_INIT = /\bbaseline\.mjs["']?\s+init\b/;
 const LINT_SECTION = /^\s*\[{1,2}tool\.(ruff|mypy)\b/;
 // A heuristic: common ways a shell command writes a file. CI is the check that cannot be bypassed.
 const WRITE_VERBS = /(\bsed\s+-\S*i|>>?|\btee\b|\bmv\b|\bcp\b|\brm\b|\bperl\s+-\S*i|\bgit\s+(checkout|restore|rm)\b|Set-Content|Out-File|Add-Content|Remove-Item|\bpython[0-9.]*\s+-c\b|\bnode\s+-e\b|\bdeno\s+eval\b|\bruby\s+-e\b)/;
@@ -32,6 +37,7 @@ export function isProtected(rel, extra) {
   return (
     PROTECTED_EXACT.includes(rel) ||
     PROTECTED_NAMES.has(basename(rel)) ||
+    TSCONFIG.test(basename(rel)) ||
     PROTECTED_FOLDERS.some((folder) => withSlash.includes(folder)) ||
     extra.some((entry) => rel === entry || rel.startsWith(entry.endsWith("/") ? entry : `${entry}/`))
   );
@@ -78,7 +84,10 @@ export function decide({ root, stdin }) {
 
   if (tool === "Bash") {
     const command = String(input.command ?? "");
-    const names = [...PROTECTED_EXACT, ...PROTECTED_NAMES, ...PROTECTED_FOLDERS.map((f) => f.replaceAll(/^\/|\/$/g, "")), "pyproject.toml", ...extra];
+    const names = [...PROTECTED_EXACT, ...PROTECTED_NAMES, ...PROTECTED_FOLDERS.map((f) => f.replaceAll(/^\/|\/$/g, "")), "pyproject.toml", "tsconfig", ...extra];
+    if (BASELINE_INIT.test(command)) {
+      return ask("This command records a new baseline, which accepts every violation that exists now. Confirm that the user wants it.");
+    }
     if (WRITE_VERBS.test(command) && names.some((name) => command.includes(name))) {
       return ask("This command rewrites a guardrail file (lint, type or hook configuration). Confirm that the user wants the checks changed.");
     }
