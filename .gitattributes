@@ -1,0 +1,3 @@
+# Check out every text file with LF, also on Windows (core.autocrlf=true).
+# The eval scorer tests match fixture text byte for byte, so CRLF breaks them.
+* text=auto eol=lf
