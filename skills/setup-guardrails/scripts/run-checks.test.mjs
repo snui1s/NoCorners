@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -113,6 +113,38 @@ test("stop_hook_that_stops_blocking_still_reports_the_failure", () => {
   const result = runChecks({ mode: "full", root, stdin: stopIn("s", true) });
   assert.equal(result.code, 0);
   assert.match(result.message, /still failing/);
+});
+
+const events = (root) => {
+  const path = join(root, ".claude/.guardrails-state/stats.jsonl");
+  return existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : [];
+};
+
+test("each_block_is_recorded_with_the_rules_that_caused_it", () => {
+  const root = project({ fast: { py: "node -e \"console.log('a.py:3:1: S101 assert'); console.log('a.py:9:1: B008 call'); process.exit(1)\"" } });
+  runChecks({ mode: "fast", root, stdin: JSON.stringify({ session_id: "s1", tool_input: { file_path: join(root, "a.py") } }) });
+  const [event] = events(root);
+  assert.equal(event.session, "s1");
+  assert.equal(event.hook, "fast");
+  assert.equal(event.outcome, "blocked");
+  assert.deepEqual(event.rules.sort(), ["B008", "S101"]);
+});
+
+test("a_stop_hook_that_gives_up_is_recorded_as_released_and_a_pass_records_nothing", () => {
+  const root = project({ fullCheck: "node -e \"console.log('x.ts:1:1: no good [Error/eslint(no-x)]'); process.exit(1)\"" });
+  for (const active of [false, true, true, true]) runChecks({ mode: "full", root, stdin: stopIn("s", active) });
+  assert.deepEqual(events(root).map((e) => e.outcome), ["blocked", "blocked", "blocked", "released"]);
+  assert.deepEqual(events(root)[0].rules, ["eslint(no-x)"]);
+
+  const clean = project({ fullCheck: "node -e \"process.exit(0)\"" });
+  runChecks({ mode: "full", root: clean, stdin: stopIn("s", false) });
+  assert.deepEqual(events(clean), []);
+});
+
+test("output_without_violation_lines_is_recorded_under_the_command_name", () => {
+  const root = project({ fullCheck: "node -e \"console.log('boom'); process.exit(1)\"" });
+  runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.deepEqual(events(root)[0].rules, ["unparsed: node"]);
 });
 
 function gitProject(config) {

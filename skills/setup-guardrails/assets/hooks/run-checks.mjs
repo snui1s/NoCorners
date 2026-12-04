@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Claude Code hook: exit 2 blocks and feeds the message back to Claude.
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";
 import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { parseViolations } from "./baseline.mjs";
 
 const BLOCK = 2;
 const MISSING_TOOL = /not recognized|not found|ENOENT|No such file/i;
@@ -37,6 +39,19 @@ function failure(command, run) {
     return { code: BLOCK, message: `Check tool is not installed or not found: \`${command}\`. Install the project dependencies (for example the .venv or node_modules), then retry.\n${shorten(run.output)}` };
   }
   return { code: BLOCK, message: `\`${command}\` failed. Fix the code (see the no-shortcuts skill); do not suppress the check.\n${shorten(run.output)}` };
+}
+
+/** Append one line per block to the stats log, so `stats.mjs` can show which rules Claude keeps hitting. */
+function record(root, payload, hook, outcome, command, output) {
+  try {
+    const rules = [...new Set(parseViolations(output, root).map((violation) => violation.rule))];
+    if (rules.length === 0) rules.push(`unparsed: ${/--tool\s+(\S+)/.exec(command)?.[1] ?? command.split(" ")[0]}`);
+    const event = { time: new Date().toISOString(), session: String(payload.session_id ?? "default"), hook, outcome, rules };
+    mkdirSync(join(root, STATE_FOLDER), { recursive: true });
+    appendFileSync(join(root, STATE_FOLDER, "stats.jsonl"), `${JSON.stringify(event)}\n`);
+  } catch {
+    // Statistics must never break the check itself.
+  }
 }
 
 /** Blocks the stop hook made in a row in this session; a new turn or a passing check starts again from zero. */
@@ -73,9 +88,11 @@ export function runChecks({ mode, root, stdin }) {
     const problem = failure(config.fullCheck, run);
     const blocks = stopBlocks(root, payload);
     if (blocks >= MAX_STOP_BLOCKS) {
+      record(root, payload, "stop", "released", config.fullCheck, run.output);
       return { code: 0, message: `Still failing after blocking ${MAX_STOP_BLOCKS} times in a row, so not blocking again. Tell the user what is left.\n${problem.message}` };
     }
     stopBlocks(root, payload, blocks + 1);
+    record(root, payload, "stop", "blocked", config.fullCheck, run.output);
     return problem;
   }
 
@@ -85,7 +102,10 @@ export function runChecks({ mode, root, stdin }) {
     if (matching.length === 0) continue;
     const command = template.replaceAll("{files}", matching.map((file) => `"${file}"`).join(" "));
     const run = execute(command, root);
-    if (run.status !== 0) return failure(command, run);
+    if (run.status !== 0) {
+      record(root, payload, "fast", "blocked", command, run.output);
+      return failure(command, run);
+    }
   }
   return { code: 0, message: "" };
 }
