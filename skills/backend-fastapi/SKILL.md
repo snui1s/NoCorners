@@ -1,6 +1,6 @@
 ---
 name: backend-fastapi
-description: Structure and conventions for FastAPI + SQLAlchemy + Alembic backends. Use when adding or changing an endpoint, a Pydantic schema, a database model, a migration, a background job or worker, an external integration, or backend tests. Covers layering (routes, service, models), a single access-control chokepoint, one error shape, queues for slow work, and migrations.
+description: Structure and conventions for FastAPI + SQLAlchemy + Alembic backends. Use when adding or changing an endpoint, a Pydantic schema, a database model, a migration, a background job or worker, an external integration, or backend tests. Covers layering (routes, service, models), a single access-control chokepoint, one error shape, queues for slow work, migrations, input and upload security, async and blocking calls, N+1 queries and pagination.
 ---
 
 # Backend (FastAPI)
@@ -24,6 +24,11 @@ Write the backend so the next reader can predict where code lives. Follow [no-sh
 5. Tests, see [testing](references/testing.md): the happy path, validation errors, and the cross-user case (another user gets 404).
 6. Add the route to the access-test table so the next endpoint cannot forget it.
 7. Document the endpoint in the project's API contract and update `.env.example` for any new setting.
+
+## Security and performance
+
+- Bound every input, cap body size, never build SQL from strings, treat LLM and vendor output as input, never log secrets. Details: [security](references/security.md).
+- No blocking calls in `async def`, a timeout on every outbound call, no N+1 queries, paginate every list with a server-side maximum. Details: [performance](references/performance.md).
 
 ## Copying existing code
 

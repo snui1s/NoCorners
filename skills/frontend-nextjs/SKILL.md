@@ -1,6 +1,6 @@
 ---
 name: frontend-nextjs
-description: Structure and conventions for Next.js App Router frontends in TypeScript. Use when adding or changing a page, layout, component, hook, form, API call, auth or session handling, client state, or frontend tests. Covers folder layout, server vs client components, a single API client layer, data loading, state, and tests that query by role and label.
+description: Structure and conventions for Next.js App Router frontends in TypeScript. Use when adding or changing a page, layout, component, hook, form, API call, auth or session handling, client state, or frontend tests. Covers folder layout, server vs client components, a single API client layer, data loading, state, secrets and NEXT_PUBLIC variables, dangerouslySetInnerHTML, route protection, caching, loading and error pages, and tests that query by role and label.
 ---
 
 # Frontend (Next.js)
@@ -23,6 +23,11 @@ Keep the browser code boring and predictable. Follow [no-shortcuts](../no-shortc
 4. Loading and error states: a skeleton shaped like the content (so layout does not jump) and an error message with `role="alert"`.
 5. Styling from tokens ([ui-design](../ui-design/SKILL.md)); the shared button styles; no new CSS files.
 6. A test next to the component. Run the project check (format, types, lint, tests) before calling it done.
+
+## Security and App Router
+
+- Never put a secret behind `NEXT_PUBLIC_`; no `dangerouslySetInnerHTML`; protect pages on the server, not by hiding UI. Details: [security](references/security.md).
+- Use `loading.tsx`, `error.tsx`, `not-found.tsx`, `next/image`, `next/font`; make caching explicit because the defaults differ between Next.js versions. Details: [app-router](references/app-router.md).
 
 ## Copying existing code
 

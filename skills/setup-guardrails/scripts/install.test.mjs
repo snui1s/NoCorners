@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { install } from "./install.mjs";
+import { install, isInstallable } from "./install.mjs";
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), "guardrails-"));
@@ -148,4 +148,11 @@ test("installs_the_corrections_log_template_and_keeps_an_existing_one", () => {
   const existing = project({ "pyproject.toml": "[project]\n", "docs/corrections.md": "mine" });
   install(existing);
   assert.equal(readFileSync(join(existing, "docs/corrections.md"), "utf8"), "mine");
+});
+
+test("local_caches_and_the_checkers_own_tests_are_never_installed", () => {
+  for (const name of [".ruff_cache", ".mypy_cache", ".pytest_cache", "__pycache__", "node_modules", "test_check_suppressions.py"]) {
+    assert.equal(isInstallable(join("assets", "python", name)), false, name);
+  }
+  assert.equal(isInstallable(join("assets", "python", "check_suppressions.py")), true);
 });
