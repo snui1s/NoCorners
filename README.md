@@ -202,9 +202,9 @@ Effect rules (enabled only when the project uses `effect`, or on request): `no-m
 
 Oxlint configuration: [frontend-oxlint-config.md](skills/setup-guardrails/references/frontend-oxlint-config.md). Updating anti-slop from upstream: [anti-slop-update.md](skills/setup-guardrails/references/anti-slop-update.md). The upstream source of anti-slop is unknown; see `assets/anti-slop/UPSTREAM.md`.
 
-### 2.2a Existing violations: baseline (`baseline.mjs`)
+### 2.2a Baseline (`baseline.mjs`)
 
-A ratchet for projects that already have violations. `init` records the count per file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Works with any checker that prints `path:line: [CODE ]message` (ruff's concise format and both suppression checkers do). `guardrails.baseline.example.json` shows it in `guardrails.json`. The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
+A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, so `init` for one never erases another. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
 
 ### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
 
@@ -214,7 +214,7 @@ A ratchet for projects that already have violations. `init` records the count pe
 - Loop guard: a stop hook that has already blocked once only reports on its next run and does not block again.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
 - If `guardrails.json` is missing, it says what to create.
-- Commands run through the platform shell (cmd.exe on Windows), so write them to work there.
+- Commands run through the platform shell (cmd.exe on Windows), so write them to work there. The example commands use bare `ruff` and `python`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or `.venv/bin/python`, on Windows `.venvScriptspython.exe`) and confirm one command by hand.
 - **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check, so skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
 - The shell scan in `PreToolUse` is a heuristic and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
 

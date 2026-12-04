@@ -4,6 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
 import { parseViolations, run } from "../assets/hooks/baseline.mjs";
 
 const root = () => {
@@ -28,7 +31,7 @@ test("init_records_the_baseline_and_lists_the_worst_files_first", () => {
   const dir = root();
   const result = run({ mode: "init", root: dir, paths: null, command: prints("a.py:1:1: S101 x", "b.py:2:1: S101 x", "b.py:9:1: S101 x") });
   assert.equal(result.code, 0);
-  assert.deepEqual(baselineOf(dir), { "a.py::S101": 1, "b.py::S101": 2 });
+  assert.deepEqual(baselineOf(dir), { "node::a.py::S101": 1, "node::b.py::S101": 2 });
   assert.ok(result.message.indexOf("b.py") < result.message.indexOf("a.py"));
   assert.ok(existsSync(join(dir, ".claude/known-debt.md")));
 });
@@ -65,7 +68,7 @@ test("check_lowers_the_baseline_when_violations_are_fixed_so_they_cannot_return"
   const dir = root();
   run({ mode: "init", root: dir, paths: null, command: prints("a.py:1:1: S101 x", "a.py:2:1: S101 x") });
   assert.equal(run({ mode: "check", root: dir, paths: null, command: prints("a.py:1:1: S101 x") }).code, 0);
-  assert.deepEqual(baselineOf(dir), { "a.py::S101": 1 });
+  assert.deepEqual(baselineOf(dir), { "node::a.py::S101": 1 });
   assert.equal(run({ mode: "check", root: dir, paths: null, command: prints("a.py:1:1: S101 x", "a.py:2:1: S101 x") }).code, 1);
   run({ mode: "check", root: dir, paths: null, command: prints() });
   assert.deepEqual(baselineOf(dir), {});
@@ -76,7 +79,7 @@ test("check_with_paths_compares_only_those_files_and_leaves_the_rest_alone", () 
   run({ mode: "init", root: dir, paths: null, command: prints("a.py:1:1: S101 x", "b.py:1:1: S101 x") });
   // Only a.py was checked and it is now clean; b.py is not in scope and must keep its entry.
   assert.equal(run({ mode: "check", root: dir, paths: ["a.py"], command: prints() }).code, 0);
-  assert.deepEqual(baselineOf(dir), { "b.py::S101": 1 });
+  assert.deepEqual(baselineOf(dir), { "node::b.py::S101": 1 });
 });
 
 test("without_a_baseline_any_violation_fails_and_a_clean_run_passes", () => {
@@ -99,4 +102,58 @@ test("known_debt_lists_files_that_must_not_be_used_as_patterns", () => {
   const text = readFileSync(join(dir, ".claude/known-debt.md"), "utf8");
   assert.match(text, /a\.py/);
   assert.match(text, /not .*pattern|do not copy/i);
+});
+
+test("parses_oxlint_unix_format_and_keys_on_the_rule_name", () => {
+  const line = "src/a.tsx:4:12: This type assertion has no `SAFETY:` justification. [Error/anti-slop(require-safety-comment-for-type-assertion)]";
+  const [violation] = parseViolations(line, process.cwd());
+  assert.equal(violation.rule, "anti-slop(require-safety-comment-for-type-assertion)");
+});
+
+test("parses_mypy_lines_and_keys_on_the_error_code", () => {
+  const [violation] = parseViolations('app/service.py:2: error: Incompatible return value type (got "str", expected "int")  [return-value]', process.cwd());
+  assert.equal(violation.file, "app/service.py");
+  assert.equal(violation.rule, "return-value");
+});
+
+test("each_tool_keeps_its_own_part_of_the_baseline", () => {
+  const dir = root();
+  run({ mode: "init", root: dir, paths: null, tool: "ruff", command: prints("a.py:1:1: S101 x") });
+  run({ mode: "init", root: dir, paths: null, tool: "mypy", command: prints("a.py:2: error: bad  [return-value]") });
+  assert.deepEqual(baselineOf(dir), { "ruff::a.py::S101": 1, "mypy::a.py::return-value": 1 });
+});
+
+test("init_again_replaces_only_that_tools_entries", () => {
+  const dir = root();
+  run({ mode: "init", root: dir, paths: null, tool: "ruff", command: prints("a.py:1:1: S101 x", "b.py:1:1: S101 x") });
+  run({ mode: "init", root: dir, paths: null, tool: "mypy", command: prints("a.py:2: error: bad  [return-value]") });
+  run({ mode: "init", root: dir, paths: null, tool: "ruff", command: prints("a.py:1:1: S101 x") });
+  assert.deepEqual(baselineOf(dir), { "ruff::a.py::S101": 1, "mypy::a.py::return-value": 1 });
+});
+
+test("check_for_one_tool_ignores_and_keeps_the_other_tools_entries", () => {
+  const dir = root();
+  run({ mode: "init", root: dir, paths: null, tool: "ruff", command: prints("a.py:1:1: S101 x") });
+  run({ mode: "init", root: dir, paths: null, tool: "mypy", command: prints("a.py:2: error: bad  [return-value]") });
+  assert.equal(run({ mode: "check", root: dir, paths: null, tool: "ruff", command: prints("a.py:1:1: S101 x") }).code, 0);
+  assert.deepEqual(baselineOf(dir), { "ruff::a.py::S101": 1, "mypy::a.py::return-value": 1 });
+  assert.equal(run({ mode: "check", root: dir, paths: null, tool: "mypy", command: prints("a.py:2: error: bad  [return-value]", "b.py:1: error: new  [return-value]") }).code, 1);
+});
+
+test("the_tool_defaults_to_the_first_word_of_the_command", () => {
+  const dir = root();
+  run({ mode: "init", root: dir, paths: null, command: prints("a.py:1:1: S101 x") });
+  assert.ok(Object.keys(baselineOf(dir))[0].startsWith("node::"));
+});
+
+test("the_command_line_keeps_arguments_that_contain_spaces_together", () => {
+  const dir = root();
+  const script = fileURLToPath(new URL("../assets/hooks/baseline.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [script, "init", "--tool", "demo", "--", "node", "-e", "console.log('a.py:1:1: S101 has spaces')"], {
+    cwd: dir,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(baselineOf(dir), { "demo::a.py::S101": 1 });
 });
