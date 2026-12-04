@@ -54,3 +54,4 @@ Do not just promise to remember. Fix the code and log the correction in `docs/co
 - Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next one.
 - Finish the work and leave it uncommitted. Say what changed and what you could do next, then wait.
 - A request such as "commit" covers only the commit; "push" and "PR" each need their own word.
+- Where the guardrails are installed, the `PreToolUse` hook asks the user before each of these commands. A prompt you did not expect means the user did not ask: stop, do not look for another way to run it.

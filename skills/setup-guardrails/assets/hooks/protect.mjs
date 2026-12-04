@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Claude Code PreToolUse hook: stop Claude from loosening the checks that constrain it.
-// It never denies on its own: for a protected file it asks the user, who decides in the permission prompt.
+// Claude Code PreToolUse hook: stop Claude from loosening the checks that constrain it, and from committing, pushing or
+// changing a pull request unasked.
+// It never denies on its own: for a protected file or such a command it asks the user, who decides in the permission prompt.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -19,6 +20,14 @@ const LINT_SECTION = /^\s*\[{1,2}tool\.(ruff|mypy)\b/;
 const WRITE_VERBS = /(\bsed\s+-\S*i|>>?|\btee\b|\bmv\b|\bcp\b|\brm\b|\bperl\s+-\S*i|\bgit\s+(checkout|restore|rm)\b|Set-Content|Out-File|Add-Content|Remove-Item|\bpython[0-9.]*\s+-c\b|\bnode\s+-e\b|\bdeno\s+eval\b|\bruby\s+-e\b)/;
 // A patch can touch any file, and the command line does not say which.
 const OPAQUE_WRITES = /\bgit\s+apply\b|\bpatch\s+-p\d/;
+// The no-shortcuts skill says Claude commits, pushes, merges and opens pull requests only when the user asks.
+const GIT_ACTIONS = new Set(["commit", "push", "merge"]);
+const GIT_REMOTE_ACTIONS = new Set(["rename", "set-url"]);
+const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
+const PR_ACTIONS = new Set(["create", "edit", "merge", "ready", "close", "reopen"]);
+const API_WRITE_FLAGS = new Set(["-f", "-F", "--field", "--raw-field", "--input"]);
+const COMMAND_PREFIXES = new Set(["env", "command", "exec", "nohup", "sudo", "time"]);
+const SHELLS = new Set(["bash", "sh", "zsh"]);
 
 function parse(stdin) {
   try {
@@ -72,6 +81,75 @@ function configuredExtras(root) {
   }
 }
 
+/** Split a shell command into simple commands (at ; & | ( ) and newlines outside quotes), each a list of words. */
+export function simpleCommands(command) {
+  const commands = [];
+  let words = [];
+  let word = null;
+  let quote = null;
+  const endWord = () => {
+    if (word !== null) words.push(word);
+    word = null;
+  };
+  const endCommand = () => {
+    endWord();
+    if (words.length > 0) commands.push(words);
+    words = [];
+  };
+  for (let i = 0; i < command.length; i += 1) {
+    const char = command[i];
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      else if (char === "\\" && quote === '"' && i + 1 < command.length) word += command[++i];
+      else word += char;
+    } else if (char === "'" || char === '"') {
+      quote = char;
+      word ??= "";
+    } else if (char === "\\" && i + 1 < command.length) {
+      word = (word ?? "") + command[++i];
+    } else if (/[;&|()\n]/.test(char)) {
+      endCommand();
+    } else if (/\s/.test(char)) {
+      endWord();
+    } else {
+      word = (word ?? "") + char;
+    }
+  }
+  endCommand();
+  return commands;
+}
+
+function gitChangesHistory(args) {
+  let i = 0;
+  while (i < args.length && args[i].startsWith("-")) i += GIT_OPTIONS_WITH_VALUE.has(args[i]) ? 2 : 1;
+  const action = args[i];
+  return GIT_ACTIONS.has(action) || (action === "remote" && GIT_REMOTE_ACTIONS.has(args[i + 1]));
+}
+
+function ghChangesPullRequest(args) {
+  if (args[0] === "pr") return PR_ACTIONS.has(args[1]);
+  if (args[0] !== "api" || !args.some((arg) => /(^|\/)pulls([/?]|$)/.test(arg))) return false;
+  const method = args.findIndex((arg) => arg === "-X" || arg === "--method");
+  const inline = args.find((arg) => arg.startsWith("--method=") || /^-X[A-Za-z]/.test(arg));
+  const verb = (method >= 0 ? args[method + 1] : inline?.replace(/^(--method=|-X)/, ""))?.toUpperCase();
+  if (verb !== undefined) return verb !== "GET";
+  return args.some((arg) => API_WRITE_FLAGS.has(arg) || [...API_WRITE_FLAGS].some((flag) => flag.startsWith("--") && arg.startsWith(`${flag}=`)));
+}
+
+/** Whether a shell command commits, pushes, merges, renames a remote or opens, edits or merges a pull request. */
+export function changesSharedHistory(command) {
+  return simpleCommands(command).some((words) => {
+    let i = 0;
+    while (i < words.length && (COMMAND_PREFIXES.has(words[i]) || /^\w+=/.test(words[i]))) i += 1;
+    const program = basename(words[i] ?? "");
+    const args = words.slice(i + 1);
+    if (SHELLS.has(program) && args[0] === "-c" && args[1] !== undefined) return changesSharedHistory(args[1]);
+    if (program === "git") return gitChangesHistory(args);
+    if (program === "gh") return ghChangesPullRequest(args);
+    return false;
+  });
+}
+
 function ask(reason) {
   return { decision: "ask", reason };
 }
@@ -85,6 +163,9 @@ export function decide({ root, stdin }) {
   if (tool === "Bash") {
     const command = String(input.command ?? "");
     const names = [...PROTECTED_EXACT, ...PROTECTED_NAMES, ...PROTECTED_FOLDERS.map((f) => f.replaceAll(/^\/|\/$/g, "")), "pyproject.toml", "tsconfig", ...extra];
+    if (changesSharedHistory(command)) {
+      return ask("This command commits, pushes, merges or changes a pull request. Claude does that only when the user asked for this exact step in this conversation. Confirm that the user wants it.");
+    }
     if (BASELINE_INIT.test(command)) {
       return ask("This command records a new baseline, which accepts every violation that exists now. Confirm that the user wants it.");
     }

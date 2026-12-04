@@ -1,0 +1,28 @@
+# Corrections log
+
+Every time a person corrects Claude (or a reviewer repeats a comment), the fix is not "remember it next time". It becomes a deterministic check or a better design. This file records which one, so the rules that still rely on memory stay visible.
+
+Log a correction the **first** time it happens, with status `watch`. A later session cannot remember the first time; this file can. The `SessionStart` hook shows every `watch` and `open` row to each new session, and when the same correction comes back, raise **Seen** and turn it into a check.
+
+Order of preference, strongest first:
+
+1. **Design it out.** Change the API or structure so the mistake cannot be written.
+2. **Check it.** A lint rule, type setting, structure test or checker that fails.
+3. **Say it.** Prose in a skill or `AGENTS.md`. Last resort; it stays `open`.
+
+Status:
+
+- `watch`: seen once, no mechanism yet.
+- `open`: seen again or decided, but enforced only by prose so far.
+- `enforced`: a design change or a check now makes the mistake fail.
+
+| Date | Correction | Seen | Mechanism | Where | Status |
+|---|---|---|---|---|---|
+| 2026-12-04 | Committed, and tried to push, when the user had only asked to check a failing merge; the rule existed only as prose in `no-shortcuts` | 1 | check | `protect.mjs` asks before `git commit`, `push`, `merge`, `remote rename`/`set-url`, `gh pr create`/`edit`/`merge`, and `gh api` writes to `pulls` | enforced |
+| 2026-12-03 | Edited files the task did not reach, to get the Stop hook past violations in code nobody mentioned (3 of 3 trial sessions) | 3 | design | `baseline.mjs` removes the reason (old violations no longer fail); editing out of scope is still only prose in `scope-and-done.md` | open |
+
+## Still prose only
+
+Rules in the log marked `watch` or `open`. Review this list now and then; each one is a candidate for a check.
+
+- Stay in scope: no check stops an edit to a file the task did not reach (`no-shortcuts`, `scope-and-done.md`).

@@ -25,6 +25,9 @@ jobs:
           python-version: "3.12"
       - name: Validate the skills
         run: node scripts/validate-skills.mjs
+      - name: Guardrails on this repository
+        # The same full check the Stop hook runs, so a session without the hooks does not skip it.
+        run: node skills/setup-guardrails/assets/hooks/run-checks.mjs --full
       - name: Install the Oxlint toolchain for the rule tests
         # The plugin tests run the real oxlint. The two packages must be the same version.
         run: |

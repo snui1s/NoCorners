@@ -124,3 +124,56 @@ test("inline_scripts_that_touch_no_protected_file_are_allowed", () => {
   const root = project();
   assert.equal(decide({ root, stdin: bash(`python -c "print(1 + 1)"`) }).decision, "allow");
 });
+
+test("git_commit_push_and_merge_ask_the_user", () => {
+  const root = project();
+  for (const command of [
+    'git commit -m "fix"',
+    "git add -A && git commit -m wip",
+    "git -C api commit --amend --no-edit",
+    "git -c user.name=x commit -m y",
+    "git push -u origin feature",
+    "git push --force-with-lease",
+    "git merge origin/main",
+    "git remote rename origin upstream",
+    "git remote set-url origin git@example.com:x/y.git",
+  ]) {
+    assert.equal(decide({ root, stdin: bash(command) }).decision, "ask", command);
+  }
+});
+
+test("opening_editing_or_merging_a_pull_request_asks_the_user", () => {
+  const root = project();
+  for (const command of [
+    'gh pr create --title "x" --body "y"',
+    "gh pr edit 3 --title z",
+    "gh pr merge 3 --squash",
+    "gh pr ready 3",
+    "gh api repos/o/r/pulls -f title=x -f head=a -f base=main",
+    "gh api -X PATCH repos/o/r/pulls/3 -f title=y",
+    "gh api --method PUT repos/o/r/pulls/3/merge",
+    "gh api \"repos/o/r/pulls?draft=true\" -f title=x",
+  ]) {
+    assert.equal(decide({ root, stdin: bash(command) }).decision, "ask", command);
+  }
+});
+
+test("reading_git_and_pull_requests_is_allowed", () => {
+  const root = project();
+  for (const command of [
+    "git status",
+    "git log --oneline -5",
+    "git diff HEAD~1",
+    "git fetch origin main",
+    "git show HEAD:README.md",
+    "git commit-graph verify",
+    "gh pr view 3",
+    "gh pr list",
+    "gh api repos/o/r/pulls/3",
+    "gh api repos/o/r/pulls/3/comments --jq length",
+    "grep -rn 'git push' docs/",
+    'echo "run git commit when ready"',
+  ]) {
+    assert.equal(decide({ root, stdin: bash(command) }).decision, "allow", command);
+  }
+});
