@@ -4,20 +4,28 @@ A correction that is only remembered will be made again by the next session. Tur
 
 ## When this applies
 
-- The user corrects the same kind of mistake a second time, or says "again", "I told you", "stop doing X".
+- The user corrects a mistake, or a reviewer comments on one. Log it the first time.
+- The user corrects the same kind of mistake again, or says "I told you", "stop doing X", "บอกแล้ว". A hook may point this out.
 - A reviewer repeats a comment from an earlier review.
 - A check you wrote around a rule had to be fixed by a person.
 
-## What to do
+## The first time
+
+Fix the code. Then add a row to `docs/corrections.md` (template in `setup-guardrails/assets/docs/`): date, the correction in one line, Seen `1`, mechanism `none`, status `watch`. Each new session sees the `watch` and `open` rows, so the next one knows. If the mistake is cheap to make impossible now, go straight to the steps below.
+
+## The second time, or when it is clearly worth a check
 
 1. **Fix the code first**, then say in one line what the underlying cause was.
-2. **Pick the strongest mechanism that fits**, in this order:
+2. **Raise Seen** on the existing row instead of adding a new one.
+3. **Pick the strongest mechanism that fits**, in this order:
    - **Design it out.** Change the API, type or structure so the mistake cannot be written (a typed wrapper instead of a string, one function that owns the rule).
    - **Add a check.** A lint rule or an extra ruff or Oxlint rule set, a mypy or tsconfig setting, a structure test, or a pattern in the suppression checker.
    - **Write it in a skill.** Only when a machine cannot check it.
-3. **Write the failing test first** for a check: a case the check must reject and one it must allow. Run it, watch it fail, then add the check.
-4. **Ask before adding it.** Say what you propose and why, in two lines, and wait. Adding or loosening checks changes what every later session is held to, so it is the user's call.
-5. **Record it** in `docs/corrections.md` (template in `setup-guardrails/assets/docs/`): date, the correction, the mechanism, where it lives, and whether it is enforced or still open.
+4. **Write the failing test first** for a check: a case the check must reject and one it must allow. Run it, watch it fail, then add the check.
+5. **Ask before adding it.** Say what you propose and why, in two lines, and wait. Adding or loosening checks changes what every later session is held to, so it is the user's call.
+6. **Update the row**: mechanism, where it lives, and status `enforced` (or `open` if it stays prose).
+
+The user can also start this at any time with `/nocorners:codify`.
 
 ## Rules for the new check
 

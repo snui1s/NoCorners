@@ -2,7 +2,7 @@
 
 ## Secrets
 
-- Only variables named `NEXT_PUBLIC_*` reach the browser, and they are inlined into the bundle at build time. Never put a secret, key or internal URL behind that prefix.
+- Only variables named `NEXT_PUBLIC_*` reach the browser, and they are inlined into the bundle at build time. Never put a secret, key or internal URL behind that prefix. `check-public-env.mjs` from setup-guardrails fails on names that end in a secret word; it cannot judge an internal URL, so that one is on you.
 - Code that uses secrets stays on the server. Mark such modules with `import "server-only"` so importing them from a client component fails the build.
 
 ## Rendering untrusted content

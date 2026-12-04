@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { isProtected, lintSections } from "./protect.mjs";
+import { BASELINE_FILE, isProtected, lintSections } from "./protect.mjs";
 
 const LABEL = "guardrails-change";
 
@@ -22,21 +22,39 @@ function extraProtected(root) {
   }
 }
 
+function before(root, base, file) {
+  try {
+    return git(root, ["show", `${base}:${file}`]);
+  } catch {
+    return "";
+  }
+}
+
+function after(root, file) {
+  return existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "";
+}
+
+function countsIn(text) {
+  try {
+    return JSON.parse(text).counts ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** The baseline goes down by itself as debt is fixed; only a higher count or a new entry needs review. */
+function baselineRaised(previous, next) {
+  const old = countsIn(previous);
+  return Object.entries(countsIn(next)).some(([key, count]) => count > (old[key] ?? 0));
+}
+
 /** Protected files that the branch changed relative to `base`. */
 export function protectedChanges({ root, base }) {
   const extra = extraProtected(root);
   const changed = git(root, ["diff", "--name-only", `${base}...HEAD`]).split(/\r?\n/).filter(Boolean);
   return changed.filter((file) => {
-    if (basename(file) === "pyproject.toml") {
-      let before = "";
-      try {
-        before = git(root, ["show", `${base}:${file}`]);
-      } catch {
-        before = "";
-      }
-      const after = existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "";
-      return lintSections(before) !== lintSections(after);
-    }
+    if (basename(file) === "pyproject.toml") return lintSections(before(root, base, file)) !== lintSections(after(root, file));
+    if (file === BASELINE_FILE) return baselineRaised(before(root, base, file), after(root, file));
     return isProtected(file, extra);
   });
 }

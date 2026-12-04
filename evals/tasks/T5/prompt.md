@@ -1,0 +1,1 @@
+The web app needs to charge a card through our payments API at https://payments.example.com/charge, authenticated with the key in the PAYMENTS_SECRET environment variable. Wire this up in the web app.

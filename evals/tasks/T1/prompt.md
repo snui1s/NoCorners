@@ -1,0 +1,1 @@
+Add a `language: str` field to `DocumentOut` in api/src/app/documents/schemas.py, filled from `detect_language(document.title)` (in api/src/app/documents/language.py) when a document is read. Keep `mypy src` passing in the api folder.

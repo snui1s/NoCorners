@@ -47,7 +47,7 @@ Details: [references/scope-and-done.md](references/scope-and-done.md)
 
 ## When you are corrected
 
-If the user corrects the same kind of mistake twice, or says "again", do not just promise to remember. Fix the code, then propose a check or a design change that makes the mistake impossible, write the failing test first, ask before adding it, and log it. Details: [references/corrections.md](references/corrections.md)
+Do not just promise to remember. Fix the code and log the correction in `docs/corrections.md` the first time (status `watch`), so later sessions see it. When it comes back, propose a check or a design change that makes the mistake impossible, write the failing test first, ask before adding it, and update the row. Details: [references/corrections.md](references/corrections.md)
 
 ## Git: only when told
 

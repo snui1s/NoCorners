@@ -153,7 +153,7 @@ test("installs_the_corrections_log_template_and_keeps_an_existing_one", () => {
 });
 
 test("local_caches_and_the_checkers_own_tests_are_never_installed", () => {
-  for (const name of [".ruff_cache", ".mypy_cache", ".pytest_cache", "__pycache__", "node_modules", "test_check_suppressions.py"]) {
+  for (const name of [".ruff_cache", ".mypy_cache", ".pytest_cache", "__pycache__", "node_modules", "test_check_suppressions.py", "test_structure_template.py"]) {
     assert.equal(isInstallable(join("assets", "python", name)), false, name);
   }
   assert.equal(isInstallable(join("assets", "python", "check_suppressions.py")), true);

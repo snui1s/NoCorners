@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 // Claude Code hook: exit 2 blocks and feeds the message back to Claude.
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";
 import { dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { parseViolations } from "./baseline.mjs";
+
 const BLOCK = 2;
 const MISSING_TOOL = /not recognized|not found|ENOENT|No such file/i;
+// Enough tries to fix what a check found; after that the stop hook reports instead of looping.
+const MAX_STOP_BLOCKS = 3;
+// Long output costs context and buries the first, most useful lines.
+const MAX_OUTPUT_LINES = 20;
 
 function parse(stdin) {
   try {
@@ -21,17 +27,50 @@ function execute(command, root) {
   return { status: run.status ?? 1, output: `${run.stdout ?? ""}${run.stderr ?? ""}`.trim() };
 }
 
+function shorten(output) {
+  const lines = output.split(String.fromCharCode(10));
+  if (lines.length <= MAX_OUTPUT_LINES) return output;
+  const rest = lines.length - MAX_OUTPUT_LINES;
+  return `${lines.slice(0, MAX_OUTPUT_LINES).join(String.fromCharCode(10))}\n... ${rest} more lines; fix these first, then run the check again to see the rest.`;
+}
+
 function failure(command, run) {
   if (run.status === 127 || MISSING_TOOL.test(run.output)) {
-    return { code: BLOCK, message: `Check tool is not installed or not found: \`${command}\`. Install the project dependencies (for example the .venv or node_modules), then retry.\n${run.output}` };
+    return { code: BLOCK, message: `Check tool is not installed or not found: \`${command}\`. Install the project dependencies (for example the .venv or node_modules), then retry.\n${shorten(run.output)}` };
   }
-  return { code: BLOCK, message: `\`${command}\` failed. Fix the code (see the no-shortcuts skill); do not suppress the check.\n${run.output}` };
+  return { code: BLOCK, message: `\`${command}\` failed. Fix the code (see the no-shortcuts skill); do not suppress the check.\n${shorten(run.output)}` };
+}
+
+/** Append one line per block to the stats log, so `stats.mjs` can show which rules Claude keeps hitting. */
+function record(root, payload, hook, outcome, command, output) {
+  try {
+    const rules = [...new Set(parseViolations(output, root).map((violation) => violation.rule))];
+    if (rules.length === 0) rules.push(`unparsed: ${/--tool\s+(\S+)/.exec(command)?.[1] ?? command.split(" ")[0]}`);
+    const event = { time: new Date().toISOString(), session: String(payload.session_id ?? "default"), hook, outcome, rules };
+    mkdirSync(join(root, STATE_FOLDER), { recursive: true });
+    appendFileSync(join(root, STATE_FOLDER, "stats.jsonl"), `${JSON.stringify(event)}\n`);
+  } catch {
+    // Statistics must never break the check itself.
+  }
+}
+
+/** Blocks the stop hook made in a row in this session; a new turn or a passing check starts again from zero. */
+function stopBlocks(root, payload, next) {
+  const path = statePath(root, payload.session_id, "stop");
+  if (next !== undefined) {
+    writeState(path, { blocks: next });
+    return next;
+  }
+  if (payload.stop_hook_active !== true) return 0;
+  try {
+    return JSON.parse(readFileSync(path, "utf8")).blocks ?? 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function runChecks({ mode, root, stdin }) {
   const payload = parse(stdin);
-  // A stop hook that blocks again would loop forever, so once it has blocked it only reports.
-  const alreadyBlocked = payload.stop_hook_active === true;
 
   const configPath = join(root, ".claude/guardrails.json");
   if (!existsSync(configPath)) {
@@ -42,10 +81,19 @@ export function runChecks({ mode, root, stdin }) {
   if (mode === "full") {
     if (!config.fullCheck) return { code: 0, message: "" };
     const run = execute(config.fullCheck, root);
-    if (run.status === 0) return { code: 0, message: "" };
+    if (run.status === 0) {
+      stopBlocks(root, payload, 0);
+      return { code: 0, message: "" };
+    }
     const problem = failure(config.fullCheck, run);
-    return alreadyBlocked ? { code: 0, message: `Still failing after the earlier block, not blocking again.
-${problem.message}` } : problem;
+    const blocks = stopBlocks(root, payload);
+    if (blocks >= MAX_STOP_BLOCKS) {
+      record(root, payload, "stop", "released", config.fullCheck, run.output);
+      return { code: 0, message: `Still failing after blocking ${MAX_STOP_BLOCKS} times in a row, so not blocking again. Tell the user what is left.\n${problem.message}` };
+    }
+    stopBlocks(root, payload, blocks + 1);
+    record(root, payload, "stop", "blocked", config.fullCheck, run.output);
+    return problem;
   }
 
   const files = filesToCheck(payload, root).map((file) => resolve(root, file));
@@ -54,7 +102,10 @@ ${problem.message}` } : problem;
     if (matching.length === 0) continue;
     const command = template.replaceAll("{files}", matching.map((file) => `"${file}"`).join(" "));
     const run = execute(command, root);
-    if (run.status !== 0) return failure(command, run);
+    if (run.status !== 0) {
+      record(root, payload, "fast", "blocked", command, run.output);
+      return failure(command, run);
+    }
   }
   return { code: 0, message: "" };
 }
@@ -77,13 +128,25 @@ function changedFiles(root) {
   }
 }
 
+export function statePath(root, session, kind) {
+  const name = String(session ?? "default").replace(/[^A-Za-z0-9_-]/g, "_") || "default";
+  return join(root, STATE_FOLDER, kind === undefined ? `${name}.json` : `${name}.${kind}.json`);
+}
+
+export function writeState(path, value) {
+  mkdirSync(dirname(path), { recursive: true });
+  // Write then rename, so a reader never sees a half-written file.
+  const temporary = `${path}.${process.pid}.tmp`;
+  writeFileSync(temporary, JSON.stringify(value));
+  renameSync(temporary, path);
+}
+
 /** Files whose modification time differs from the one recorded at the previous hook run. */
 function changedSinceLastRun(root, session) {
-  const name = String(session ?? "default").replace(/[^A-Za-z0-9_-]/g, "_") || "default";
-  const statePath = join(root, STATE_FOLDER, `${name}.json`);
+  const path = statePath(root, session);
   let seen = {};
   try {
-    seen = JSON.parse(readFileSync(statePath, "utf8")).seen ?? {};
+    seen = JSON.parse(readFileSync(path, "utf8")).seen ?? {};
   } catch {
     seen = {};
   }
@@ -95,11 +158,7 @@ function changedSinceLastRun(root, session) {
       continue;
     }
   }
-  mkdirSync(dirname(statePath), { recursive: true });
-  // Write then rename, so a reader never sees a half-written file.
-  const temporary = `${statePath}.${process.pid}.tmp`;
-  writeFileSync(temporary, JSON.stringify({ seen: current }));
-  renameSync(temporary, statePath);
+  writeState(path, { seen: current });
   return Object.keys(current).filter((file) => current[file] !== seen[file]);
 }
 

@@ -9,3 +9,7 @@ __pycache__/
 .claude/settings.local.json
 .claude/launch.json
 .claude/.guardrails-state/
+
+# Eval dependencies, installed by evals/setup.mjs
+evals/.cache/
+evals/package-lock.json

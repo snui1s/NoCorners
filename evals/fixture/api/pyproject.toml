@@ -1,0 +1,29 @@
+[project]
+name = "app"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "sqlalchemy", "httpx"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+  "E", "F", "I", "UP", "B", "PGH", "ERA", "S", "C90", "SIM", "RUF",
+  "PLR0911", "PLR0912", "PLR0915", "TD003", "ANN401", "ARG", "BLE001",
+  "ASYNC", "DTZ", "T20",
+]
+ignore = ["B008", "RUF001", "RUF002", "RUF003", "ARG002"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+mypy_path = "src"
+explicit_package_bases = true

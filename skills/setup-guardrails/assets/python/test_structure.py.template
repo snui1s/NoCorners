@@ -10,9 +10,16 @@ PACKAGE = "{{PACKAGE}}"
 SRC = Path(__file__).resolve().parent.parent / "src" / PACKAGE
 # Third-party SDK module -> the only subpackage (relative to the package) allowed to import it.
 VENDOR_SDKS: dict[str, str] = {{VENDOR_SDKS}}
-# Query builders a routes.py must not import: routes call services, services query.
+# Query builders a routes.py must not use: routes call services, services query.
 # Importing Session or a model class as a type is fine.
 ROUTE_FORBIDDEN = {"sqlalchemy.select", "sqlalchemy.insert", "sqlalchemy.update", "sqlalchemy.delete"}
+# Database work through a session in a route. A receiver counts as a session when its annotation names a
+# Session type, or, with no annotation, when it has one of these names. request.session is the web session.
+SESSION_METHODS = {
+    "execute", "scalar", "scalars", "scalar_one", "query", "get", "add", "add_all",
+    "delete", "merge", "commit", "flush", "refresh",
+}
+SESSION_NAMES = {"db", "db_session", "session"}
 # Files with a known, accepted violation (relative to the package). Keep this list short and visible.
 ROUTE_EXCEPTIONS: set[str] = set()
 
@@ -23,27 +30,53 @@ def test_the_scan_finds_the_code_it_is_meant_to_check():
 
 
 def _imports(path: Path) -> set[str]:
+    """Imported names, plus module.attribute for each use through a module alias (`sa.select`)."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     names: set[str] = set()
+    modules: dict[str, str] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            names.update(alias.name for alias in node.names)
+            for alias in node.names:
+                names.add(alias.name)
+                modules[alias.asname or alias.name] = alias.name
         elif isinstance(node, ast.ImportFrom):
             base = ("." * node.level) + (node.module or "")
             names.add(base)
             names.update(f"{base}.{alias.name}".lstrip(".") for alias in node.names)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules:
+            names.add(f"{modules[node.value.id]}.{node.attr}")
     return names
 
 
+def _session_calls(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    sessions: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.arg):
+            annotation = "" if node.annotation is None else ast.unparse(node.annotation)
+            if "Session" in annotation or (not annotation and node.arg in SESSION_NAMES):
+                sessions.add(node.arg)
+    return {
+        f"{node.func.value.id}.{node.func.attr}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id in sessions
+        and node.func.attr in SESSION_METHODS
+    }
+
+
 def test_routes_do_not_build_queries():
-    offenders = [
-        f"{path.relative_to(SRC)} imports {name}"
-        for path in SRC.rglob("routes.py")
-        if path.relative_to(SRC).as_posix() not in ROUTE_EXCEPTIONS
-        for name in _imports(path)
-        if name in ROUTE_FORBIDDEN
-    ]
-    assert offenders == []
+    offenders = []
+    for path in SRC.rglob("routes.py"):
+        relative = path.relative_to(SRC).as_posix()
+        if relative in ROUTE_EXCEPTIONS:
+            continue
+        offenders += [f"{relative} imports {name}" for name in sorted(_imports(path) & ROUTE_FORBIDDEN)]
+        offenders += [f"{relative} calls {call}" for call in sorted(_session_calls(path))]
+    assert offenders == [], "routes call services; move the query into the service:\n" + "\n".join(offenders)
 
 
 def test_services_do_not_import_the_web_framework():

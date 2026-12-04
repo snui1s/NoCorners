@@ -176,7 +176,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 
 **Structure test** (`test_structure.py.template`), an import scan that checks:
 
-- `routes.py` must not import SQLAlchemy query builders (`select`, `insert`, `update`, `delete`).
+- `routes.py` must not use SQLAlchemy query builders (`select`, `insert`, `update`, `delete`), however they are imported (`sa.select(...)` included), and must not query through a database session (`db.execute`, `db.get`, `db.add`, `db.commit` and so on). `request.session` and other `.get()` calls pass.
 - A vendor SDK may be imported only inside its own integration package.
 - `service.py` files (and anything under a `services/` folder) must not import `fastapi` or `starlette`.
 - The scan must find real code, so a wrong package name fails instead of passing vacuously.
@@ -194,6 +194,8 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - No `as any` or `<any>`.
 - No `as unknown as T`.
 - The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji), also inside multi-line `/* ... */` comments.
+
+**Public env checker** (`tools/guardrails/typescript/check-public-env.mjs`): a `NEXT_PUBLIC_` name that ends in a secret word (`SECRET`, `PASSWORD`, `TOKEN`, `PRIVATE_KEY`, `SERVICE_ROLE_KEY`, `DATABASE_URL` and similar) in a `.env*` file or in code, since Next.js sends every such value to the browser. It judges the last word, so `NEXT_PUBLIC_PASSWORD_MIN_LENGTH` passes. A name that is public by design goes in `--allow`. Runs in `fullCheck`.
 
 **anti-slop** (`tools/oxlint/anti-slop/`): 18 generic rules, plus `oxc/no-accumulating-spread`, which ships with Oxlint.
 
@@ -218,7 +220,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 | `require-readable-spacing` | Requires readable blank lines between statement groups |
 | `require-safety-comment-for-type-assertion` | Every type assertion except `as const` needs a `SAFETY:` comment |
 
-Also enabled, from Oxlint's built-in rules: `typescript/no-non-null-assertion` (`value!`), `react/no-danger` (`dangerouslySetInnerHTML`), and `no-restricted-globals` for `fetch` outside the API client folder. The first and the last are off in test files.
+Also enabled, from Oxlint's built-in rules: `typescript/no-non-null-assertion` (`value!`), `react/no-danger` (`dangerouslySetInnerHTML`), and `no-restricted-globals` with `no-restricted-properties` for `fetch`, `window.fetch`, `globalThis.fetch` and `self.fetch` outside the API client folder. The first and the last are off in test files.
 
 Effect rules (enabled only when the project uses `effect`, or on request): `no-manual-effect-error-tag`, `no-manual-tag-comparison`, `no-manual-tagged-construction`, `no-service-constructor-imports`, `prefer-effect-match`.
 
@@ -236,18 +238,22 @@ Oxlint configuration: [frontend-oxlint-config.md](skills/setup-guardrails/refere
 
 ### 2.2a Baseline (`baseline.mjs`)
 
-A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, named by `--tool` (the example config names every command), so `init` for one never erases another. Without `--tool` the name is taken from the command, skipping launchers such as `uv run`, `uvx`, `npx`, `npm exec` and `python -m`. `--cwd apps/web` runs a checker inside a package folder and still records paths from the repository root. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
+A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, named by `--tool` (the example config names every command), so `init` for one never erases another. Without `--tool` the name is taken from the command, skipping launchers such as `uv run`, `uvx`, `npx`, `npm exec` and `python -m`. `--cwd apps/web` runs a checker inside a package folder and still records paths from the repository root. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers; and with `tsc --noEmit --pretty false`, whose `path(line,col): error TSxxxx` lines are read with the error code as the rule. The example `fullCheck` runs tsc this way. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
 
 ### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
 
-- **`PreToolUse`**: when Claude edits a guardrail file (lint, type or hook configuration, the plugins), the ruff or mypy sections of `pyproject.toml`, or runs a shell command that rewrites one, Claude Code asks the user in the permission prompt. The hook never denies or approves by itself. More paths go in `guardrails.json` under `protected`.
+- **`PreToolUse`**: when Claude edits a guardrail file (lint, type or hook configuration, any `tsconfig*.json`, the plugins, the baseline), the ruff or mypy sections of `pyproject.toml`, runs a shell command that rewrites one, or runs `baseline.mjs init` (a new baseline accepts every current violation), Claude Code asks the user in the permission prompt. The hook never denies or approves by itself. More paths go in `guardrails.json` under `protected`.
 - **`PostToolUse`** (after `Edit`, `Write`, `MultiEdit`, `NotebookEdit` or `Bash`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix. After a `Bash` command it checks the files that changed since the previous run, so `sed -i` cannot bypass it. That record is kept per Claude Code session in `.claude/.guardrails-state/` and written atomically.
+- **`SessionStart` and `UserPromptSubmit`** (`corrections-context.mjs`): carry corrections across sessions; see [Corrections become checks](#corrections-become-checks).
+- **`PostToolUse` on `Read`** (`debt-notice.mjs`): when Claude opens a file listed in the baseline, it adds one line to Claude's context with the file's count of old violations, its top three rules, and a reminder not to copy its patterns. Once per file per session. Code is what agents copy most, so the warning arrives where the copying starts.
 - **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails. In the default `guardrails.json` every checker runs through `baseline.mjs`, so only new violations block.
-- Loop guard: a stop hook that has already blocked once only reports on its next run and does not block again.
+- Loop guard: the stop hook blocks at most 3 times in a row per session, then reports without blocking and tells Claude to say what is left. The count starts again on a new user turn or when the check passes. (Claude Code also stops any stop hook after 8 continuations in a row.)
+- Check output is cut to the first 20 lines, with a count of the rest, so a long report does not flood Claude's context.
+- Block statistics: every block is appended to `.claude/.guardrails-state/stats.jsonl` (session, hook, rules). `node .claude/hooks/guardrails/stats.mjs` prints each rule's blocks, sessions and worst single session. A rule Claude hits many times in one session is looping: its message or its skill text needs work. Recording never breaks a check.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
 - If `guardrails.json` is missing, it says what to create.
 - Commands run through the platform shell (cmd.exe on Windows), so write them to work there. The example commands use bare `ruff` and `python`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or `.venv/bin/python`, on Windows `.venv\Scripts\python.exe`) and confirm one command by hand.
-- **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check, so skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
+- **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check. The baseline may go down without the label, because fixing debt lowers it; a higher count or a new entry needs the label. Skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
 - The shell scan in `PreToolUse` is a heuristic: it looks for common writes (redirection, `sed -i`, `perl -pi`, `cp`, `mv`, `python -c`, `node -e` and so on) next to a protected path, and asks for every `git apply`, since a patch does not name its files. It can be fooled, and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
 
 ---
@@ -369,13 +375,21 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Whether slow work should go to a queue.
 - Staying inside the request, new dependencies, and when an ADR is needed.
 - N+1 queries, pagination limits and missing indexes.
-- Secrets behind `NEXT_PUBLIC_`, route protection and caching choices in Next.js.
+- Route protection and caching choices in Next.js.
 - UI judgement, for a reviewer (person or LLM) with the screen in front of them: the squint test and hierarchy (rules 32, 33), leading the eye with F and Z patterns (34), 60-30-10 (42), optical alignment (23), one primary action (31), action labels and front-loaded text (48, 49), and `tabular-nums` on numbers that change (27, which a script cannot tell apart from static numbers). Touch target size is checked by the Playwright test in [frontend-nextjs testing](skills/frontend-nextjs/references/testing.md), not by lint, because buttons get their size in too many ways for a class-name check.
-- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings or colours kept in constants, nor a colour inside a longer `style` value such as `border: "1px solid #ccc"` (only a value that is itself a colour), and palette classes only with `forbidPalette`; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
+- Known limits of rules that do exist: the structure test treats a receiver as a database session only when it is annotated with a `Session` type or named `db`, `db_session` or `session`, so a session under another name, or one reached through an attribute (`self.db.get`), passes; `check-public-env.mjs` judges a name by its last word, so a secret named like a setting (`NEXT_PUBLIC_STRIPE_KEY`) passes; the colour rule does not see class strings or colours kept in constants, nor a colour inside a longer `style` value such as `border: "1px solid #ccc"` (only a value that is itself a colour), and palette classes only with `forbidPalette`; the fetch rules see `fetch`, `window.fetch`, `globalThis.fetch` and `self.fetch`, not a copy kept in a variable; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks
 
-When the user corrects Claude on the same kind of mistake twice, `no-shortcuts` tells it not to just remember: fix the code, propose a design change or a check (a lint rule, a structure test, a checker pattern), write the failing test first, ask before adding it, and log it in `docs/corrections.md` (installed from `assets/docs/corrections.md`, with the order of preference and a list of rules that are still prose only). Details: [corrections.md](skills/no-shortcuts/references/corrections.md).
+A correction that is only remembered gets made again by the next session, which cannot remember the first. So the memory lives in files and hooks, not in Claude:
+
+- **Log it the first time.** `no-shortcuts` tells Claude to fix the code and add a row to `docs/corrections.md` (installed from `assets/docs/corrections.md`) with status `watch`.
+- **Every new session sees the log.** A `SessionStart` hook puts the newest 12 `watch` and `open` rows into Claude's context.
+- **A repeat is noticed.** A `UserPromptSubmit` hook spots reproaches such as "I told you", "you did it again" or "บอกแล้ว" (not a plain "again") and points Claude at the log.
+- **A repeat becomes a check.** Claude raises the row's Seen count and proposes the strongest fix: design it out, then a check (lint rule, structure test, checker pattern), and prose only when a machine cannot check it. It writes the failing test first, asks before adding it, and marks the row `enforced`.
+- **`/nocorners:codify`** starts the same process by hand, at the first sign of a mistake.
+
+Details: [corrections.md](skills/no-shortcuts/references/corrections.md).
 
 ## Trial in real sessions
 
@@ -388,11 +402,14 @@ Three fresh Claude Code sessions on a scratch project with old violations, one p
 
 Still not proven: the `PreToolUse` permission prompt (no session tried to edit a guardrail file), installing through `/plugin install`, and whether the skills change behaviour compared with a run without them (one run each, no control run).
 
+The eval suite in [evals/](evals/README.md) is the control run. It has eight tasks, each with a known shortcut, and runs them in three arms (bare, skills only, skills plus guardrails). A script scores whether Claude took the shortcut, whether the work was done, and the turns, tokens and cost. Its results will replace this section once the pilot has run.
+
 ## Layout
 
 ```
 .claude-plugin/              plugin.json and marketplace.json (what makes this installable as a plugin)
 commands/setup.md            the /nocorners:setup command
+commands/codify.md           the /nocorners:codify command (turn a correction into a check)
 .github/workflows/test.yml   CI for this repository
 .github/                     issue and pull request templates
 CONTRIBUTING.md              how rules get in, how to run the tests
@@ -404,6 +421,7 @@ skills/
   frontend-nextjs/    SKILL.md, references/{structure,data-and-state,testing,security,app-router}.md
   ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
+evals/                        the eval suite: fixture, 8 trap tasks, runner and report (see evals/README.md)
 docs/superpowers/             design, plan, trial notes
 ```
 
@@ -414,8 +432,12 @@ The same commands the CI runs (`.github/workflows/test.yml`, on Ubuntu and Windo
 ```
 node scripts/validate-skills.mjs
 node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
-python -m pytest skills/setup-guardrails/assets/python/test_check_suppressions.py
+python -m pytest skills/setup-guardrails/assets/python/test_check_suppressions.py skills/setup-guardrails/assets/python/test_structure_template.py
+node evals/setup.mjs
+node --test evals/*.test.mjs
 ```
+
+The eval tests never call Claude; they check the fixture, the scorers, the runner (with a fake `claude`) and the report.
 
 The `anti-slop-react` rule tests run the real `oxlint`, so set `OXLINT_DIR` to a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (the CI installs 1.95.0 of both). Without it those tests fail with a message saying so.
 

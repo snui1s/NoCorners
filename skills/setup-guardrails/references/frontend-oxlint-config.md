@@ -44,16 +44,22 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     "anti-slop-react/no-unneeded-use-client": "warn",
     "typescript/no-non-null-assertion": "error",
     "react/no-danger": "error",
-    "no-restricted-globals": ["error", { "name": "fetch", "message": "Call the backend through the API client module, not fetch." }]
+    "no-restricted-globals": ["error", { "name": "fetch", "message": "Call the backend through the API client module, not fetch." }],
+    "no-restricted-properties": [
+      "error",
+      { "object": "window", "property": "fetch", "message": "Call the backend through the API client module, not fetch." },
+      { "object": "globalThis", "property": "fetch", "message": "Call the backend through the API client module, not fetch." },
+      { "object": "self", "property": "fetch", "message": "Call the backend through the API client module, not fetch." }
+    ]
   },
   "overrides": [
-    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off", "typescript/no-non-null-assertion": "off", "no-restricted-globals": "off" } },
-    { "files": ["src/lib/api-client/**"], "rules": { "no-restricted-globals": "off" } }
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off", "typescript/no-non-null-assertion": "off", "no-restricted-globals": "off", "no-restricted-properties": "off" } },
+    { "files": ["src/lib/api-client/**"], "rules": { "no-restricted-globals": "off", "no-restricted-properties": "off" } }
   ]
 }
 ```
 
-`plugins` lists Oxlint's built-in plugins to turn on; it replaces the default set, so keep `typescript`, `unicorn` and `oxc` next to `react` (without `react`, `react/no-danger` does nothing; checked on Oxlint 1.95). `react/no-danger` bans `dangerouslySetInnerHTML`. `no-restricted-globals` makes `fetch` an error everywhere except the API client folder (change `src/lib/api-client/**` to the project's client path) and tests; it does not see `window.fetch` or `globalThis.fetch`. On the Next.js sample it found one `fetch` outside the client (a PDF download) and no `dangerouslySetInnerHTML`.
+`plugins` lists Oxlint's built-in plugins to turn on; it replaces the default set, so keep `typescript`, `unicorn` and `oxc` next to `react` (without `react`, `react/no-danger` does nothing; checked on Oxlint 1.95). `react/no-danger` bans `dangerouslySetInnerHTML`. `no-restricted-globals` makes `fetch` an error everywhere except the API client folder (change `src/lib/api-client/**` to the project's client path) and tests. `no-restricted-properties` closes the same rule for `window.fetch`, `globalThis.fetch` and `self.fetch`, which `no-restricted-globals` does not see (checked on Oxlint 1.95). If the project has more than one config file, change the client path in both overrides. On the Next.js sample it found one `fetch` outside the client (a PDF download) and no `dangerouslySetInnerHTML`.
 
 `typescript/no-non-null-assertion` flags `value!`. On the Next.js sample it found 18 uses (6 outside tests), so adopt it with a baseline in an existing project.
 
