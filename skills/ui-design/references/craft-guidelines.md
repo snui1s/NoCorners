@@ -73,7 +73,8 @@ A comprehensive set of 30 practical design engineering rules for building clean,
     * With a `~1.4x` line height, the text height should occupy roughly **50% of the total box height**, paired with wider horizontal padding than vertical padding.
 
 20. **Marketing & Landing Page Scale:**
-    * Experiment with oversized typography (`100px+` headings) and generous whitespace (`200px+` section gaps) on marketing pages to create clarity, focus, and visual impact.
+    * Experiment with oversized typography and generous whitespace on marketing pages to create clarity, focus, and visual impact.
+    * Start from a size that fits a 360px phone, then grow: fluid type with `clamp()` (for example `clamp(2.5rem, 8vw, 6.5rem)`) or responsive prefixes (`tablet:`, `wide:`), reaching `80px`–`100px+` headings and `200px+` section gaps on wide screens only. Never a fixed `text-[100px]` or `py-[200px]` without a smaller base.
 
 ## Part 3: Spatial & Geometry
 
@@ -93,6 +94,7 @@ A comprehensive set of 30 practical design engineering rules for building clean,
 
 25. **Layered Shadows:**
     * Instead of a single blurry `box-shadow`, stack 2–3 shadow layers (a tight, sharper shadow near the base paired with a softer, wider ambient shadow) to mimic natural lighting.
+    * Keep them faint, in light mode only, on floating layers (dropdowns, dialogs, toasts). Elevation comes first from surface contrast and a hairline border (rule 44 in [ux-principles](ux-principles.md)); in dark mode use rule 26 instead.
 
 26. **Dark Mode Elevation & Desaturation:**
     * Shadows are barely visible on dark surfaces. Convey elevation in dark mode by subtly lightening higher surface layers, and slightly desaturate vibrant accent colors to prevent visual vibration and eye strain.
@@ -103,7 +105,7 @@ A comprehensive set of 30 practical design engineering rules for building clean,
     * Always apply `font-variant-numeric: tabular-nums` to dynamic numbers (timers, prices, counters, tables) so digits share equal width and prevent horizontal jitter as values update.
 
 28. **Generous Hit Areas:**
-    * Ensure small interactive icons (e.g., `16px` close buttons) have an accessible click/tap target of at least `40x40px` to `44x44px` using invisible padding or pseudo-elements (`::after`).
+    * Ensure small interactive icons (e.g., `16px` close buttons) have an accessible click/tap target of at least `44x44px` using invisible padding or pseudo-elements (`::after`).
 
 29. **Optimistic UI & Content-Matched Skeletons:**
     * Reflect user actions (likes, toggles, saves) immediately in the UI before server confirmation. During initial loads, display skeleton placeholders that mirror the actual content layout rather than generic spinners.

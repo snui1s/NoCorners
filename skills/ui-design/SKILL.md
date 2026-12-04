@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion and 30 craft rules.
+description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules and 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy).
 ---
 
 # UI design
@@ -17,13 +17,31 @@ Decide how it looks from tokens and craft rules, not from per-component guesses.
 - Colours, radii, shadows and motion durations come from tokens. Never write a literal colour or radius in a component. Reading a token with `color-mix(... var(--x) ...)` is fine. Details: [tokens](references/tokens.md).
 - Style with Tailwind utilities in the component. Do not add CSS files or class rules.
 - One shared set of button styles; do not invent a new button look.
-- Contrast at least 4.5:1 for text in light and dark. Touch targets at least 40px. A visible focus ring on everything focusable. Respect reduced motion. Details: [accessibility](references/accessibility.md).
+- Contrast at least 4.5:1 for text in light and dark. Touch targets at least 44x44px. A visible focus ring on everything focusable. Respect reduced motion. Details: [accessibility](references/accessibility.md).
 - Design phone first, then widen. Details: [responsive](references/responsive.md).
 - Never convey state by colour alone; pair it with an icon or text.
 
+## Before you finish: verify and fix every item
+
+If an item fails in your code, fix it before you reply. Do not print the checklist; mention only the items you changed or could not fix, and why.
+
+1. At most one primary button per screen, dialog or card (rule 31).
+2. Hierarchy reads from size, weight and contrast; at most 3 font weights (rules 32, 33).
+3. Data and input components have all five states: ideal, empty, loading skeleton, long-text and missing-image edge, error with a fix (rule 45).
+4. Touch targets 44x44px; destructive actions sit away from confirm (rules 28, 39).
+5. Feedback within 400ms: pressed or pending state at once (rule 40).
+6. Forms: steps or groups of 3–4 fields, validation on blur, submit stays enabled (rules 36, 46).
+7. Reversible actions use Undo; confirm only what cannot be undone (rule 47).
+8. Status colours only for status; accent only for the main action (rules 42, 43).
+9. Grouping by whitespace; no card inside a card; nested radii are concentric (rules 21, 36).
+10. Buttons name their result; key words come first (rules 48, 49).
+11. Dynamic numbers use `tabular-nums`; images and embeds reserve their space (rules 27, 30).
+12. Fits a 360px screen: large type and gaps grow with `clamp()` or screen variants (rule 20).
+13. Tokens and elevation: no raw colour values. Light mode separates layers with surface contrast and a hairline border; a faint layered shadow only on floating layers (dropdown, dialog, toast), never a default `shadow-lg` on cards. Dark mode lightens higher surfaces (rules 22, 24–26, 44).
+
 ## Craft guidelines (30 rules)
 
-Read only the part that matches the work in [references/craft-guidelines.md](references/craft-guidelines.md):
+Open [references/craft-guidelines.md](references/craft-guidelines.md) when writing a component's look or motion, and read the part that matches:
 
 | Work | Section |
 |---|---|
@@ -32,6 +50,19 @@ Read only the part that matches the work in [references/craft-guidelines.md](ref
 | Radii, borders, alignment, spacing | Part 3: Spatial and Geometry |
 | Colour, shadows, dark mode | Part 4: Color and Elevation |
 | Hit areas, loading, skeletons, layout shift | Part 5: States, Resilience and Polish |
+
+## UX principles (rules 31-49)
+
+Open [references/ux-principles.md](references/ux-principles.md) when laying out a screen, a form or a flow, and read the part that matches:
+
+| Work | Section |
+|---|---|
+| Buttons on a screen, type scale, where the eye goes | Part 6: Hierarchy and Focal Point |
+| Menus, long forms, settings, defaults | Part 7: Cognitive Load and Decisions |
+| Button placement, destructive actions, response time, navigation conventions | Part 8: Ergonomics and Interaction |
+| Accent and status colours, surfaces, elevation | Part 9: Colour Architecture and Surfaces |
+| Empty, loading, edge and error states, validation, undo vs confirm | Part 10: States and Error Prevention |
+| Button labels, headings, error text | Part 11: Microcopy and Scannability |
 
 ## Thai text
 

@@ -100,6 +100,18 @@ test("colour_rule_allows_arbitrary_properties_that_read_a_variable", () => {
   assert.ok(!has(codes, "no-hardcoded-colour-in-classname"));
 });
 
+test("colour_rule_flags_literal_colours_in_the_style_prop", () => {
+  for (const value of ['"#ff0000"', '"rgb(1, 2, 3)"', "`hsl(0 0% 50%)`", '"oklch(0.7 0.1 200)"']) {
+    const code = `export const A = () => <div style={{ color: ${value} }} />;\n`;
+    assert.ok(has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"), value);
+  }
+});
+
+test("colour_rule_allows_style_values_that_read_a_variable_or_are_not_colours", () => {
+  const code = 'export const A = () => <div style={{ color: "var(--ink)", background: "color-mix(in srgb, var(--bad) 10%, transparent)", width: "100%", gridArea: "a" }} />;\n';
+  assert.ok(!has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"));
+});
+
 test("palette_classes_pass_by_default_and_fail_when_the_option_is_on", () => {
   const code = 'export const A = () => <div className="bg-red-500 text-slate-900" />;\n';
   assert.ok(!has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"));

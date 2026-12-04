@@ -209,7 +209,7 @@ Effect rules (enabled only when the project uses `effect`, or on request): `no-m
 
 | Rule | Level | Disallows |
 |---|---|---|
-| `no-hardcoded-colour-in-classname` | error | Arbitrary colours or radii in a class name (`bg-[#fff]`, `text-[rgb(...)]`, `bg-[color:#fff]`, `[background-color:#fff]`, `rounded-[4px]`); use tokens. Values that read `var(--x)`, `rounded-[50%]` and `rounded-[999px]` are allowed. Option `{ "forbidPalette": true }` also bans Tailwind palette classes such as `bg-red-500` (off by default, because some projects map tokens onto the palette) |
+| `no-hardcoded-colour-in-classname` | error | Arbitrary colours or radii in a class name (`bg-[#fff]`, `text-[rgb(...)]`, `bg-[color:#fff]`, `[background-color:#fff]`, `rounded-[4px]`); use tokens. Also a literal colour as a `style` prop value (`style={{ color: "#fff" }}`). Values that read `var(--x)`, `rounded-[50%]` and `rounded-[999px]` are allowed. Option `{ "forbidPalette": true }` also bans Tailwind palette classes such as `bg-red-500` (off by default, because some projects map tokens onto the palette) |
 | `no-fetch-in-effect` | error | Calling `fetch` directly inside `useEffect` or `useLayoutEffect` |
 | `no-unneeded-use-client` | warn | `"use client"` in a file with no hook, `on*` handler, browser global, `createContext` or `<lib.Component>` |
 
@@ -301,15 +301,15 @@ Decide how it looks from tokens and craft rules, not per-component guesses.
 - Style with Tailwind utilities in the component. Do not add CSS files or class rules.
 - Use one shared set of button styles; do not invent a new button look.
 - Before styling, read the project's token file and look at two existing screens.
-- Text contrast is at least 4.5:1 in light and dark. Touch targets are at least 40px. Every focusable element has a visible focus ring. Respect reduced motion.
+- Text contrast is at least 4.5:1 in light and dark. Touch targets are at least 44x44px. Every focusable element has a visible focus ring. Respect reduced motion.
 - Design phone first, then widen.
 - Never convey state by colour alone; add an icon or text.
 - Thai text: set `lang="th"`, use a Thai-capable font (for example Noto Sans Thai) with a Latin font for English and digits, load fonts through `next/font`, give Thai more line height than Latin, and check tone marks are not clipped.
 
 Details in `references/`: [tokens](skills/ui-design/references/tokens.md), [responsive](skills/ui-design/references/responsive.md), [accessibility](skills/ui-design/references/accessibility.md).
 
-- **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`). Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px, small 40px, icon 40px).
-- **Responsive:** name the screen variants once (phone, tablet, wide) plus `touch:` for coarse pointers. Inputs are at least 16px on touch screens so iOS does not zoom. No fixed widths that overflow 360px. Tables become cards or scroll inside their own box. Reserve space to avoid layout shift. Dialogs fit the viewport.
+- **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`). Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area).
+- **Responsive:** name the screen variants once (phone, tablet, wide) plus `touch:` for coarse pointers. Inputs are at least 16px on touch screens so iOS does not zoom. No fixed widths that overflow 360px. Large headings and gaps start at phone size and grow with `clamp()` or screen variants. Tables become cards or scroll inside their own box. Reserve space to avoid layout shift. Dialogs fit the viewport.
 - **Accessibility:** use the right element first and add `role` or `aria-*` only when needed. Icon-only buttons have an `aria-label`, and toggles use `aria-pressed`. Use native `<dialog>` with `showModal()`. Errors use `role="alert"` and passive status uses `role="status"`. Turn off animation under `prefers-reduced-motion`.
 
 ### The 30 craft rules ([craft-guidelines.md](skills/ui-design/references/craft-guidelines.md))
@@ -326,6 +326,21 @@ Read only the part that matches the work.
 
 The 30 rules: 1 Entrances · 2 Buttons (Tactile Feedback) · 3 Wrong Passwords / Error States · 4 Steppers & Wizards · 5 Accordions · 6 GPU-Accelerated Movement · 7 Theme Switches · 8 Tooltips · 9 Flicks & Drags (Physics) · 10 Carousels & Overscroll · 11 Comfortable Line Heights · 12 Box Padding Balance · 13 Element Alignment · 14 Text Alignment Defaults · 15 Optimal Line Length (Measure) · 16 Font Weight Contrast · 17 Vertical Text Spacing · 18 Proximity & Grouping · 19 Button & Input Proportions · 20 Marketing & Landing Page Scale · 21 Concentric Border Radius · 22 Hairline Translucent Borders · 23 Optical Alignment · 24 Tinted Neutrals · 25 Layered Shadows · 26 Dark Mode Elevation & Desaturation · 27 Tabular Numbers · 28 Generous Hit Areas · 29 Optimistic UI & Content-Matched Skeletons · 30 Zero Layout Shift (CLS Prevention)
 
+### The 19 UX principles ([ux-principles.md](skills/ui-design/references/ux-principles.md))
+
+| Work | Section |
+|---|---|
+| Buttons on a screen, type scale, where the eye goes | Part 6: Hierarchy & Focal Point (rules 31-34) |
+| Menus, long forms, settings, defaults | Part 7: Cognitive Load & Decisions (rules 35-38) |
+| Button placement, destructive actions, response time, conventions | Part 8: Ergonomics & Interaction (rules 39-41) |
+| Accent and status colours, surfaces, elevation | Part 9: Colour Architecture & Surfaces (rules 42-44) |
+| Empty, loading, edge and error states, validation, undo | Part 10: States & Error Prevention (rules 45-47) |
+| Button labels, headings, error text | Part 11: Microcopy & Scannability (rules 48-49) |
+
+The 19 rules: 31 One Primary Action per View · 32 The Squint Test · 33 Type Scale & Weights · 34 Leading the Eye · 35 Hick's Law · 36 Chunking · 37 Progressive Disclosure · 38 Smart Defaults · 39 Fitts's Law · 40 Doherty Threshold (400ms) · 41 Jakob's Law · 42 60-30-10 · 43 Semantic Colour Isolation · 44 Elevation by Surface, Not Heavy Shadow · 45 Design All Five States · 46 Prevent Errors Before Reporting Them · 47 Undo Over Confirm · 48 Action-Oriented Labels · 49 Front-Load Text
+
+Rule 44 narrows rule 25: layered shadows stay faint, in light mode only, on floating layers (dropdowns, dialogs, toasts).
+
 ---
 
 ## Rules not enforced by tools
@@ -338,7 +353,8 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Staying inside the request, new dependencies, and when an ADR is needed.
 - N+1 queries, pagination limits and missing indexes.
 - Secrets behind `NEXT_PUBLIC_`, route protection and caching choices in Next.js.
-- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants or inline `style` colours, and palette classes only with `forbidPalette`; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
+- UI judgement, for a reviewer (person or LLM) with the screen in front of them: the squint test and hierarchy (rules 32, 33), leading the eye with F and Z patterns (34), 60-30-10 (42), optical alignment (23), one primary action (31), action labels and front-loaded text (48, 49), and `tabular-nums` on numbers that change (27, which a script cannot tell apart from static numbers). Touch target size is checked by the Playwright test in [frontend-nextjs testing](skills/frontend-nextjs/references/testing.md), not by lint, because buttons get their size in too many ways for a class-name check.
+- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings or colours kept in constants, nor a colour inside a longer `style` value such as `border: "1px solid #ccc"` (only a value that is itself a colour), and palette classes only with `forbidPalette`; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks
 
