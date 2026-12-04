@@ -157,3 +157,18 @@ test("the_command_line_keeps_arguments_that_contain_spaces_together", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(baselineOf(dir), { "demo::a.py::S101": 1 });
 });
+
+test("a_checker_run_inside_a_package_folder_keys_paths_from_the_repository_root", () => {
+  const dir = root();
+  mkdirSync(join(dir, "apps", "web"), { recursive: true });
+  run({ mode: "init", root: dir, cwd: "apps/web", paths: null, tool: "oxlint", command: prints("src/a.ts:1:1: rule x") });
+  assert.deepEqual(Object.keys(baselineOf(dir)), ["oxlint::apps/web/src/a.ts::rule x"]);
+});
+
+test("paths_given_from_the_root_match_a_checker_run_inside_a_package_folder", () => {
+  const dir = root();
+  mkdirSync(join(dir, "apps", "web"), { recursive: true });
+  run({ mode: "init", root: dir, cwd: "apps/web", paths: null, tool: "oxlint", command: prints("src/a.ts:1:1: rule x") });
+  const result = run({ mode: "check", root: dir, cwd: "apps/web", paths: [join(dir, "apps", "web", "src", "a.ts")], tool: "oxlint", command: prints("src/a.ts:1:1: rule x", "src/a.ts:5:1: rule x") });
+  assert.equal(result.code, 1);
+});

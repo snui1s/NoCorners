@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -17,7 +19,7 @@ function project(files) {
 }
 
 test("copies_python_and_hook_assets", () => {
-  const root = project({ "apps/api/pyproject.toml": "[project]\nname='x'\n" });
+  const root = project({ "pyproject.toml": "[project]\nname='x'\n" });
   const result = install(root);
   assert.ok(existsSync(join(root, "tools/guardrails/python/check_suppressions.py")));
   assert.ok(existsSync(join(root, ".claude/hooks/guardrails/run-checks.mjs")));
@@ -82,7 +84,7 @@ test("works_without_makefile", () => {
 });
 
 test("copies_react_plugin_when_package_json_present", () => {
-  const root = project({ "apps/web/package.json": "{}" });
+  const root = project({ "package.json": "{}" });
   const result = install(root);
   assert.equal(result.ok, true);
   assert.ok(existsSync(join(root, "tools/oxlint/anti-slop-react/index.ts")));
@@ -155,4 +157,47 @@ test("local_caches_and_the_checkers_own_tests_are_never_installed", () => {
     assert.equal(isInstallable(join("assets", "python", name)), false, name);
   }
   assert.equal(isInstallable(join("assets", "python", "check_suppressions.py")), true);
+});
+
+test("monorepo_puts_each_part_next_to_the_package_that_owns_it", () => {
+  const root = project({ "apps/web/package.json": "{}", "apps/api/pyproject.toml": "[project]\n" });
+  const result = install(root);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.layout, { web: "apps/web", api: "apps/api" });
+  assert.ok(existsSync(join(root, "apps/web/tools/oxlint/anti-slop/index.ts")));
+  assert.ok(existsSync(join(root, "apps/web/tools/oxlint/anti-slop-react/index.ts")));
+  assert.ok(existsSync(join(root, "apps/web/tools/guardrails/typescript/check-suppressions.mjs")));
+  assert.ok(existsSync(join(root, "apps/api/tools/guardrails/python/check_suppressions.py")));
+  assert.ok(existsSync(join(root, ".claude/hooks/guardrails/run-checks.mjs")));
+  assert.ok(existsSync(join(root, ".github/workflows/guardrails.yml")));
+  assert.equal(existsSync(join(root, "tools/oxlint")), false);
+});
+
+test("a_package_json_at_the_root_wins_over_nested_ones", () => {
+  const root = project({ "package.json": "{}", "apps/web/package.json": "{}" });
+  assert.equal(install(root).layout.web, ".");
+  assert.ok(existsSync(join(root, "tools/oxlint/anti-slop/index.ts")));
+});
+
+test("several_nested_packages_without_a_root_one_install_at_the_root_and_say_so", () => {
+  const root = project({ "apps/a/package.json": "{}", "apps/b/package.json": "{}" });
+  const result = install(root);
+  assert.equal(result.layout.web, ".");
+  assert.ok(result.skipped.some((line) => line.includes("apps/a") && line.includes("apps/b") && line.includes("--web")));
+});
+
+test("explicit_package_folders_override_detection", () => {
+  const root = project({ "apps/a/package.json": "{}", "apps/b/package.json": "{}", "services/api/pyproject.toml": "[project]\n" });
+  const result = install(root, { web: "apps/b", api: "services/api" });
+  assert.deepEqual(result.layout, { web: "apps/b", api: "services/api" });
+  assert.ok(existsSync(join(root, "apps/b/tools/oxlint/anti-slop/index.ts")));
+  assert.ok(existsSync(join(root, "services/api/tools/guardrails/python/check_suppressions.py")));
+});
+
+test("the_command_line_accepts_web_and_api_flags", () => {
+  const root = project({ "apps/a/package.json": "{}", "apps/b/package.json": "{}" });
+  const script = fileURLToPath(new URL("./install.mjs", import.meta.url));
+  const run = spawnSync(process.execPath, [script, root, "--web", "apps/a"], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(existsSync(join(root, "apps/a/tools/oxlint/anti-slop/index.ts")));
 });

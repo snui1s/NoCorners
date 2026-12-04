@@ -2,8 +2,10 @@
 // A ratchet for existing violations: record today's count per file and rule, fail only when it goes up,
 // and lower the record whenever it goes down, so fixed problems cannot come back.
 //
-//   node baseline.mjs init  [--tool name] [--paths a b] -- <checker command>   record and list the worst files
-//   node baseline.mjs check [--tool name] [--paths a b] -- <checker command>   fail on new violations, ratchet down
+//   node baseline.mjs init  [--tool name] [--cwd folder] [--paths a b] -- <checker command>   record and list the worst files
+//   node baseline.mjs check [--tool name] [--cwd folder] [--paths a b] -- <checker command>   fail on new violations, ratchet down
+//
+// --cwd runs the checker inside a package folder of a monorepo; its paths are still keyed from the repository root.
 //
 // The checker command must print lines like `path:line[:col]: [CODE ]message`. ruff's concise format, mypy,
 // oxlint's `--format unix` and the two suppression checkers all do. Line numbers are not part of the key, so
@@ -38,12 +40,13 @@ function toolOf(command, tool) {
   return basename(first.split("\\").join("/")).replace(/\.\w+$/, "");
 }
 
-export function parseViolations(output, root) {
+/** `base` is the folder the checker ran in; paths are keyed from the repository root either way. */
+export function parseViolations(output, root, base = root) {
   return output
     .split("\n")
     .map((line) => LINE.exec(line.trim()))
     .filter((match) => match !== null)
-    .map((match) => ({ file: normalise(root, match[1]), line: Number(match[2]), rule: ruleOf(match[3]), text: match[0] }));
+    .map((match) => ({ file: normalise(root, resolve(base, match[1])), line: Number(match[2]), rule: ruleOf(match[3]), text: match[0] }));
 }
 
 function countsOf(violations, tool) {
@@ -106,11 +109,12 @@ function report(counts, tool) {
   ].join("\n");
 }
 
-export function run({ mode, root, paths, command, tool }) {
+export function run({ mode, root, paths, command, tool, cwd }) {
+  const base = resolve(root, cwd ?? ".");
   const name = toolOf(command, tool);
-  const result = spawnSync(command, { cwd: root, shell: true, encoding: "utf8" });
+  const result = spawnSync(command, { cwd: base, shell: true, encoding: "utf8" });
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
-  const violations = parseViolations(output, root);
+  const violations = parseViolations(output, root, base);
   if ((result.status ?? 1) !== 0 && violations.length === 0) {
     return { code: 1, message: `The checker failed without reporting violations (is the tool installed?):\n${output.trim()}` };
   }
@@ -162,9 +166,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const command = split === -1 ? "" : args.slice(split + 1).map(quote).join(" ");
   let paths = null;
   let tool;
+  let cwd;
   for (let i = 0; i < options.length; i += 1) {
     if (options[i] === "--tool") {
       tool = options[i + 1];
+      i += 1;
+    } else if (options[i] === "--cwd") {
+      cwd = options[i + 1];
       i += 1;
     } else if (options[i] === "--paths") {
       paths = [];
@@ -175,10 +183,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     }
   }
   if ((mode !== "init" && mode !== "check") || command === "") {
-    console.error("usage: baseline.mjs init|check [--tool name] [--paths file ...] -- <checker command>");
+    console.error("usage: baseline.mjs init|check [--tool name] [--cwd folder] [--paths file ...] -- <checker command>");
     process.exit(2);
   }
-  const result = run({ mode, root: process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), paths, command, tool });
+  const result = run({ mode, root: process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), paths, command, tool, cwd });
   if (result.message) console.error(result.message);
   process.exit(result.code);
 }

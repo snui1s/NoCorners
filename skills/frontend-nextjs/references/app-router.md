@@ -9,9 +9,17 @@
 
 ## Caching
 
-- Caching defaults have changed between Next.js versions (15 stopped caching `fetch` by default; 16 adds the `"use cache"` directive). Read the project's Next.js version and its docs before relying on any default.
-- Be explicit instead: data that is per-user or changes often is not cached; data that is shared and slow to compute is cached with a stated lifetime or tag, and revalidated when it changes.
+The defaults changed across versions, so read the project's Next.js version first. Checked against nextjs.org on 2026-12-04:
+
+- **Next.js 15+:** `fetch` requests, `GET` route handlers and client navigations are not cached by default (14 cached them).
+- **Next.js 16 with Cache Components:** `"use cache"` is stable and turned on with `cacheComponents: true` in `next.config.ts`. Set a lifetime with `cacheLife` and a tag with `cacheTag`, both imported from `next/cache`. For most cases `"use cache"` replaces `unstable_cache`.
+- **Invalidation in 16:** `revalidateTag(tag, profile)` takes a cache-life profile as a required second argument; the one-argument form is deprecated. `updateTag(tag)` is the Server Actions-only call for read-your-writes after a mutation.
+
+Rules whatever the version:
+
+- Data that is per-user or changes often is not cached. Data that is shared and slow to compute is cached with a stated lifetime or tag, and invalidated when it changes.
 - Never cache a response that depends on the user's cookies under a shared key.
+- Make the choice explicit in code; do not rely on a default the next upgrade may change.
 
 ## Assets and size
 
