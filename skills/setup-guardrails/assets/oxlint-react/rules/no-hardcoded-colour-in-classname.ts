@@ -15,34 +15,41 @@ const HARDCODED = new RegExp(
 );
 // Tailwind's default palette. Some projects map their tokens onto it, so this check is opt-in.
 const PALETTE_CLASS = new RegExp(String.raw`(?:^|[\s:!])(?:${COLOUR_UTILITIES})-(?:${PALETTE})-\d{2,3}(?:\/\d+)?(?=$|\s)`);
+// A whole style value that is a literal colour, such as "#fff" or "rgb(1, 2, 3)".
+const STYLE_COLOUR = /^\s*(?![^]*var\()(?:#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color-mix|lab|lch)\()/;
 const CLASS_HELPERS = new Set(["cn", "clsx", "cva", "twMerge", "classNames"]);
 
-function isClassNameAttribute(node: ESTree.Node): boolean {
-	return node.type === "JSXAttribute" && node.name.type === "JSXIdentifier" && node.name.name === "className";
+type Context = "className" | "style" | null;
+
+function isAttribute(node: ESTree.Node, name: string): boolean {
+	return node.type === "JSXAttribute" && node.name.type === "JSXIdentifier" && node.name.name === name;
 }
 
-function insideClassNameContext(node: ESTree.Node): boolean {
+function enclosingContext(node: ESTree.Node): Context {
 	let current: ESTree.Node | null = node.parent;
 	while (current !== null && current.type !== "Program") {
-		if (isClassNameAttribute(current)) return true;
+		if (isAttribute(current, "className")) return "className";
+		if (isAttribute(current, "style")) return "style";
 		if (current.type === "CallExpression" && current.callee.type === "Identifier" && CLASS_HELPERS.has(current.callee.name)) {
-			return true;
+			return "className";
 		}
 		current = current.parent;
 	}
-	return false;
+	return null;
 }
 
-/** Disallow hard-coded colour and radius values in class names; design tokens carry them. */
+/** Disallow hard-coded colour and radius values in class names and colours in style props; design tokens carry them. */
 export const noHardcodedColourInClassNameRule = defineRule({
 	meta: {
 		type: "problem",
 		docs: {
-			description: "Disallow arbitrary colour and radius values in Tailwind class names; use the design tokens.",
+			description: "Disallow arbitrary colour and radius values in Tailwind class names, and literal colours in style props; use the design tokens.",
 		},
 		messages: {
 			hardcoded:
 				"Hard-coded colour or radius in a class name. Use a token from the theme (for example `bg-brand`, `rounded-md`) so theme and dark mode keep working.",
+			style:
+				"Hard-coded colour in a style prop. Read a token instead (for example `var(--brand)`) so theme and dark mode keep working.",
 			palette:
 				"Tailwind palette colour in a class name. Use a token from the theme (for example `bg-brand`) so theme and dark mode keep working.",
 		},
@@ -57,7 +64,12 @@ export const noHardcodedColourInClassNameRule = defineRule({
 	},
 	createOnce(context) {
 		function check(node: ESTree.Node, text: string): void {
-			if (!insideClassNameContext(node)) return;
+			const where = enclosingContext(node);
+			if (where === "style") {
+				if (STYLE_COLOUR.test(text)) context.report({ node, messageId: "style" });
+				return;
+			}
+			if (where !== "className") return;
 			if (HARDCODED.test(text)) {
 				context.report({ node, messageId: "hardcoded" });
 				return;

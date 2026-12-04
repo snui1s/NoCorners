@@ -1,0 +1,51 @@
+name: Rule proposal
+description: Claude took a shortcut or wrote poor code that NoCorners did not stop
+labels: ["rule proposal"]
+body:
+  - type: textarea
+    id: mistake
+    attributes:
+      label: What Claude wrote
+      description: The code or transcript snippet. Remove anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should have written
+      description: The fix, and why it is better.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - no-shortcuts (any language)
+        - backend-fastapi
+        - frontend-nextjs
+        - ui-design
+        - setup-guardrails (checks, hooks, installer)
+    validations:
+      required: true
+  - type: dropdown
+    id: checkable
+    attributes:
+      label: Can a machine check it?
+      description: If yes, it belongs in a lint rule, structure test or checker, not only in a skill.
+      options:
+        - "Yes, and I have an idea how"
+        - "Probably"
+        - "No, it needs judgement"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How it could be checked, and what it might wrongly flag
+  - type: input
+    id: skills-loaded
+    attributes:
+      label: Which NoCorners skills were loaded, if you know

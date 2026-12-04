@@ -3,6 +3,7 @@
 - Design for the phone first, then add `tablet:` and `wide:` variants. Define named screen variants once (for example phone up to 560px, tablet up to 820px, wide above) and use those names, not raw pixel breakpoints in components.
 - A `touch:` variant (coarse pointer) enlarges targets and removes hover-only behaviour.
 - Input font size is 16px or more on touch screens; smaller makes iOS zoom the page.
+- Large headings and section gaps start at a phone size and grow with `clamp()` or `tablet:`/`wide:` variants (craft rule 20); a fixed `text-[100px]` or `py-[200px]` breaks a 360px screen.
 - No fixed widths that overflow a 360px screen. Test at 360px, 768px and a wide desktop.
 - Tables become stacked cards or scroll inside their own container; never scroll the whole page sideways.
 - Reserve space for images and loaded content to avoid layout shift (craft rule 30).

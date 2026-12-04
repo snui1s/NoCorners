@@ -18,12 +18,12 @@ Components then use `bg-brand`, `text-ink`, `rounded-md`.
 
 ## Rules
 
-- Every colour, radius, shadow and duration is a token. A component with `bg-[#fff]` or `rounded-[7px]` is a bug (the `no-hardcoded-colour-in-classname` rule reports it).
+- Every colour, radius, shadow and duration is a token. A component with `bg-[#fff]`, `rounded-[7px]` or `style={{ color: "#fff" }}` is a bug (the `no-hardcoded-colour-in-classname` rule reports it).
 - Define light and dark values for each colour token; dark mode follows the system and can be overridden with a `data-theme` attribute.
 - Neutral greys carry a slight tint; no pure `#808080`.
 - Status colours (ok, warn, bad) meet contrast on both surfaces and always come with an icon or text.
 - Spacing follows a 4px grid.
 - Need a new colour? Add the token for both themes, check contrast, then use it. Do not tint a component locally.
 - A scrim or overlay uses a token or `color-mix` of tokens.
-- Buttons come from one shared style module (sizes: regular 44px, small 40px, icon 40px). A new variant goes in that module.
+- Buttons come from one shared style module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area). A new variant goes in that module.
 - Tailwind: utilities in the component; no stylesheet rules outside a cascade layer, since they beat utilities.

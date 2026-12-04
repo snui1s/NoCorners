@@ -24,3 +24,29 @@ expect(screen.getByRole("link", { name: "Upload" })).toHaveFocus();
 - A bug fix starts with a failing test that reproduces it.
 - Test client validation functions as plain functions with many inputs.
 - Run the whole project check before calling work done: format, type check, lint, tests.
+
+## Touch target size (end-to-end)
+
+jsdom has no layout, so target size is checked in a real browser with Playwright, at a phone width, on each main page:
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 360, height: 800 } });
+
+for (const path of ["/", "/inbox", "/settings"]) {
+  test(`touch targets on ${path} are at least 44x44px`, async ({ page }) => {
+    await page.goto(path);
+    // Links inside running text are exempt (WCAG 2.5.8 inline exception).
+    const controls = page.locator("button, [role=button], select, input:not([type=hidden]), nav a, a[role=button]");
+    for (const control of await controls.all()) {
+      const box = await control.boundingBox();
+      if (box === null) continue;
+      expect.soft(box.width, await control.evaluate((el) => el.outerHTML.slice(0, 80))).toBeGreaterThanOrEqual(44);
+      expect.soft(box.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+```
+
+`boundingBox()` measures the element, not a `::after` hit area. Give small controls their size with padding or `min-h-11 min-w-11` so this test can see it.
