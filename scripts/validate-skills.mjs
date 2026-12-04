@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_MAX_LINES = 120;
 const MAX_DESCRIPTION = 1024;
@@ -59,7 +59,7 @@ function main(argv) {
     maxLines = Number(args[maxIndex + 1]);
     args.splice(maxIndex, 2);
   }
-  const skillsDir = resolve(args[0] ?? join(dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..", "skills"));
+  const skillsDir = resolve(args[0] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "skills"));
   const problems = readdirSync(skillsDir)
     .map((entry) => join(skillsDir, entry))
     .filter((path) => statSync(path).isDirectory())

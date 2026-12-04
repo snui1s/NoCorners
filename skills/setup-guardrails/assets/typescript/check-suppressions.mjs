@@ -38,13 +38,39 @@ function withoutStrings(code) {
   return code.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
 }
 
+/** Split one line into its comments and its code, carrying an open block comment over to the next line. */
+function splitLine(line, inBlock) {
+  const comments = [];
+  let code = line;
+  let open = inBlock;
+  if (open) {
+    const end = line.indexOf("*/");
+    const inside = end === -1 ? line : line.slice(0, end);
+    // The leading "*" of a JSDoc-style line is decoration, not content.
+    comments.push(`/* ${inside.replace(/^\s*\*?\s*/, "")}`);
+    code = end === -1 ? "" : line.slice(end + 2);
+    open = end === -1;
+  }
+  if (!open) {
+    const start = commentStart(code);
+    if (start !== -1) {
+      const comment = code.slice(start);
+      comments.push(comment);
+      open = comment.startsWith("/*") && comment.indexOf("*/", 2) === -1;
+      code = code.slice(0, start);
+    }
+  }
+  return { comments, code, open };
+}
+
 export function findViolations(source) {
   const violations = [];
+  let inBlock = false;
   source.split(/\r?\n/).forEach((line, index) => {
     const number = index + 1;
-    const start = commentStart(line);
-    const comment = start === -1 ? undefined : line.slice(start);
-    if (comment !== undefined) {
+    const parts = splitLine(line, inBlock);
+    inBlock = parts.open;
+    for (const comment of parts.comments) {
       for (const [pattern, message] of SLOP) {
         if (pattern.test(comment)) violations.push({ line: number, message });
       }
@@ -61,7 +87,7 @@ export function findViolations(source) {
         }
       }
     }
-    const code = withoutStrings(start === -1 ? line : line.slice(0, start));
+    const code = withoutStrings(parts.code);
     if (/\bas\s+any\b|<any>\s*\w/.test(code)) {
       violations.push({ line: number, message: "`as any` is not allowed; narrow or decode the value" });
     }

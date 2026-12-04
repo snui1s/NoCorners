@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { parseViolations, run } from "../assets/hooks/baseline.mjs";
+import { parseViolations, run, toolOf } from "../assets/hooks/baseline.mjs";
 
 const root = () => {
   const dir = mkdtempSync(join(tmpdir(), "baseline-"));
@@ -171,4 +171,28 @@ test("paths_given_from_the_root_match_a_checker_run_inside_a_package_folder", ()
   run({ mode: "init", root: dir, cwd: "apps/web", paths: null, tool: "oxlint", command: prints("src/a.ts:1:1: rule x") });
   const result = run({ mode: "check", root: dir, cwd: "apps/web", paths: [join(dir, "apps", "web", "src", "a.ts")], tool: "oxlint", command: prints("src/a.ts:1:1: rule x", "src/a.ts:5:1: rule x") });
   assert.equal(result.code, 1);
+});
+
+test("tool_names_skip_runner_prefixes_so_checkers_do_not_share_a_section", () => {
+  assert.equal(toolOf("uv run ruff check app --output-format concise"), "ruff");
+  assert.equal(toolOf("uv run mypy app"), "mypy");
+  assert.equal(toolOf("uvx ruff check ."), "ruff");
+  assert.equal(toolOf("npx oxlint --format unix ."), "oxlint");
+  assert.equal(toolOf("npm exec oxlint -- ."), "oxlint");
+  assert.equal(toolOf("pnpm exec oxlint ."), "oxlint");
+  assert.equal(toolOf("python -m mypy ."), "mypy");
+  assert.equal(toolOf('"C:/proj/.venv/Scripts/ruff.exe" check app'), "ruff");
+});
+
+test("a_script_run_by_an_interpreter_is_named_after_the_script", () => {
+  assert.equal(toolOf("python tools/guardrails/python/check_suppressions.py app"), "check_suppressions");
+  assert.equal(toolOf("uv run python tools/guardrails/python/check_suppressions.py app"), "check_suppressions");
+  assert.equal(toolOf("node tools/guardrails/typescript/check-suppressions.mjs src"), "check-suppressions");
+});
+
+test("init_through_uv_run_for_two_checkers_keeps_both", () => {
+  const dir = root();
+  run({ mode: "init", root: dir, paths: null, tool: toolOf("uv run ruff check app"), command: prints("a.py:1:1: S101 x") });
+  run({ mode: "init", root: dir, paths: null, tool: toolOf("uv run mypy app"), command: prints("a.py:2: error: bad  [return-value]") });
+  assert.deepEqual(Object.keys(baselineOf(dir)).sort(), ["mypy::a.py::return-value", "ruff::a.py::S101"]);
 });

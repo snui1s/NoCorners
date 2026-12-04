@@ -176,7 +176,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - `eslint-disable` and `oxlint-disable` need a rule name and a reason after `--`; blanket disables are rejected.
 - No `as any` or `<any>`.
 - No `as unknown as T`.
-- The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji).
+- The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji), also inside multi-line `/* ... */` comments.
 
 **anti-slop** (`tools/oxlint/anti-slop/`): 18 generic rules, plus `oxc/no-accumulating-spread`, which ships with Oxlint.
 
@@ -209,7 +209,7 @@ Effect rules (enabled only when the project uses `effect`, or on request): `no-m
 
 | Rule | Level | Disallows |
 |---|---|---|
-| `no-hardcoded-colour-in-classname` | error | Arbitrary colours or radii in a class name (`bg-[#fff]`, `text-[rgb(...)]`, `rounded-[4px]`); use tokens. Values that read `var(--x)`, `rounded-[50%]` and `rounded-[999px]` are allowed |
+| `no-hardcoded-colour-in-classname` | error | Arbitrary colours or radii in a class name (`bg-[#fff]`, `text-[rgb(...)]`, `bg-[color:#fff]`, `[background-color:#fff]`, `rounded-[4px]`); use tokens. Values that read `var(--x)`, `rounded-[50%]` and `rounded-[999px]` are allowed. Option `{ "forbidPalette": true }` also bans Tailwind palette classes such as `bg-red-500` (off by default, because some projects map tokens onto the palette) |
 | `no-fetch-in-effect` | error | Calling `fetch` directly inside `useEffect` or `useLayoutEffect` |
 | `no-unneeded-use-client` | warn | `"use client"` in a file with no hook, `on*` handler, browser global, `createContext` or `<lib.Component>` |
 
@@ -219,19 +219,19 @@ Oxlint configuration: [frontend-oxlint-config.md](skills/setup-guardrails/refere
 
 ### 2.2a Baseline (`baseline.mjs`)
 
-A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, so `init` for one never erases another. `--cwd apps/web` runs a checker inside a package folder and still records paths from the repository root. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
+A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, named by `--tool` (the example config names every command), so `init` for one never erases another. Without `--tool` the name is taken from the command, skipping launchers such as `uv run`, `uvx`, `npx`, `npm exec` and `python -m`. `--cwd apps/web` runs a checker inside a package folder and still records paths from the repository root. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
 
 ### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
 
 - **`PreToolUse`**: when Claude edits a guardrail file (lint, type or hook configuration, the plugins), the ruff or mypy sections of `pyproject.toml`, or runs a shell command that rewrites one, Claude Code asks the user in the permission prompt. The hook never denies or approves by itself. More paths go in `guardrails.json` under `protected`.
-- **`PostToolUse`** (after `Edit`, `Write`, `MultiEdit`, `NotebookEdit` or `Bash`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix. After a `Bash` command it checks the files that changed since the previous run, so `sed -i` cannot bypass it.
+- **`PostToolUse`** (after `Edit`, `Write`, `MultiEdit`, `NotebookEdit` or `Bash`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix. After a `Bash` command it checks the files that changed since the previous run, so `sed -i` cannot bypass it. That record is kept per Claude Code session in `.claude/.guardrails-state/` and written atomically.
 - **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails. In the default `guardrails.json` every checker runs through `baseline.mjs`, so only new violations block.
 - Loop guard: a stop hook that has already blocked once only reports on its next run and does not block again.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
 - If `guardrails.json` is missing, it says what to create.
 - Commands run through the platform shell (cmd.exe on Windows), so write them to work there. The example commands use bare `ruff` and `python`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or `.venv/bin/python`, on Windows `.venv\Scripts\python.exe`) and confirm one command by hand.
 - **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check, so skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
-- The shell scan in `PreToolUse` is a heuristic and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
+- The shell scan in `PreToolUse` is a heuristic: it looks for common writes (redirection, `sed -i`, `perl -pi`, `cp`, `mv`, `python -c`, `node -e` and so on) next to a protected path, and asks for every `git apply`, since a patch does not name its files. It can be fooled, and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
 
 ---
 
@@ -338,7 +338,7 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Staying inside the request, new dependencies, and when an ADR is needed.
 - N+1 queries, pagination limits and missing indexes.
 - Secrets behind `NEXT_PUBLIC_`, route protection and caching choices in Next.js.
-- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
+- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants or inline `style` colours, and palette classes only with `forbidPalette`; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks
 

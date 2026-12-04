@@ -27,6 +27,8 @@ Merge `tools/guardrails/python/ruff-additions.toml` and `mypy-additions.toml` in
 
 Render the structure test: copy `test_structure.py.template` to `tests/test_structure.py`, replace `{{PACKAGE}}` with the package name and `{{VENDOR_SDKS}}` with a dict from SDK module to the only subpackage allowed to import it (use `{}` if none). Run it; a real violation may appear, list it in `ROUTE_EXCEPTIONS` only after the user accepts it.
 
+The template assumes the `src/<package>` layout. For a flat layout (for example `app/` at the repository root), change `SRC` to that folder; the first test fails until it points at real code. It reads imports only: `import sqlalchemy as sa` followed by `sa.select(...)`, and `session.get(...)`, are not caught, so a route that queries that way still passes.
+
 For FastAPI projects also render `test_route_table.py.template` (placeholders `APP_IMPORT`, `APP_EXPR`, `TABLE_IMPORT`, `TABLE_NAME`, `OWNED_PARAMS`) so an endpoint with no row in the access test table fails a test.
 
 Complete when ruff, mypy, `check_suppressions.py` and the structure test have run and every failure is fixed or reported.
@@ -36,21 +38,21 @@ Complete when ruff, mypy, `check_suppressions.py` and the structure test have ru
 Do this in every project. The default `guardrails.json` runs each checker through `baseline.mjs`, so only new violations fail and the count of old ones can only go down. Without it, the `Stop` hook fails on code the user never mentioned, and Claude edits unrelated files to get past it (all three trial sessions did).
 
 ```bash
-node .claude/hooks/guardrails/baseline.mjs init -- ruff check . --output-format concise
-node .claude/hooks/guardrails/baseline.mjs init -- mypy .
-node .claude/hooks/guardrails/baseline.mjs init -- python tools/guardrails/python/check_suppressions.py .
-node .claude/hooks/guardrails/baseline.mjs init -- npx oxlint --format unix .
-node .claude/hooks/guardrails/baseline.mjs init -- node tools/guardrails/typescript/check-suppressions.mjs .
+node .claude/hooks/guardrails/baseline.mjs init --tool ruff -- ruff check . --output-format concise
+node .claude/hooks/guardrails/baseline.mjs init --tool mypy -- mypy .
+node .claude/hooks/guardrails/baseline.mjs init --tool py-suppressions -- python tools/guardrails/python/check_suppressions.py .
+node .claude/hooks/guardrails/baseline.mjs init --tool oxlint -- npx oxlint --format unix .
+node .claude/hooks/guardrails/baseline.mjs init --tool ts-suppressions -- node tools/guardrails/typescript/check-suppressions.mjs .
 ```
 
-Use the same commands, with the project's own interpreters (see the note under Hooks), as in `guardrails.json`, and skip the languages the project lacks. Each checker keeps its own part of the baseline, named by its first word (or `--tool name`), so running `init` for one never erases another. In a project with no violations `init` records an empty baseline, which is fine.
+Use the same commands, with the project's own interpreters (see the note under Hooks), as in `guardrails.json`, and skip the languages the project lacks. Each checker keeps its own part of the baseline, named by `--tool`, so running `init` for one never erases another. Use the same `--tool` names as in `guardrails.json`. Without `--tool` the name is guessed from the command, skipping launchers such as `uv run`, `npx` or `python -m`. In a project with no violations `init` records an empty baseline, which is fine.
 
 `init` writes `.claude/guardrails-baseline.json` (counts per checker, file and rule, no line numbers) and `.claude/known-debt.md`, and prints the worst files first: that list is the cleanup backlog, to fix in its own pull request. After that, `baseline.mjs check -- <command>` fails only when a count goes up or a new file or rule appears, and lowers the record when something is fixed, so it cannot come back. `--paths {files}` limits the comparison to the files just edited. The checker command must print `path:line: [CODE ]message` lines (ruff concise, mypy, `oxlint --format unix` and both suppression checkers do).
 
 Commit the baseline and `known-debt.md`. Files listed in `known-debt.md` must not be copied as patterns; see the backend and frontend skills.
 ## 3. Hooks
 
-Create `.claude/guardrails.json` from `.claude/hooks/guardrails/guardrails.example.json` (it already runs every checker through `baseline.mjs`; delete the commands for languages the project lacks) with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). The example commands call `ruff` and `python` by bare name, which in a shell may resolve to a global install instead of the project's. Write the project's own: `uv run ruff check {files}` and `uv run python tools/guardrails/python/check_suppressions.py {files}`, or the virtualenv paths (`.venv/bin/ruff`, `.venv/bin/python`; on Windows `.venvScriptsuff.exe`, `.venvScriptspython.exe`). Do the same for `mypy`, `npx` and `oxlint`, and in a monorepo run each command from the package that owns its config. After editing, run one command by hand to confirm it finds the right tool.
+Create `.claude/guardrails.json` from `.claude/hooks/guardrails/guardrails.example.json` (it already runs every checker through `baseline.mjs`; delete the commands for languages the project lacks) with the project's real commands (`fullCheck` and per-extension `fast` templates using `{files}`). The example commands call `ruff` and `python` by bare name, which in a shell may resolve to a global install instead of the project's. Write the project's own: `uv run ruff check {files}` and `uv run python tools/guardrails/python/check_suppressions.py {files}`, or the virtualenv paths (`.venv/bin/ruff`, `.venv/bin/python`; on Windows `.venv\Scripts\ruff.exe`, `.venv\Scripts\python.exe`). Do the same for `mypy`, `npx` and `oxlint`, and in a monorepo run each command from the package that owns its config. After editing, run one command by hand to confirm it finds the right tool.
 
 Merge `.claude/hooks/guardrails/settings.example.json` into `.claude/settings.json` by hand: never overwrite the existing file, keep every existing hook, and show the user the merged result.
 
@@ -59,7 +61,7 @@ The `PostToolUse` hook checks each edited file; the `Stop` hook runs the full ch
 Three more hooks and a CI gate close the ways Claude could loosen the checks instead of fixing the code:
 
 - `PreToolUse` runs `protect.mjs`. An edit to a guardrail file (`.claude/guardrails.json`, `.claude/settings*.json`, `tools/guardrails/`, `tools/oxlint/`, the hook folder, `.oxlintrc.json`, `ruff.toml`, `mypy.ini`), to the ruff or mypy sections of any `pyproject.toml`, or a shell command that rewrites one of them, makes Claude Code ask the user in the permission prompt. It never denies by itself and never approves for the user. Add more paths in `guardrails.json` under `"protected"`. Ordinary `pyproject.toml` edits such as adding a dependency pass.
-- `PostToolUse` also covers `MultiEdit`, `NotebookEdit` and `Bash`. After a shell command it checks the files that changed since the previous hook run (state in `.claude/.guardrails-state.json`; add it to `.gitignore`), so `sed -i` cannot bypass the check.
+- `PostToolUse` also covers `MultiEdit`, `NotebookEdit` and `Bash`. After a shell command it checks the files that changed since the previous hook run (state in `.claude/.guardrails-state/`, one file per session, written atomically; add the folder to `.gitignore`), so `sed -i` cannot bypass the check.
 - `.github/workflows/guardrails.yml` runs `ci-check.mjs`, which fails a pull request that changes guardrail files unless it carries the `guardrails-change` label, and runs the full check. Fill in the dependency-install steps. `CODEOWNERS.example` in the hook folder is a starting point for owner review.
 
 The shell scan for `Bash` is a heuristic: it catches the common write verbs next to a protected path, not every way to write a file. CI is the check that cannot be skipped.

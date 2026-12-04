@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -127,4 +127,25 @@ test("bash_command_with_nothing_changed_passes", () => {
   const root = gitProject({ fast: { py: "node -e \"process.exit(1)\"" } });
   pause(30);
   assert.equal(runChecks({ mode: "fast", root, stdin: bashRun }).code, 0);
+});
+
+const bashIn = (session) => JSON.stringify({ session_id: session, tool_name: "Bash", tool_input: { command: "sed -i s/1/2/ a.py" } });
+
+test("each_session_keeps_its_own_record_of_checked_files", () => {
+  const root = gitProject({ fast: { py: "node -e \"process.exit(1)\"" } });
+  pause(30);
+  writeFileSync(join(root, "a.py"), "x = 2\n");
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashIn("session-a") }).code, 2);
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashIn("session-b") }).code, 2);
+  assert.equal(runChecks({ mode: "fast", root, stdin: bashIn("session-a") }).code, 0);
+});
+
+test("the_state_is_written_without_leaving_temporary_files", () => {
+  const root = gitProject({ fast: { py: "node -e \"process.exit(0)\"" } });
+  pause(30);
+  writeFileSync(join(root, "a.py"), "x = 2\n");
+  runChecks({ mode: "fast", root, stdin: bashIn("s1") });
+  const left = readdirSync(join(root, ".claude"), { recursive: true }).map(String);
+  assert.ok(left.some((name) => name.includes("s1")), left.join(", "));
+  assert.ok(!left.some((name) => name.endsWith(".tmp")), left.join(", "));
 });

@@ -4,7 +4,7 @@ An additive Oxlint JS plugin for React and Next.js. It sits beside `anti-slop` a
 
 | Rule | Flags | Why |
 |---|---|---|
-| `no-hardcoded-colour-in-classname` | Arbitrary colours (`bg-[#fff]`, `text-[rgb(...)]`) and px/rem radii (`rounded-[4px]`) in `className`, `cn`, `clsx`, `cva`, `twMerge` | Enforces the `ui-design` token rule. Values that read a CSS variable (`color-mix(... var(--x) ...)`), `rounded-[50%]` and `rounded-[999px]` are allowed |
+| `no-hardcoded-colour-in-classname` | Arbitrary colours (`bg-[#fff]`, `text-[rgb(...)]`, `bg-[color:#fff]`, `[background-color:#fff]`; with `{ "forbidPalette": true }` also palette classes such as `bg-red-500`) and px/rem radii (`rounded-[4px]`) in `className`, `cn`, `clsx`, `cva`, `twMerge` | Enforces the `ui-design` token rule. Values that read a CSS variable (`color-mix(... var(--x) ...)`), `rounded-[50%]` and `rounded-[999px]` are allowed |
 | `no-fetch-in-effect` | A direct `fetch(...)` in the callback of `useEffect` or `useLayoutEffect` | Data goes through a server component or the API client layer. A `fetch` in an event handler is fine |
 | `no-unneeded-use-client` | `"use client"` in a file with no hook, `on*` handler or browser global | Keeps components on the server |
 

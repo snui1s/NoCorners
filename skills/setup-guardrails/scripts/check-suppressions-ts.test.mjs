@@ -71,3 +71,14 @@ test("allows_plain_why_comments_and_slop_words_inside_strings", () => {
   assert.equal(count('const t = "// ===== not a comment =====";\n'), 0);
   assert.equal(count("// endpoint is public\n"), 0);
 });
+
+test("sees_directives_and_slop_inside_a_multi_line_block_comment", () => {
+  assert.equal(count("/*\n @ts-ignore\n*/\nfoo();\n"), 1);
+  assert.equal(count("/*\n * =====================\n */\n"), 1);
+  assert.equal(count("/*\n eslint-disable\n*/\n"), 1);
+});
+
+test("code_inside_a_block_comment_is_not_code_and_code_after_it_is", () => {
+  assert.equal(count("/*\n const x = data as any;\n*/\n"), 0);
+  assert.equal(count("/*\n note\n*/ const y = data as any;\n"), 1);
+});
