@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Next.js inlines every NEXT_PUBLIC_ variable into the browser bundle, so a secret with that prefix is public.
-// Usage: node check-public-env.mjs [--allow NAME,NAME] [path ...]
+// React frameworks inline variables with a client prefix into the browser bundle, so a secret with that prefix is public.
+// Usage: node check-public-env.mjs [--allow NAME,NAME] [--prefix PREFIX,PREFIX] [path ...]
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,27 +8,36 @@ import { pathToFileURL } from "node:url";
 const SKIPPED = new Set(["node_modules", ".next", "dist", ".git"]);
 const SOURCES = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 const ENV_FILE = /^\.env(\..+)?$/;
-const NAME = /\bNEXT_PUBLIC_[A-Z0-9_]+\b/g;
-// Judged by the last word of the name, so NEXT_PUBLIC_PASSWORD_MIN_LENGTH is fine and NEXT_PUBLIC_DB_PASSWORD is not.
+// Next.js, Vite (its default envPrefix), Create React App, Expo and Gatsby. --prefix adds a custom Vite envPrefix.
+export const CLIENT_PREFIXES = ["NEXT_PUBLIC_", "VITE_", "REACT_APP_", "EXPO_PUBLIC_", "GATSBY_"];
+// Judged by the last word after the prefix, so NEXT_PUBLIC_PASSWORD_MIN_LENGTH is fine and NEXT_PUBLIC_DB_PASSWORD is not.
 const SECRET_LAST_WORDS = new Set(["SECRET", "PASSWORD", "PASSWD", "PWD", "TOKEN", "CREDENTIALS", "PRIVATE"]);
 const SECRET_LAST_PAIRS = new Set(["PRIVATE_KEY", "SECRET_KEY", "ROLE_KEY", "SIGNING_KEY", "ACCESS_KEY", "DATABASE_URL", "DB_URL", "CONNECTION_STRING"]);
 const VERSION = /^V\d+$/;
 
-export function isSecretName(name) {
-  const words = name.replace(/^NEXT_PUBLIC_/, "").split("_").filter(Boolean);
+function prefixOf(name, prefixes) {
+  return prefixes.find((prefix) => name.startsWith(prefix)) ?? "";
+}
+
+export function isSecretName(name, prefixes = CLIENT_PREFIXES) {
+  const words = name.slice(prefixOf(name, prefixes).length).split("_").filter(Boolean);
   while (words.length > 1 && VERSION.test(words[words.length - 1])) words.pop();
   const last = words[words.length - 1] ?? "";
   return SECRET_LAST_WORDS.has(last) || SECRET_LAST_PAIRS.has(words.slice(-2).join("_"));
 }
 
-export function findViolations(source, allowed = new Set()) {
+const escaped = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function findViolations(source, allowed = new Set(), extraPrefixes = []) {
+  const prefixes = [...new Set([...CLIENT_PREFIXES, ...extraPrefixes])].sort((a, b) => b.length - a.length);
+  const name = new RegExp(`\\b(?:${prefixes.map(escaped).join("|")})[A-Z0-9_]+\\b`, "g");
   const violations = [];
   source.split(/\r?\n/).forEach((text, index) => {
-    for (const [name] of text.matchAll(NAME)) {
-      if (allowed.has(name) || !isSecretName(name)) continue;
+    for (const [found] of text.matchAll(name)) {
+      if (allowed.has(found) || !isSecretName(found, prefixes)) continue;
       violations.push({
         line: index + 1,
-        message: `a secret must not use the NEXT_PUBLIC_ prefix: ${name} is sent to every browser. Keep it server-only, or pass --allow ${name} if it is public by design.`,
+        message: `a secret must not use the ${prefixOf(found, prefixes)} prefix: ${found} is sent to every browser. Keep it server-only, or pass --allow ${found} if it is public by design.`,
       });
     }
   });
@@ -49,12 +58,18 @@ function filesIn(path) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const args = process.argv.slice(2);
-  const flag = args.indexOf("--allow");
-  const allowed = new Set(flag === -1 ? [] : (args[flag + 1] ?? "").split(",").map((name) => name.trim()).filter(Boolean));
-  const paths = flag === -1 ? args : [...args.slice(0, flag), ...args.slice(flag + 2)];
+  const listAfter = (flag) => {
+    const at = args.indexOf(flag);
+    if (at === -1) return [];
+    const values = (args[at + 1] ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+    args.splice(at, 2);
+    return values;
+  };
+  const allowed = new Set(listAfter("--allow"));
+  const extraPrefixes = listAfter("--prefix");
   let failed = false;
-  for (const file of (paths.length > 0 ? paths : ["."]).flatMap(filesIn)) {
-    for (const violation of findViolations(readFileSync(file, "utf8"), allowed)) {
+  for (const file of (args.length > 0 ? args : ["."]).flatMap(filesIn)) {
+    for (const violation of findViolations(readFileSync(file, "utf8"), allowed, extraPrefixes)) {
       console.log(`${file}:${violation.line}: ${violation.message}`);
       failed = true;
     }
