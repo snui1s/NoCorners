@@ -46,6 +46,18 @@ def test_routes_do_not_build_queries():
     assert offenders == []
 
 
+def test_services_do_not_import_the_web_framework():
+    # A service is called by routes, workers and tests alike, so it must not depend on HTTP types.
+    services = [path for path in SRC.rglob("*.py") if path.name == "service.py" or "services" in path.parts]
+    offenders = [
+        f"{path.relative_to(SRC).as_posix()} imports {name}"
+        for path in services
+        for name in _imports(path)
+        if name.split(".")[0] in {"fastapi", "starlette"}
+    ]
+    assert offenders == []
+
+
 def test_vendor_sdks_stay_inside_their_integration_package():
     offenders = []
     for path in SRC.rglob("*.py"):

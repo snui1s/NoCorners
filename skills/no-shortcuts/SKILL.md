@@ -1,6 +1,6 @@
 ---
 name: no-shortcuts
-description: Rules against shortcuts when writing or editing any code (Python, TypeScript, SQL, config). Use whenever you write, change or review code, add a comment, or hit a lint, type or test failure. Covers comments that justify hacks, suppression directives (noqa, type ignore, eslint-disable, as any), dead code and swallowed errors.
+description: Rules against shortcuts when writing or editing any code (Python, TypeScript, SQL, config). Use whenever you write, change or review code, add a comment, or hit a lint, type or test failure. Covers comments that justify hacks, suppression directives (noqa, type ignore, eslint-disable, as any), dead code, swallowed errors, staying inside the request, new dependencies, architecture decisions and when work counts as done.
 ---
 
 # No shortcuts
@@ -35,6 +35,15 @@ When a check fails, follow [references/when-lint-fails.md](references/when-lint-
 - No empty `except` or `catch`, and no `except Exception: pass`. Handle the error or let it propagate.
 - No unused parameters, imports or helpers "for later".
 - Do not widen a type to make an error disappear. Narrow the value or fix the type at its source.
+
+## Stay in scope and finish properly
+
+- Change only what the request reaches. A failing check in code you did not touch: report it and ask, do not fix it on the way. A problem noticed elsewhere: one line at the end, not a fix.
+- No new dependency without saying which, why and what it costs, and waiting for the user.
+- Propose an ADR before building anything hard to reverse (a new service, datastore, vendor, permission model).
+- Done means: the full check passes after the last edit, new behaviour has a test that failed first, nothing was suppressed, and the final message lists each changed file with its reason and anything left open.
+
+Details: [references/scope-and-done.md](references/scope-and-done.md)
 
 ## When you are corrected
 

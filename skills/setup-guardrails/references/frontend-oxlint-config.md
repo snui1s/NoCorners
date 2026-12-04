@@ -14,6 +14,7 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     ".agents/**", ".claude/**", ".codex/**", ".cursor/**", ".gemini/**", ".opencode/**", ".windsurf/**",
     "tools/oxlint/**"
   ],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
   "jsPlugins": [
     { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
     { "name": "anti-slop-react", "specifier": "./tools/oxlint/anti-slop-react/index.ts" }
@@ -41,13 +42,18 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     "anti-slop-react/no-hardcoded-colour-in-classname": "error",
     "anti-slop-react/no-fetch-in-effect": "error",
     "anti-slop-react/no-unneeded-use-client": "warn",
-    "typescript/no-non-null-assertion": "error"
+    "typescript/no-non-null-assertion": "error",
+    "react/no-danger": "error",
+    "no-restricted-globals": ["error", { "name": "fetch", "message": "Call the backend through the API client module, not fetch." }]
   },
   "overrides": [
-    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off", "typescript/no-non-null-assertion": "off" } }
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "anti-slop/no-module-mocking": "off", "typescript/no-non-null-assertion": "off", "no-restricted-globals": "off" } },
+    { "files": ["src/lib/api-client/**"], "rules": { "no-restricted-globals": "off" } }
   ]
 }
 ```
+
+`plugins` lists Oxlint's built-in plugins to turn on; it replaces the default set, so keep `typescript`, `unicorn` and `oxc` next to `react` (without `react`, `react/no-danger` does nothing; checked on Oxlint 1.95). `react/no-danger` bans `dangerouslySetInnerHTML`. `no-restricted-globals` makes `fetch` an error everywhere except the API client folder (change `src/lib/api-client/**` to the project's client path) and tests; it does not see `window.fetch` or `globalThis.fetch`. On the Next.js sample it found one `fetch` outside the client (a PDF download) and no `dangerouslySetInnerHTML`.
 
 `typescript/no-non-null-assertion` flags `value!`. On the Next.js sample it found 18 uses (6 outside tests), so adopt it with a baseline in an existing project.
 

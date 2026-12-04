@@ -5,8 +5,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IGNORED_DIRECTORIES = new Set(["node_modules", ".venv", ".git", ".next", "dist"]);
-// The checker's own tests are not part of what a project should carry.
-const NOT_INSTALLED = new Set(["test_check_suppressions.py", "__pycache__"]);
+// The checker's own tests and local tool caches are not part of what a project should carry.
+const NOT_INSTALLED = new Set(["test_check_suppressions.py", "__pycache__", ".ruff_cache", ".mypy_cache", ".pytest_cache", "node_modules"]);
+
+export function isInstallable(path) {
+  return !NOT_INSTALLED.has(basename(path));
+}
 
 const PYTHON = { destination: "tools/guardrails/python", source: "assets/python" };
 const TYPESCRIPT = { destination: "tools/guardrails/typescript", source: "assets/typescript" };
@@ -43,7 +47,7 @@ export function install(target) {
     mkdirSync(file ? dirname(join(root, destination)) : join(root, destination), { recursive: true });
     cpSync(join(skillRoot, source), join(root, destination), {
       recursive: true,
-      filter: (path) => !NOT_INSTALLED.has(basename(path)),
+      filter: isInstallable,
     });
     copied.push(destination);
   }

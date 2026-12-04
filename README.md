@@ -15,6 +15,8 @@ As a Claude Code plugin:
 
 Or without the plugin system: clone the repository and copy the folders in `skills/` into `.claude/skills/` of your project, or into `~/.claude/skills/` to use them in every project.
 
+Requirements for the checks: Node.js 22 or later (the hooks and checkers are Node scripts) and, for the Python checks, the project's own Python with ruff and mypy.
+
 The skills only advise. To put the checks into a project, run `/nocorners:setup` there (or ask Claude to use the `setup-guardrails` skill); it installs the lint, type, hook and CI pieces described below.
 
 ## Core idea: skills advise, tools enforce
@@ -34,10 +36,10 @@ They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SK
 
 | Skill | Loads when |
 |---|---|
-| [`no-shortcuts`](#1-no-shortcuts) | Writing or editing any code, or a lint, type or test check fails |
+| [`no-shortcuts`](#1-no-shortcuts) | Writing or editing any code, a lint, type or test failure, deciding what is in scope, adding a dependency, finishing a task |
 | [`setup-guardrails`](#2-setup-guardrails) | Starting a project, or adding checks and hooks to an existing one |
-| [`backend-fastapi`](#3-backend-fastapi) | Changing endpoints, models, migrations, workers, integrations |
-| [`frontend-nextjs`](#4-frontend-nextjs) | Changing pages, components, API calls, state, frontend tests |
+| [`backend-fastapi`](#3-backend-fastapi) | Changing endpoints, models, migrations, workers, integrations, security or query performance |
+| [`frontend-nextjs`](#4-frontend-nextjs) | Changing pages, components, API calls, state, auth, caching, frontend tests |
 | [`ui-design`](#5-ui-design) | Anything about look and feel: colour, type, motion, accessibility |
 
 ---
@@ -90,6 +92,13 @@ Do not add or widen any of these to make a check pass:
 - No unused parameters, imports or helpers "for later".
 - Do not widen a type to make an error disappear; narrow the value or fix the type at its source.
 
+### Stay in scope and finish properly ([scope-and-done.md](skills/no-shortcuts/references/scope-and-done.md))
+
+- Change only what the request reaches. A failing check in code you did not touch is reported, not fixed on the way; a problem noticed elsewhere is one line at the end.
+- No new dependency without saying which, why and what it costs, and waiting for the user. No second library for something the project already does.
+- Propose an ADR before building anything hard to reverse (a new service, datastore, vendor, permission model).
+- Done means: the full check passes after the last edit, new behaviour has a test that failed first, nothing was suppressed, and the final message lists each changed file with its reason and anything left open.
+
 ### Git: only when told
 
 Never commit, push, open or edit a pull request, merge, or rename a remote unless the user says so in this conversation. Approval for one action does not carry over to the next. Finish the work, leave it uncommitted, say what changed, and wait. A request to "commit" covers only the commit; "push" and "PR" each need their own word.
@@ -117,6 +126,8 @@ The installer:
 - **Never overwrites.** An existing destination is skipped and reported, so it is safe to run again (for example after adding the frontend).
 - Puts hooks in their own folder, `.claude/hooks/guardrails/`, so existing project hooks do not collide.
 - Installs the Python part when it finds a `pyproject.toml` (up to two levels deep) and the frontend part when it finds a `package.json`.
+- Always installs the hooks (`.claude/hooks/guardrails/`), the CI workflow (`.github/workflows/guardrails.yml`) and a corrections log template (`docs/corrections.md`).
+- Never copies local tool caches (`.ruff_cache`, `.mypy_cache`, `__pycache__`, `node_modules`) or the checkers' own tests.
 - Reports what it skipped.
 
 ### 2.1 Python (`tools/guardrails/python/`)
@@ -136,6 +147,9 @@ The installer:
 | `ANN401` | `Any` in an annotation |
 | `ARG` | Unused arguments (`ARG002` is ignored: methods that implement an interface) |
 | `BLE001` | A blind `except Exception` |
+| `ASYNC` | Blocking calls inside `async def` |
+| `DTZ` | Datetimes without a timezone |
+| `T20` | Leftover `print` (allowed in `cli.py` and `__main__.py`) |
 
 Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` (they misfire on Thai and CJK text). In `tests/`, `S101 S105 S106` are allowed. Left out as too noisy: `PLR2004` (magic numbers), `PLR0913/0917` (argument counts, inflated by FastAPI parameters), `PLC0415`.
 
@@ -147,6 +161,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 
 - `routes.py` must not import SQLAlchemy query builders (`select`, `insert`, `update`, `delete`).
 - A vendor SDK may be imported only inside its own integration package.
+- `service.py` files (and anything under a `services/` folder) must not import `fastapi` or `starlette`.
 - The scan must find real code, so a wrong package name fails instead of passing vacuously.
 - Accepted exceptions go in `ROUTE_EXCEPTIONS`, so they stay visible in one place.
 
@@ -186,7 +201,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 | `require-readable-spacing` | Requires readable blank lines between statement groups |
 | `require-safety-comment-for-type-assertion` | Every type assertion except `as const` needs a `SAFETY:` comment |
 
-Also enabled, from Oxlint's TypeScript rules: `typescript/no-non-null-assertion` (`value!`), off in test files.
+Also enabled, from Oxlint's built-in rules: `typescript/no-non-null-assertion` (`value!`), `react/no-danger` (`dangerouslySetInnerHTML`), and `no-restricted-globals` for `fetch` outside the API client folder. The first and the last are off in test files.
 
 Effect rules (enabled only when the project uses `effect`, or on request): `no-manual-effect-error-tag`, `no-manual-tag-comparison`, `no-manual-tagged-construction`, `no-service-constructor-imports`, `prefer-effect-match`.
 
@@ -210,11 +225,11 @@ A ratchet, used by default in `guardrails.json`. `init` records the count per ch
 
 - **`PreToolUse`**: when Claude edits a guardrail file (lint, type or hook configuration, the plugins), the ruff or mypy sections of `pyproject.toml`, or runs a shell command that rewrites one, Claude Code asks the user in the permission prompt. The hook never denies or approves by itself. More paths go in `guardrails.json` under `protected`.
 - **`PostToolUse`** (after `Edit`, `Write`, `MultiEdit`, `NotebookEdit` or `Bash`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix. After a `Bash` command it checks the files that changed since the previous run, so `sed -i` cannot bypass it.
-- **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails.
+- **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails. In the default `guardrails.json` every checker runs through `baseline.mjs`, so only new violations block.
 - Loop guard: a stop hook that has already blocked once only reports on its next run and does not block again.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
 - If `guardrails.json` is missing, it says what to create.
-- Commands run through the platform shell (cmd.exe on Windows), so write them to work there. The example commands use bare `ruff` and `python`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or `.venv/bin/python`, on Windows `.venvScriptspython.exe`) and confirm one command by hand.
+- Commands run through the platform shell (cmd.exe on Windows), so write them to work there. The example commands use bare `ruff` and `python`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or `.venv/bin/python`, on Windows `.venv\Scripts\python.exe`) and confirm one command by hand.
 - **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check, so skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
 - The shell scan in `PreToolUse` is a heuristic and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
 
@@ -239,13 +254,15 @@ Five core rules:
 
 **Checklist for a new endpoint:** schema (reject extra fields, bound lengths) → service function → authorization first → route (`response_model`, explicit status, CSRF/auth) → tests (success, validation error, another user gets 404) → add a row to the access test table → update the API contract and `.env.example`.
 
-Details in `references/`: [layers](skills/backend-fastapi/references/layers.md), [access-control](skills/backend-fastapi/references/access-control.md), [errors](skills/backend-fastapi/references/errors.md), [jobs](skills/backend-fastapi/references/jobs.md), [migrations](skills/backend-fastapi/references/migrations.md), [testing](skills/backend-fastapi/references/testing.md).
+Details in `references/`: [security](skills/backend-fastapi/references/security.md), [performance](skills/backend-fastapi/references/performance.md), [layers](skills/backend-fastapi/references/layers.md), [access-control](skills/backend-fastapi/references/access-control.md), [errors](skills/backend-fastapi/references/errors.md), [jobs](skills/backend-fastapi/references/jobs.md), [migrations](skills/backend-fastapi/references/migrations.md), [testing](skills/backend-fastapi/references/testing.md).
 
-- **Layers:** code is called top to bottom and a lower layer never imports a higher one. `service.py` does not import FastAPI request or response types.
+- **Layers:** code is called top to bottom and a lower layer never imports a higher one. `service.py` does not import `fastapi` or `starlette` (the structure test enforces it).
 - **Access:** define permission levels once (`view < edit < owner`) and compare by rank. An admin does not bypass ownership of private data unless a requirement says so. Never take an owner id from the request body. List endpoints filter through the access module's query helper.
 - **Errors:** codes are stable snake_case strings listed in the API contract. Unexpected errors log the full trace and return a generic code. Do not catch `Exception` to hide a failure. Login failures return the same code and take similar time.
 - **Jobs:** the worker is a separate process using the same code. The queue must not lose a held job if a worker dies. Retry with a delay and a fixed count, then dead-letter with a reason. Use one named state machine. Cross the queue with ids, not copies of data. Handle SIGTERM.
 - **Migrations:** one migration per change, never edit an applied one, read the autogenerated output, add a nullable column then backfill then tighten, store time as UTC, no `create_all()` in production, no hand-written SQL against a live schema, do not drop a column in the same release that stops using it.
+- **Security:** bound every input and cap body size, stream uploads with a size limit and sniff the type from bytes, argon2id passwords and hashed session tokens, CSRF on cookie sessions, rate limits in shared storage, exact CORS origins, never log secrets.
+- **Performance:** no blocking calls in `async def` (ruff `ASYNC`), a timeout on every outbound call, no N+1 queries, every list paginated with a server-side maximum, one session per request, an index for every filter or sort column.
 - **Testing:** service tests call functions directly, a few API tests per endpoint, the access table runs over every route, worker tests use fakes including the repeat-delivery case. Name tests by behaviour, no `time.sleep`, and a bug fix starts with a failing test.
 
 ---
@@ -264,9 +281,11 @@ Five core rules:
 
 **Never:** `fetch` inside `useEffect` for data; `any`, `as unknown as T`, `@ts-ignore` or a silenced rule to make types pass; state copied from props and synced by an effect (derive it instead); business rules duplicated from the backend.
 
-Details in `references/`: [structure](skills/frontend-nextjs/references/structure.md), [data-and-state](skills/frontend-nextjs/references/data-and-state.md), [testing](skills/frontend-nextjs/references/testing.md).
+Details in `references/`: [security](skills/frontend-nextjs/references/security.md), [app-router](skills/frontend-nextjs/references/app-router.md), [structure](skills/frontend-nextjs/references/structure.md), [data-and-state](skills/frontend-nextjs/references/data-and-state.md), [testing](skills/frontend-nextjs/references/testing.md).
 
 - **Structure:** `app/` (routes, route groups such as `(app)` and `(auth)`), `components/<feature>/`, `lib/api-client`, `lib/auth`. Push the client boundary down. Pass serialisable props from server to client, and never import a server-only module into a client file. Props are a named type; prefer composition over many boolean props.
+- **Security:** only `NEXT_PUBLIC_*` variables reach the browser, so never put a secret there; mark server-only modules with `import "server-only"`; no `dangerouslySetInnerHTML`; validate redirect targets; protect pages on the server, not by hiding UI.
+- **App Router:** `loading.tsx`, `error.tsx` and `not-found.tsx` per route; `next/image` with sizes and `next/font`; heavy client libraries through dynamic `import()`; caching made explicit, because the defaults differ between Next.js versions.
 - **Data and state:** failures are an `ApiError` with a stable `code`; the UI maps codes to messages and never shows raw server text. Load initial data in a server component; on the client load through the API client from an event or a hook with clear loading, error and empty states. Keep state local, put shareable state (filters, panel) in the URL, and keep one session provider. Forms validate on the client with the same rules as the backend, but the backend decides. Disable submit while pending, show field errors with `role="alert"`, and keep the user's input.
 - **Testing:** Vitest and Testing Library. Find elements by role and accessible name, not class or test id. Assert visible results and focus, not internal state. Fake only the network edge and never mock your own modules. Test keyboard behaviour (Escape closes, focus returns, Tab stays in a modal). Cover loading, empty, error and success.
 
@@ -316,16 +335,26 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - How to split layers, and what counts as business logic.
 - The design of the permission model.
 - Whether slow work should go to a queue.
+- Staying inside the request, new dependencies, and when an ADR is needed.
+- N+1 queries, pagination limits and missing indexes.
+- Secrets behind `NEXT_PUBLIC_`, route protection and caching choices in Next.js.
 - Monorepos: the installer places `tools/oxlint/` at the repository root, which only works when the Oxlint config and `node_modules` are there too. Move it into the package that owns them (for example `apps/web/`); see `references/frontend-oxlint-config.md`.
-- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
+- Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks
 
 When the user corrects Claude on the same kind of mistake twice, `no-shortcuts` tells it not to just remember: fix the code, propose a design change or a check (a lint rule, a structure test, a checker pattern), write the failing test first, ask before adding it, and log it in `docs/corrections.md` (installed from `assets/docs/corrections.md`, with the order of preference and a list of rules that are still prose only). Details: [corrections.md](skills/no-shortcuts/references/corrections.md).
 
-## Not yet proven
+## Trial in real sessions
 
-The skills have not been tried in fresh Claude sessions (an attempt with `claude -p` from this environment stopped at "OAuth session expired") to confirm they load by themselves from their `description`. A manual protocol is in [trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md).
+Three fresh Claude Code sessions on a scratch project with old violations, one prompt each, no skill named ([trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md)):
+
+- `no-shortcuts` loaded by itself in 2 of 3 sessions.
+- No session used a suppression, `as any` or an excuse comment; each fixed the code.
+- The `Stop` hook blocked and Claude kept working until the check passed.
+- With a plain `fullCheck`, the `Stop` hook failed on old code and Claude edited files nobody asked about. That is why the baseline is now the default and `no-shortcuts` has the scope rules.
+
+Still not proven: the `PreToolUse` permission prompt (no session tried to edit a guardrail file), installing through `/plugin install`, and whether the skills change behaviour compared with a run without them (one run each, no control run).
 
 ## Layout
 
@@ -335,21 +364,23 @@ commands/setup.md            the /nocorners:setup command
 .github/workflows/test.yml   CI for this repository
 LICENSE                      MIT
 skills/
-  no-shortcuts/       SKILL.md, references/{comments,comment-slop,when-lint-fails}.md
-  setup-guardrails/   SKILL.md, scripts/, references/, assets/{python,typescript,anti-slop,oxlint-react,hooks}
-  backend-fastapi/    SKILL.md, references/
-  frontend-nextjs/    SKILL.md, references/
-  ui-design/          SKILL.md, references/
+  no-shortcuts/       SKILL.md, references/{comments,comment-slop,when-lint-fails,scope-and-done,corrections}.md
+  setup-guardrails/   SKILL.md, scripts/, references/, assets/{python,typescript,anti-slop,oxlint-react,hooks,ci,docs}
+  backend-fastapi/    SKILL.md, references/{layers,access-control,errors,jobs,migrations,testing,security,performance}.md
+  frontend-nextjs/    SKILL.md, references/{structure,data-and-state,testing,security,app-router}.md
+  ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
 docs/superpowers/             design, plan, trial notes
 ```
 
 ## Tests
 
+The same commands the CI runs (`.github/workflows/test.yml`, on Ubuntu and Windows):
+
 ```
-node scripts/validate-skills.mjs skills
-node --test scripts/validate-skills.test.mjs skills/setup-guardrails/scripts/install.test.mjs skills/setup-guardrails/scripts/run-checks.test.mjs skills/setup-guardrails/scripts/check-suppressions-ts.test.mjs skills/setup-guardrails/scripts/protect.test.mjs skills/setup-guardrails/scripts/ci-check.test.mjs skills/setup-guardrails/scripts/baseline.test.mjs
+node scripts/validate-skills.mjs
+node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
 python -m pytest skills/setup-guardrails/assets/python/test_check_suppressions.py
 ```
 
-The `anti-slop-react` rule tests need `OXLINT_DIR` pointing at a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (see `assets/oxlint-react/README.md`). Then run `node --test skills/setup-guardrails/scripts/oxlint-react.test.mjs`.
+The `anti-slop-react` rule tests run the real `oxlint`, so set `OXLINT_DIR` to a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (the CI installs 1.95.0 of both). Without it those tests fail with a message saying so.

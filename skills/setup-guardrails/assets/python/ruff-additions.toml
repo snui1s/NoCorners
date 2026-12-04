@@ -14,6 +14,9 @@ select = [
   "ANN401",  # no `Any` in annotations
   "ARG",     # unused arguments
   "BLE001",  # no blind `except Exception`
+  "ASYNC",   # blocking calls inside `async def` stall the event loop
+  "DTZ",     # datetimes without a timezone
+  "T20",     # leftover `print`
 ]
 ignore = [
   "B008",    # FastAPI Depends(...) in argument defaults is the framework's idiom
@@ -26,3 +29,5 @@ max-complexity = 12
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]  # assert and fake credentials are normal in tests
+"**/cli.py" = ["T20"]  # a command-line entry point prints on purpose
+"**/__main__.py" = ["T20"]
