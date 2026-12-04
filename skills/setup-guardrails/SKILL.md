@@ -17,7 +17,7 @@ From the target repository root:
 node <skill-directory>/scripts/install.mjs
 ```
 
-It copies `assets/python/` to `tools/guardrails/python/` (only when a `pyproject.toml` exists within two directory levels) and `assets/hooks/` to `.claude/hooks/guardrails/` (its own folder, so existing hooks are untouched). With a `package.json` it also copies the React plugin and the TypeScript checker. It never overwrites: a destination that already exists is skipped and reported, so you can run it again later (for example after adding the frontend). Review an existing destination yourself; do not delete it.
+It copies `assets/python/` to `tools/guardrails/python/` next to the `pyproject.toml` it finds within two directory levels (for example `apps/api/tools/...` in a monorepo) and `assets/hooks/` to `.claude/hooks/guardrails/` (its own folder, so existing hooks are untouched). With a `package.json` it also copies anti-slop, the React plugin and the TypeScript checker next to that package (for example `apps/web/tools/...`). If it finds several packages it installs at the root and says so; pass `--web <folder>` or `--api <folder>` to choose. It never overwrites: a destination that already exists is skipped and reported, so you can run it again later (for example after adding the frontend). Review an existing destination yourself; do not delete it.
 
 Complete when the command exits 0 and the copied and skipped lists match the repository's layout.
 
@@ -74,6 +74,6 @@ Complete when an injected violation (a bare `# noqa`) in a scratch file makes th
 
 Optional: cloudflare's type-aware rules (`@cloudflare/oxlint-config`) catch floating promises and `@ts-ignore`, which anti-slop does not. They need a type-aware runner and the preset is young, so offer them and let the project opt in. Comparison: [references/frontend-base.md](references/frontend-base.md).
 
-In a monorepo, move `tools/oxlint/` into the package that owns the Oxlint config and its `node_modules`, as the Monorepos section of that reference says.
+In a monorepo, run each frontend or Python command inside its package with `baseline.mjs --cwd <folder>`, as the Monorepos section of that reference shows.
 
 Complete when Oxlint runs with both plugins registered and any findings in existing code are reported, not suppressed.

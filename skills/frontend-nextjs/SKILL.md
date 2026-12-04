@@ -27,7 +27,7 @@ Keep the browser code boring and predictable. Follow [no-shortcuts](../no-shortc
 ## Security and App Router
 
 - Never put a secret behind `NEXT_PUBLIC_`; no `dangerouslySetInnerHTML`; protect pages on the server, not by hiding UI. Details: [security](references/security.md).
-- Use `loading.tsx`, `error.tsx`, `not-found.tsx`, `next/image`, `next/font`; make caching explicit because the defaults differ between Next.js versions. Details: [app-router](references/app-router.md).
+- Use `loading.tsx`, `error.tsx`, `not-found.tsx`, `next/image`, `next/font`; make caching explicit because the defaults differ between Next.js versions (15 stopped caching `fetch`; 16 adds `"use cache"` and `proxy.ts`). Details: [app-router](references/app-router.md).
 
 ## Copying existing code
 

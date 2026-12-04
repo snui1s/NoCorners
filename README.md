@@ -125,7 +125,7 @@ The installer:
 
 - **Never overwrites.** An existing destination is skipped and reported, so it is safe to run again (for example after adding the frontend).
 - Puts hooks in their own folder, `.claude/hooks/guardrails/`, so existing project hooks do not collide.
-- Installs the Python part when it finds a `pyproject.toml` (up to two levels deep) and the frontend part when it finds a `package.json`.
+- Installs the Python part next to the `pyproject.toml` it finds and the frontend part next to the `package.json` (up to two levels deep), so in a monorepo they land in `apps/api/tools/` and `apps/web/tools/`. With several packages and none at the root it installs at the root and asks for `--web <folder>` or `--api <folder>`.
 - Always installs the hooks (`.claude/hooks/guardrails/`), the CI workflow (`.github/workflows/guardrails.yml`) and a corrections log template (`docs/corrections.md`).
 - Never copies local tool caches (`.ruff_cache`, `.mypy_cache`, `__pycache__`, `node_modules`) or the checkers' own tests.
 - Reports what it skipped.
@@ -219,7 +219,7 @@ Oxlint configuration: [frontend-oxlint-config.md](skills/setup-guardrails/refere
 
 ### 2.2a Baseline (`baseline.mjs`)
 
-A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, so `init` for one never erases another. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
+A ratchet, used by default in `guardrails.json`. `init` records the count per checker, file and rule (no line numbers, so moving code is not "new") in `.claude/guardrails-baseline.json`, writes `.claude/known-debt.md` and prints the worst files first as the cleanup list. `check` fails only when a count rises or a new file or rule appears, and lowers the record when something is fixed, so a fixed violation cannot return. Each checker keeps its own part of the baseline, so `init` for one never erases another. `--cwd apps/web` runs a checker inside a package folder and still records paths from the repository root. Works with any checker that prints `path:line: [CODE ]message`: ruff concise, mypy, `oxlint --format unix` and both suppression checkers. Why it is the default: with a plain `fullCheck` the `Stop` hook fails on old code the user never mentioned and Claude edits unrelated files to pass (seen in all three trial sessions). The backend and frontend skills tell Claude not to copy patterns from files listed in `known-debt.md`.
 
 ### 2.3 Claude Code hooks (`.claude/hooks/guardrails/`)
 
@@ -285,7 +285,7 @@ Details in `references/`: [security](skills/frontend-nextjs/references/security.
 
 - **Structure:** `app/` (routes, route groups such as `(app)` and `(auth)`), `components/<feature>/`, `lib/api-client`, `lib/auth`. Push the client boundary down. Pass serialisable props from server to client, and never import a server-only module into a client file. Props are a named type; prefer composition over many boolean props.
 - **Security:** only `NEXT_PUBLIC_*` variables reach the browser, so never put a secret there; mark server-only modules with `import "server-only"`; no `dangerouslySetInnerHTML`; validate redirect targets; protect pages on the server, not by hiding UI.
-- **App Router:** `loading.tsx`, `error.tsx` and `not-found.tsx` per route; `next/image` with sizes and `next/font`; heavy client libraries through dynamic `import()`; caching made explicit, because the defaults differ between Next.js versions.
+- **App Router:** `loading.tsx`, `error.tsx` and `not-found.tsx` per route; `next/image` with sizes and `next/font`; heavy client libraries through dynamic `import()`; caching made explicit, because the defaults differ between versions (15 stopped caching `fetch`; 16 adds `"use cache"` with `cacheComponents`, a required profile for `revalidateTag`, and renames `middleware.ts` to `proxy.ts`).
 - **Data and state:** failures are an `ApiError` with a stable `code`; the UI maps codes to messages and never shows raw server text. Load initial data in a server component; on the client load through the API client from an event or a hook with clear loading, error and empty states. Keep state local, put shareable state (filters, panel) in the URL, and keep one session provider. Forms validate on the client with the same rules as the backend, but the backend decides. Disable submit while pending, show field errors with `role="alert"`, and keep the user's input.
 - **Testing:** Vitest and Testing Library. Find elements by role and accessible name, not class or test id. Assert visible results and focus, not internal state. Fake only the network edge and never mock your own modules. Test keyboard behaviour (Escape closes, focus returns, Tab stays in a modal). Cover loading, empty, error and success.
 
@@ -338,7 +338,6 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Staying inside the request, new dependencies, and when an ADR is needed.
 - N+1 queries, pagination limits and missing indexes.
 - Secrets behind `NEXT_PUBLIC_`, route protection and caching choices in Next.js.
-- Monorepos: the installer places `tools/oxlint/` at the repository root, which only works when the Oxlint config and `node_modules` are there too. Move it into the package that owns them (for example `apps/web/`); see `references/frontend-oxlint-config.md`.
 - Known limits of rules that do exist: the structure test does not see SQLAlchemy imported under another name or `session.get`; the colour rule does not see class strings kept in constants, inline `style` colours or palette classes; `no-restricted-globals` does not see `window.fetch` or `globalThis.fetch`; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks

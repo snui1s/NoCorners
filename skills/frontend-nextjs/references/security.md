@@ -13,7 +13,7 @@
 
 ## Authentication
 
-- Protect pages on the server: check the session in a layout, a server component or middleware before rendering. Hiding a button is not access control; the backend decides every request.
+- Protect pages on the server: check the session in a layout, a server component or `proxy.ts` before rendering. (Next.js 16 renamed `middleware.ts` to `proxy.ts`; the old name is deprecated.) Hiding a button is not access control; the backend decides every request.
 - Session cookies are set by the backend with `HttpOnly`, `Secure` and `SameSite`. Do not copy tokens into `localStorage`.
 - State-changing requests send the CSRF token through the API client; components never handle it.
 - On a 401 from the API, the client clears the session state in one place and sends the user to sign in.

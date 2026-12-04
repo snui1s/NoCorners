@@ -61,12 +61,14 @@ Do not broadly ignore all dot-directories; some repositories keep owned source t
 
 ## Monorepos
 
-`install.mjs` puts `tools/oxlint/` at the repository root. That only works when the Oxlint config and `node_modules` are also at the root. Two things were tested to fail when the frontend lives in a package such as `apps/web/`:
+`install.mjs` puts the frontend tools next to the package that has the `package.json` (for example `apps/web/tools/oxlint/`), because two things were tested to fail otherwise:
 
-- A `jsPlugins` specifier is relative to the **config file**. `./tools/oxlint/anti-slop/index.ts` in `apps/web/.oxlintrc.json` cannot find a plugin at the root.
-- Node resolves `@oxlint/plugins` from the **plugin file's location**. A plugin at the root cannot see `apps/web/node_modules`, even with a correct `../../tools/...` specifier.
+- A `jsPlugins` specifier is relative to the **config file**, so the plugins must sit where `./tools/oxlint/...` points from the Oxlint config.
+- Node resolves `@oxlint/plugins` from the **plugin file's location**, so a plugin at the repository root cannot see `apps/web/node_modules`.
 
-So move `tools/oxlint/` into the package that owns the Oxlint config and its `node_modules` (for example `apps/web/tools/oxlint/`) and keep the `./tools/oxlint/...` specifiers. In `guardrails.json`, run frontend commands from that package (`npm --prefix apps/web exec oxlint -- {files}`); `npx oxlint` from the root fails when Oxlint is installed only in the package. ruff and Oxlint 1.95 find their own config from a file path, so running them from the root on an absolute path is fine. Oxlint older than 1.95 was not tested.
+With a `package.json` at the root, everything goes to the root. With several nested packages and none at the root it installs at the root and tells you to pass `--web <folder>`.
+
+In `guardrails.json`, run the frontend commands inside that package with `baseline.mjs --cwd apps/web` (for example `node .claude/hooks/guardrails/baseline.mjs check --cwd apps/web --paths {files} -- npx oxlint --format unix {files}`); paths are still recorded from the repository root, so `--paths` and the baseline agree. ruff and Oxlint 1.95 find their own config from a file path, so running them on absolute paths works too.
 
 ## Effect rules (opt-in)
 
