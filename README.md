@@ -1,8 +1,25 @@
 # NoCorners
 
-NoCorners is a set of Claude Code skills that make Claude write **Next.js + FastAPI** projects well the first time, without being briefed on every task. It holds two things: rules written for Claude to read (skills), and tooling that enforces those rules mechanically (lint, type checks, tests, hooks).
+[![test](https://github.com/snui1s/NoCorners/actions/workflows/test.yml/badge.svg)](https://github.com/snui1s/NoCorners/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-This document lists every rule, so anyone who installs it can see what it puts into their project.
+**Claude Code skills and guardrails that stop Claude from cutting corners in Next.js + FastAPI projects.**
+
+Left alone, a coding agent makes a failing check pass the fast way: it adds `# type: ignore`, casts through `as any`, writes a comment that excuses a hack, or hard-codes `bg-[#3b82f6]` instead of using the theme. NoCorners makes the right way the only way that passes:
+
+- **Skills** tell Claude how to structure a backend, a frontend and a UI, so you do not brief it on every task.
+- **Guardrails** (lint rules, type checks, structure tests, hooks) check that work mechanically, every time, and block Claude from finishing until it fixes the code.
+- **A baseline** keeps old violations out of the way, so Claude fixes what it touches instead of rewriting your whole project.
+
+```
+You:     The type check fails on parse_amount. Fix it.
+Claude:  (adds  # type: ignore)
+Hook:    app/money.py:14: type:ignore needs a specific rule code
+Claude:  (narrows the type at the boundary instead; the check passes)
+```
+
+This document lists every rule, so anyone who installs it can see what it puts into their project. Want to add one? See [Contributing](#contributing).
 
 ## Install
 
@@ -377,13 +394,15 @@ Still not proven: the `PreToolUse` permission prompt (no session tried to edit a
 .claude-plugin/              plugin.json and marketplace.json (what makes this installable as a plugin)
 commands/setup.md            the /nocorners:setup command
 .github/workflows/test.yml   CI for this repository
+.github/                     issue and pull request templates
+CONTRIBUTING.md              how rules get in, how to run the tests
 LICENSE                      MIT
 skills/
   no-shortcuts/       SKILL.md, references/{comments,comment-slop,when-lint-fails,scope-and-done,corrections}.md
   setup-guardrails/   SKILL.md, scripts/, references/, assets/{python,typescript,anti-slop,oxlint-react,hooks,ci,docs}
   backend-fastapi/    SKILL.md, references/{layers,access-control,errors,jobs,migrations,testing,security,performance}.md
   frontend-nextjs/    SKILL.md, references/{structure,data-and-state,testing,security,app-router}.md
-  ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines}.md
+  ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
 docs/superpowers/             design, plan, trial notes
 ```
@@ -399,3 +418,17 @@ python -m pytest skills/setup-guardrails/assets/python/test_check_suppressions.p
 ```
 
 The `anti-slop-react` rule tests run the real `oxlint`, so set `OXLINT_DIR` to a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (the CI installs 1.95.0 of both). Without it those tests fail with a message saying so.
+
+## Contributing
+
+NoCorners grows from real mistakes. If you caught Claude cutting a corner that these rules did not stop, that is the most useful thing you can send.
+
+- **Seen a shortcut slip through?** Open a [rule proposal](https://github.com/snui1s/NoCorners/issues/new?template=rule-proposal.yml) with the code Claude wrote.
+- **A check flagged good code?** Open a [false positive report](https://github.com/snui1s/NoCorners/issues/new?template=false-positive.yml).
+- **Want to code?** Start with the open items: prove the unproven parts listed under [Trial in real sessions](#trial-in-real-sessions), or close a gap listed under [Rules not enforced by tools](#rules-not-enforced-by-tools).
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for how a rule gets in, the limits a skill must meet, and how to run the tests. Every check comes with a test that fails first, and NoCorners holds itself to its own rules.
+
+## License
+
+[MIT](LICENSE)
