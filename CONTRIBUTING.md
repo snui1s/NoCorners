@@ -64,7 +64,7 @@ Run what the CI runs, on Linux or Windows:
 ```
 node scripts/validate-skills.mjs
 node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
-python -m pytest -q skills/setup-guardrails/assets/python/test_check_suppressions.py
+python -m pytest -q skills/setup-guardrails/assets/python/test_check_suppressions.py skills/setup-guardrails/assets/python/test_structure_template.py
 ```
 
 Keep one change per pull request, and fill in the template. NoCorners holds itself to its own rules: no suppressions, no excuse comments, no unrelated edits.
