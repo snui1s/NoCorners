@@ -29,7 +29,7 @@ test("arm_b_adds_the_five_skills_and_no_hooks", () => {
   const dir = scratch();
   const result = prepareArm("B", dir);
   assert.deepEqual(result.expectedSkills, SKILL_NAMES);
-  assert.equal(SKILL_NAMES.length, 5);
+  assert.equal(SKILL_NAMES.length, 6);
   for (const name of SKILL_NAMES) assert.ok(existsSync(join(dir, ".claude/skills", name, "SKILL.md")), name);
   assert.ok(!existsSync(join(dir, ".claude/settings.json")));
   assert.equal(git(dir, "status", "--porcelain"), "");

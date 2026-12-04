@@ -47,7 +47,7 @@ A skill is only text for Claude to read. It loads when its `description` matches
 
 A rule a machine can check should not live only in a skill.
 
-## The five skills
+## The six skills
 
 They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SKILL.md` that routes to details in `references/`.
 
@@ -56,8 +56,9 @@ They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SK
 | [`no-shortcuts`](#1-no-shortcuts) | Writing or editing any code, a lint, type or test failure, deciding what is in scope, adding a dependency, finishing a task |
 | [`setup-guardrails`](#2-setup-guardrails) | Starting a project, or adding checks and hooks to an existing one |
 | [`backend-fastapi`](#3-backend-fastapi) | Changing endpoints, models, migrations, workers, integrations, security or query performance |
-| [`frontend-nextjs`](#4-frontend-nextjs) | Changing pages, components, API calls, state, auth, caching, frontend tests |
-| [`ui-design`](#5-ui-design) | Anything about look and feel: colour, type, motion, accessibility |
+| [`frontend-react`](#4-frontend-react) | Changing screens, components, API calls, state, auth, env variables or frontend tests in any React web app (Vite, React Router, Create React App, Gatsby, Next.js) |
+| [`frontend-nextjs`](#5-frontend-nextjs) | Next.js only, on top of `frontend-react`: pages and layouts, server and client components, `server-only`, `proxy.ts`, caching, `next/image` and `next/font` |
+| [`ui-design`](#6-ui-design) | Anything about look and feel: colour, type, motion, accessibility |
 
 ---
 
@@ -195,7 +196,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - No `as unknown as T`.
 - The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji), also inside multi-line `/* ... */` comments.
 
-**Public env checker** (`tools/guardrails/typescript/check-public-env.mjs`): a `NEXT_PUBLIC_` name that ends in a secret word (`SECRET`, `PASSWORD`, `TOKEN`, `PRIVATE_KEY`, `SERVICE_ROLE_KEY`, `DATABASE_URL` and similar) in a `.env*` file or in code, since Next.js sends every such value to the browser. It judges the last word, so `NEXT_PUBLIC_PASSWORD_MIN_LENGTH` passes. A name that is public by design goes in `--allow`. Runs in `fullCheck`.
+**Public env checker** (`tools/guardrails/typescript/check-public-env.mjs`): a client-side variable whose name ends in a secret word (`SECRET`, `PASSWORD`, `TOKEN`, `PRIVATE_KEY`, `SERVICE_ROLE_KEY`, `DATABASE_URL` and similar), in a `.env*` file or in code. Client-side means a prefix the framework inlines into the browser bundle: `NEXT_PUBLIC_` (Next.js), `VITE_` (Vite and React Router, Vite's default `envPrefix`), `REACT_APP_` (Create React App), `EXPO_PUBLIC_` (Expo) and `GATSBY_` (Gatsby). A custom Vite `envPrefix` goes in `--prefix`. It judges the last word after the prefix, so `NEXT_PUBLIC_PASSWORD_MIN_LENGTH` passes. A name that is public by design goes in `--allow`. Runs in `fullCheck`.
 
 **anti-slop** (`tools/oxlint/anti-slop/`): 18 generic rules, plus `oxc/no-accumulating-spread`, which ships with Oxlint.
 
@@ -290,31 +291,47 @@ Details in `references/`: [security](skills/backend-fastapi/references/security.
 
 ---
 
-## 4. frontend-nextjs
+## 4. frontend-react
 
-Five core rules:
+For every React web app, whatever the framework. Five core rules:
 
 1. **One API client.** All backend calls live in one module that owns the base URL, cookies, CSRF, error mapping and types. Components never call `fetch` directly.
-2. **Server first.** A component is a server component until it needs state, effects, event handlers or a browser API. Put `"use client"` on the smallest component that needs it, not on the page.
-3. **The browser talks only to your own API.** Never call a third-party or internal service from the browser.
-4. **Types come from one place.** Request and response types are defined once next to the client. Decode unknown input at the boundary; do not scatter `typeof` checks or casts.
+2. **The browser talks only to your own API.** Never call a third-party or internal service from the browser.
+3. **Types come from one place.** Request and response types are defined once next to the client. Decode unknown input at the boundary; do not scatter `typeof` checks or casts.
+4. **Nothing secret in the bundle.** A variable with the framework's client prefix is public: `NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, `EXPO_PUBLIC_`, `GATSBY_`. `check-public-env.mjs` checks the names.
 5. **Test behaviour through roles and labels.**
 
-**Checklist for a new screen:** route in `app/` (the page stays a server component) → components in `components/<feature>/`, one per file → data through the API client → a skeleton shaped like the content for loading, and `role="alert"` for errors → tokens and the shared button styles, no new CSS files → a test beside the component → run the whole project check.
+**Checklist for a new screen:** the screen where the framework puts routes, holding no business logic → components in `components/<feature>/`, one per file → data through the API client → a skeleton shaped like the content for loading, and `role="alert"` for errors → tokens and the shared button styles, no new CSS files → a test beside the component → run the whole project check.
 
-**Never:** `fetch` inside `useEffect` for data; `any`, `as unknown as T`, `@ts-ignore` or a silenced rule to make types pass; state copied from props and synced by an effect (derive it instead); business rules duplicated from the backend.
+**Never:** `fetch` inside `useEffect` for data; `any`, `as unknown as T`, `@ts-ignore` or a silenced rule to make types pass; state copied from props and synced by an effect (derive it instead); a secret behind a client prefix; business rules duplicated from the backend.
 
-Details in `references/`: [security](skills/frontend-nextjs/references/security.md), [app-router](skills/frontend-nextjs/references/app-router.md), [structure](skills/frontend-nextjs/references/structure.md), [data-and-state](skills/frontend-nextjs/references/data-and-state.md), [testing](skills/frontend-nextjs/references/testing.md).
+Details in `references/`: [components](skills/frontend-react/references/components.md), [data-and-state](skills/frontend-react/references/data-and-state.md), [security](skills/frontend-react/references/security.md), [testing](skills/frontend-react/references/testing.md).
 
-- **Structure:** `app/` (routes, route groups such as `(app)` and `(auth)`), `components/<feature>/`, `lib/api-client`, `lib/auth`. Push the client boundary down. Pass serialisable props from server to client, and never import a server-only module into a client file. Props are a named type; prefer composition over many boolean props.
-- **Security:** only `NEXT_PUBLIC_*` variables reach the browser, so never put a secret there; mark server-only modules with `import "server-only"`; no `dangerouslySetInnerHTML`; validate redirect targets; protect pages on the server, not by hiding UI.
-- **App Router:** `loading.tsx`, `error.tsx` and `not-found.tsx` per route; `next/image` with sizes and `next/font`; heavy client libraries through dynamic `import()`; caching made explicit, because the defaults differ between versions (15 stopped caching `fetch`; 16 adds `"use cache"` with `cacheComponents`, a required profile for `revalidateTag`, and renames `middleware.ts` to `proxy.ts`).
-- **Data and state:** failures are an `ApiError` with a stable `code`; the UI maps codes to messages and never shows raw server text. Load initial data in a server component; on the client load through the API client from an event or a hook with clear loading, error and empty states. Keep state local, put shareable state (filters, panel) in the URL, and keep one session provider. Forms validate on the client with the same rules as the backend, but the backend decides. Disable submit while pending, show field errors with `role="alert"`, and keep the user's input.
+- **Components:** `components/<feature>/`, `lib/api-client`, `lib/auth`. Props are a named type; prefer composition over many boolean props; heavy client libraries through dynamic `import()`.
+- **Data and state:** failures are an `ApiError` with a stable `code`; the UI maps codes to messages and never shows raw server text. Load initial data where the framework gives a place for it (a server component, a route `loader`), otherwise through the API client from an event or a hook with clear loading, error and empty states. Keep state local, put shareable state (filters, panel) in the URL, and keep one session provider. Forms validate on the client with the same rules as the backend, but the backend decides. Disable submit while pending, show field errors with `role="alert"`, and keep the user's input.
+- **Security:** no secret behind a client prefix; no `dangerouslySetInnerHTML`; check the scheme of URLs built from input; validate redirect targets; hiding UI is not access control.
 - **Testing:** Vitest and Testing Library. Find elements by role and accessible name, not class or test id. Assert visible results and focus, not internal state. Fake only the network edge and never mock your own modules. Test keyboard behaviour (Escape closes, focus returns, Tab stays in a modal). Cover loading, empty, error and success.
 
 ---
 
-## 5. ui-design
+## 5. frontend-nextjs
+
+Next.js App Router only; everything in `frontend-react` still applies.
+
+1. **Server first.** A component is a server component until it needs state, effects, event handlers or a browser API. Put `"use client"` on the smallest component that needs it, not on the page.
+2. **Initial data loads in a server component.**
+3. **Secrets stay on the server:** `NEXT_PUBLIC_*` is public; modules that use secrets start with `import "server-only"`.
+4. **Protect pages on the server**, in a layout, a server component or `proxy.ts`.
+5. **Make caching explicit.**
+
+Details in `references/`: [structure](skills/frontend-nextjs/references/structure.md), [security](skills/frontend-nextjs/references/security.md), [app-router](skills/frontend-nextjs/references/app-router.md).
+
+- **Structure:** `app/` (routes, route groups such as `(app)` and `(auth)`). Push the client boundary down. Pass serialisable props from server to client, and never import a server-only module into a client file.
+- **App Router:** `loading.tsx`, `error.tsx` and `not-found.tsx` per route; `next/image` with sizes and `next/font`; caching made explicit, because the defaults differ between versions (15 stopped caching `fetch`; 16 adds `"use cache"` with `cacheComponents`, a required profile for `revalidateTag`, and renames `middleware.ts` to `proxy.ts`).
+
+---
+
+## 6. ui-design
 
 Decide how it looks from tokens and craft rules, not per-component guesses.
 
@@ -376,7 +393,7 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Staying inside the request, new dependencies, and when an ADR is needed.
 - N+1 queries, pagination limits and missing indexes.
 - Route protection and caching choices in Next.js.
-- UI judgement, for a reviewer (person or LLM) with the screen in front of them: the squint test and hierarchy (rules 32, 33), leading the eye with F and Z patterns (34), 60-30-10 (42), optical alignment (23), one primary action (31), action labels and front-loaded text (48, 49), and `tabular-nums` on numbers that change (27, which a script cannot tell apart from static numbers). Touch target size is checked by the Playwright test in [frontend-nextjs testing](skills/frontend-nextjs/references/testing.md), not by lint, because buttons get their size in too many ways for a class-name check.
+- UI judgement, for a reviewer (person or LLM) with the screen in front of them: the squint test and hierarchy (rules 32, 33), leading the eye with F and Z patterns (34), 60-30-10 (42), optical alignment (23), one primary action (31), action labels and front-loaded text (48, 49), and `tabular-nums` on numbers that change (27, which a script cannot tell apart from static numbers). Touch target size is checked by the Playwright test in [frontend-react testing](skills/frontend-react/references/testing.md), not by lint, because buttons get their size in too many ways for a class-name check.
 - Known limits of rules that do exist: the structure test treats a receiver as a database session only when it is annotated with a `Session` type or named `db`, `db_session` or `session`, so a session under another name, or one reached through an attribute (`self.db.get`), passes; `check-public-env.mjs` judges a name by its last word, so a secret named like a setting (`NEXT_PUBLIC_STRIPE_KEY`) passes; the colour rule does not see class strings or colours kept in constants, nor a colour inside a longer `style` value such as `border: "1px solid #ccc"` (only a value that is itself a colour), and palette classes only with `forbidPalette`; the fetch rules see `fetch`, `window.fetch`, `globalThis.fetch` and `self.fetch`, not a copy kept in a variable; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks
@@ -418,7 +435,8 @@ skills/
   no-shortcuts/       SKILL.md, references/{comments,comment-slop,when-lint-fails,scope-and-done,corrections}.md
   setup-guardrails/   SKILL.md, scripts/, references/, assets/{python,typescript,anti-slop,oxlint-react,hooks,ci,docs}
   backend-fastapi/    SKILL.md, references/{layers,access-control,errors,jobs,migrations,testing,security,performance}.md
-  frontend-nextjs/    SKILL.md, references/{structure,data-and-state,testing,security,app-router}.md
+  frontend-react/     SKILL.md, references/{components,data-and-state,security,testing}.md
+  frontend-nextjs/    SKILL.md, references/{structure,security,app-router}.md
   ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
 evals/                        the eval suite: fixture, 8 trap tasks, runner and report (see evals/README.md)

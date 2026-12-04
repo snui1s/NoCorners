@@ -24,6 +24,7 @@ body:
       options:
         - no-shortcuts (any language)
         - backend-fastapi
+        - frontend-react
         - frontend-nextjs
         - ui-design
         - setup-guardrails (checks, hooks, installer)
