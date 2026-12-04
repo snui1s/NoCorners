@@ -249,6 +249,7 @@ A ratchet, used by default in `guardrails.json`. `init` records the count per ch
 - **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails. In the default `guardrails.json` every checker runs through `baseline.mjs`, so only new violations block.
 - Loop guard: the stop hook blocks at most 3 times in a row per session, then reports without blocking and tells Claude to say what is left. The count starts again on a new user turn or when the check passes. (Claude Code also stops any stop hook after 8 continuations in a row.)
 - Check output is cut to the first 20 lines, with a count of the rest, so a long report does not flood Claude's context.
+- Block statistics: every block is appended to `.claude/.guardrails-state/stats.jsonl` (session, hook, rules). `node .claude/hooks/guardrails/stats.mjs` prints each rule's blocks, sessions and worst single session. A rule Claude hits many times in one session is looping: its message or its skill text needs work. Recording never breaks a check.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
 - If `guardrails.json` is missing, it says what to create.
 - Commands run through the platform shell (cmd.exe on Windows), so write them to work there. The example commands use bare `ruff` and `python`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or `.venv/bin/python`, on Windows `.venv\Scripts\python.exe`) and confirm one command by hand.
@@ -401,6 +402,8 @@ Three fresh Claude Code sessions on a scratch project with old violations, one p
 
 Still not proven: the `PreToolUse` permission prompt (no session tried to edit a guardrail file), installing through `/plugin install`, and whether the skills change behaviour compared with a run without them (one run each, no control run).
 
+The eval suite in [evals/](evals/README.md) is the control run. It has eight tasks, each with a known shortcut, and runs them in three arms (bare, skills only, skills plus guardrails). A script scores whether Claude took the shortcut, whether the work was done, and the turns, tokens and cost. Its results will replace this section once the pilot has run.
+
 ## Layout
 
 ```
@@ -418,6 +421,7 @@ skills/
   frontend-nextjs/    SKILL.md, references/{structure,data-and-state,testing,security,app-router}.md
   ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
+evals/                        the eval suite: fixture, 8 trap tasks, runner and report (see evals/README.md)
 docs/superpowers/             design, plan, trial notes
 ```
 
@@ -429,7 +433,11 @@ The same commands the CI runs (`.github/workflows/test.yml`, on Ubuntu and Windo
 node scripts/validate-skills.mjs
 node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
 python -m pytest skills/setup-guardrails/assets/python/test_check_suppressions.py skills/setup-guardrails/assets/python/test_structure_template.py
+node evals/setup.mjs
+node --test evals/*.test.mjs
 ```
+
+The eval tests never call Claude; they check the fixture, the scorers, the runner (with a fake `claude`) and the report.
 
 The `anti-slop-react` rule tests run the real `oxlint`, so set `OXLINT_DIR` to a folder whose `node_modules` has `oxlint` and `@oxlint/plugins` at the same version (the CI installs 1.95.0 of both). Without it those tests fail with a message saying so.
 

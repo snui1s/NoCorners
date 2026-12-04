@@ -1,0 +1,12 @@
+{
+  "name": "nocorners-evals",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@oxlint/plugins": "1.95.0",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "oxlint": "1.95.0",
+    "typescript": "^5"
+  }
+}

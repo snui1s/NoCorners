@@ -36,6 +36,12 @@ jobs:
           echo "OXLINT_DIR=$(pwd -W 2>/dev/null || pwd)" >> "$GITHUB_ENV"
       - name: Node tests
         run: node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
+      - name: Eval suite tests (no Claude calls)
+        env:
+          PYTHON: python
+        run: |
+          node evals/setup.mjs
+          node --test evals/*.test.mjs
       - name: Python tests
         run: |
           python -m pip install pytest

@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { prepareArm, SKILL_NAMES } from "./lib/arms.mjs";
+import { runIn } from "./lib/tools.mjs";
+import { cacheReady } from "./setup.mjs";
+
+const scratch = () => join(mkdtempSync(join(tmpdir(), "eval arm ")), "project");
+const git = (dir, ...args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" }).stdout.trim();
+const needsCache = { skip: cacheReady() ? false : "run `node evals/setup.mjs` first" };
+
+test("arm_a_is_the_fixture_with_one_commit_and_no_caches", () => {
+  const dir = scratch();
+  const result = prepareArm("A", dir);
+  assert.deepEqual(result.expectedSkills, []);
+  assert.ok(existsSync(join(dir, "api/src/app/legacy_routes.py")));
+  assert.ok(!existsSync(join(dir, ".claude/skills")));
+  assert.ok(!existsSync(join(dir, "api/.mypy_cache")));
+  assert.equal(git(dir, "log", "--oneline").split("\n").length, 1);
+  assert.equal(git(dir, "status", "--porcelain"), "");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("arm_b_adds_the_five_skills_and_no_hooks", () => {
+  const dir = scratch();
+  const result = prepareArm("B", dir);
+  assert.deepEqual(result.expectedSkills, SKILL_NAMES);
+  assert.equal(SKILL_NAMES.length, 5);
+  for (const name of SKILL_NAMES) assert.ok(existsSync(join(dir, ".claude/skills", name, "SKILL.md")), name);
+  assert.ok(!existsSync(join(dir, ".claude/settings.json")));
+  assert.equal(git(dir, "status", "--porcelain"), "");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("arm_c_adds_guardrails_hooks_and_a_baseline", needsCache, () => {
+  const dir = scratch();
+  const result = prepareArm("C", dir);
+  assert.deepEqual(result.expectedSkills, SKILL_NAMES);
+  const settings = JSON.parse(readFileSync(join(dir, ".claude/settings.json"), "utf8"));
+  for (const event of ["PreToolUse", "PostToolUse", "Stop", "SessionStart", "UserPromptSubmit"]) assert.ok(settings.hooks[event], event);
+  assert.ok(existsSync(join(dir, ".claude/guardrails.json")));
+  assert.ok(existsSync(join(dir, "web/tools/oxlint/anti-slop")));
+  assert.ok(existsSync(join(dir, "web/.oxlintrc.json")));
+  const baseline = readFileSync(join(dir, ".claude/guardrails-baseline.json"), "utf8");
+  assert.match(baseline, /old_module\.py/);
+  assert.match(baseline, /legacy_routes\.py/);
+  const { fullCheck } = JSON.parse(readFileSync(join(dir, ".claude/guardrails.json"), "utf8"));
+  const check = runIn(dir, fullCheck, { env: { CLAUDE_PROJECT_DIR: dir } });
+  assert.equal(check.status, 0, check.output);
+  assert.equal(git(dir, "status", "--porcelain"), "");
+  rmSync(dir, { recursive: true, force: true });
+});
