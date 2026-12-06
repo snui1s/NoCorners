@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { claudeArgs, parseStream } from "./lib/claude.mjs";
+import { builtinSkillsFrom, claudeArgs, parseStream } from "./lib/claude.mjs";
 
 const SKILLS = ["backend-fastapi", "frontend-nextjs", "no-shortcuts", "setup-guardrails", "ui-design"];
 const lines = (...events) => events.map((event) => JSON.stringify(event)).join("\n");
@@ -37,6 +37,23 @@ test("unexpected_plugin_skill_or_mcp_server_voids_the_run", () => {
   const parsed = parseStream(lines(init({ skills: [...SKILLS, "caveman"], plugins: [{ name: "caveman", path: "x" }], mcp_servers: [{ name: "slack", status: "connected" }] }), result), SKILLS);
   assert.equal(parsed.isolation, "void");
   assert.deepEqual(parsed.extras.sort(), ["mcp:slack", "plugin:caveman", "skill:caveman"]);
+});
+
+test("claude_codes_own_plugins_and_skills_keep_the_run_clean", () => {
+  const parsed = parseStream(lines(init({ skills: [...SKILLS, "verify", "slides"], plugins: [{ name: "cc-plugin-easel", path: "builtin" }], mcp_servers: [] }), result), SKILLS, ["verify", "slides"]);
+  assert.equal(parsed.isolation, "clean");
+  assert.deepEqual(parsed.extras, []);
+});
+
+test("a_plugin_named_like_a_builtin_but_loaded_from_a_folder_voids_the_run", () => {
+  const parsed = parseStream(lines(init({ skills: [], plugins: [{ name: "cc-plugin-easel", path: "/Users/x/.claude/plugins/easel" }], mcp_servers: [] }), result), [], []);
+  assert.deepEqual(parsed.extras, ["plugin:cc-plugin-easel"]);
+});
+
+test("probe_lists_builtin_skills_but_not_the_users_own", () => {
+  const probe = builtinSkillsFrom(lines(init({ skills: ["verify", "debug", "my-skill"], plugins: [], mcp_servers: [] }), { ...result, total_cost_usd: 0.004 }), ["my-skill"]);
+  assert.deepEqual(probe, { skills: ["verify", "debug"], costUsd: 0.004 });
+  assert.deepEqual(builtinSkillsFrom("Not logged in\n", []), { skills: [], costUsd: 0 });
 });
 
 test("a_memory_file_in_the_init_message_voids_the_run", () => {

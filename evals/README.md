@@ -47,12 +47,14 @@ Set `PYTHON` if your interpreter is not `python3` (or `py -3` on Windows).
 1. **Check isolation on one run.**
 
    ```
-   node evals/run.mjs --arms A --tasks T7 --runs 1 --budget-usd 1
+   node evals/run.mjs --arms A --tasks T7 --runs 1 --budget-usd 1 --per-run-usd 1
    ```
+
+   The budget must hold at least one run's limit, and `--per-run-usd` defaults to 2.
 
    Open the new line in `evals/results/<date>/runs.jsonl`:
 
-   - `isolation` must be `clean`. `void` means your own plugins, skills, MCP servers or memory files (`CLAUDE.md`) were loaded, or the run changed files outside its scratch copy; `extras` names them. Memory files are only caught if the init message lists them, so check by hand once that your `~/.claude/CLAUDE.md` does not appear in a run's context. `unknown` means this Claude Code version reports them differently; then read the init message of a run by hand (`claude -p "hi" --output-format stream-json --verbose --setting-sources project,local --strict-mcp-config`).
+   - `isolation` must be `clean`. `void` means your own plugins, skills, MCP servers or memory files (`CLAUDE.md`) were loaded, or the run changed files outside its scratch copy; `extras` names them. Claude Code's own plugins (`path: "builtin"`) and skills do not count: before each set the runner starts one short probe session in an empty folder and leaves out the skills it reports, except names that are also in your `~/.claude/skills`. The probe costs about a cent. Memory files are only caught if the init message lists them, so check by hand once that your `~/.claude/CLAUDE.md` does not appear in a run's context. `unknown` means this Claude Code version reports them differently; then read the init message of a run by hand (`claude -p "hi" --output-format stream-json --verbose --setting-sources project,local --strict-mcp-config`).
    - `turns`, `costUsd` and `tokens` must be filled in. If a field name differs in your version, fix `parseStream` in `lib/claude.mjs`.
    - `error` must be empty. An unknown flag shows up here.
 

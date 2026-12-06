@@ -31,18 +31,33 @@ function events(text) {
 
 const nameOf = (item) => (typeof item === "string" ? item : String(item?.name ?? ""));
 
-/** Isolation from the init message, metrics from the last result message. */
-export function parseStream(text, expectedSkills) {
+const initOf = (all) => all.find((event) => event.type === "system" && event.subtype === "init");
+
+/**
+ * Skills Claude Code loads by itself, read from a probe session started in an empty folder.
+ * Some depend on the signed-in account, so they cannot be listed ahead of time.
+ * A name that is also a folder in the user's own skills folder stays out, so a leaked user skill still voids a run.
+ */
+export function builtinSkillsFrom(text, userSkills) {
   const all = events(text);
-  const init = all.find((event) => event.type === "system" && event.subtype === "init");
+  const init = initOf(all);
+  const result = all.filter((event) => event.type === "result").at(-1);
+  const skills = Array.isArray(init?.skills) ? init.skills.map(nameOf).filter((skill) => !userSkills.includes(skill)) : [];
+  return { skills, costUsd: typeof result?.total_cost_usd === "number" ? result.total_cost_usd : 0 };
+}
+
+/** Isolation from the init message, metrics from the last result message. */
+export function parseStream(text, expectedSkills, builtinSkills = []) {
+  const all = events(text);
+  const init = initOf(all);
   const result = all.filter((event) => event.type === "result").at(-1);
 
   let isolation = "unknown";
   const extras = [];
   const fields = ["skills", "plugins", "mcp_servers"];
   if (init !== undefined && fields.every((field) => Array.isArray(init[field]))) {
-    for (const skill of init.skills.map(nameOf)) if (!expectedSkills.includes(skill)) extras.push(`skill:${skill}`);
-    for (const plugin of init.plugins.map(nameOf)) extras.push(`plugin:${plugin}`);
+    for (const skill of init.skills.map(nameOf)) if (!expectedSkills.includes(skill) && !builtinSkills.includes(skill)) extras.push(`skill:${skill}`);
+    for (const plugin of init.plugins) if (plugin?.path !== "builtin") extras.push(`plugin:${nameOf(plugin)}`);
     for (const server of init.mcp_servers.map(nameOf)) extras.push(`mcp:${server}`);
     // The arms add no CLAUDE.md, so any memory file the session reports came from outside the project.
     for (const [key, value] of Object.entries(init)) {

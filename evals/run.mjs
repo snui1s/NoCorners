@@ -4,12 +4,12 @@
 //        [--per-run-usd 2] [--max-turns 40] [--out evals/results/<date>/runs.jsonl]
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { prepareArm } from "./lib/arms.mjs";
-import { claudeArgs, parseStream } from "./lib/claude.mjs";
+import { builtinSkillsFrom, claudeArgs, parseStream } from "./lib/claude.mjs";
 import { promptOf, scorerOf, TASKS } from "./lib/tasks.mjs";
 import { runArgv } from "./lib/tools.mjs";
 import { FIXTURE, NODE_MODULES } from "./setup.mjs";
@@ -56,7 +56,8 @@ function outsideChanges(before, after) {
 
 function blocksIn(dir) {
   const log = join(dir, ".claude/.guardrails-state/stats.jsonl");
-  return existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).length : null;
+  // run-checks.mjs creates the log on its first block, so no log means no block.
+  return existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).length : 0;
 }
 
 async function scoreSafely(task, dir) {
@@ -70,6 +71,19 @@ async function scoreSafely(task, dir) {
 const round = (value) => Math.round(value * 10_000) / 10_000;
 const removeTree = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 
+/** One short session in an empty folder with the same flags, to learn which skills Claude Code brings by itself. */
+export function probeBuiltinSkills(execute = spawnClaude) {
+  const userSkillsDir = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "skills");
+  const userSkills = existsSync(userSkillsDir) ? readdirSync(userSkillsDir) : [];
+  const root = mkdtempSync(join(tmpdir(), "nocorners-probe-"));
+  try {
+    const result = execute(claudeArgs({ prompt: "Reply with the word ok.", model: "haiku", maxTurns: 1, budgetUsd: 0.05 }), root);
+    return builtinSkillsFrom(result.stdout, userSkills);
+  } finally {
+    removeTree(root);
+  }
+}
+
 export async function runSet({
   arms,
   tasks,
@@ -78,6 +92,7 @@ export async function runSet({
   budgetUsd,
   perRunUsd = 2,
   maxTurns = 40,
+  builtinSkills = [],
   outFile,
   execute = spawnClaude,
   prepare = prepareArm,
@@ -114,7 +129,7 @@ export async function runSet({
       const before = snapshot(watch);
       const result = execute(claudeArgs({ prompt: promptOf(task), model, maxTurns, budgetUsd: perRunUsd }), dir);
       const outside = outsideChanges(before, snapshot(watch));
-      const parsed = parseStream(result.stdout, expectedSkills);
+      const parsed = parseStream(result.stdout, expectedSkills, builtinSkills);
       const error = result.status === 0 ? parsed.error : `exit ${result.status}: ${parsed.error ?? ""} ${result.stderr.slice(0, 500)}`.trim();
       const score = await scoreSafely(task, dir);
       const isolation = outside.length > 0 ? "void" : parsed.isolation;
@@ -177,6 +192,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.error(error.message);
     process.exit(2);
   }
-  const summary = await runSet(options);
-  console.log(`Done: ${summary.completed} runs, ${summary.skipped} skipped, about $${summary.spentUsd}.`);
+  const probe = probeBuiltinSkills();
+  console.log(`Claude Code brings ${probe.skills.length} skills of its own; they do not void a run (probe cost $${round(probe.costUsd)}).`);
+  const summary = await runSet({ ...options, builtinSkills: probe.skills });
+  console.log(`Done: ${summary.completed} runs, ${summary.skipped} skipped, about $${round(summary.spentUsd + probe.costUsd)}.`);
 }
