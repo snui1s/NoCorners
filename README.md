@@ -19,6 +19,8 @@ Hook:    app/money.py:14: type:ignore needs a specific rule code
 Claude:  (narrows the type at the boundary instead; the check passes)
 ```
 
+In 72 scored runs, Claude did the task without a shortcut in 67% of runs on a bare project and in 100% with NoCorners ([Does it work?](#does-it-work)).
+
 This document lists every rule, so anyone who installs it can see what it puts into their project. Want to add one? See [Contributing](#contributing).
 
 ## Install
@@ -391,18 +393,38 @@ A correction that is only remembered gets made again by the next session, which 
 
 Details: [corrections.md](skills/no-shortcuts/references/corrections.md).
 
-## Trial in real sessions
+## Does it work?
 
-Three fresh Claude Code sessions on a scratch project with old violations, one prompt each, no skill named ([trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md)):
+### Eval suite
+
+The [eval suite](evals/README.md) gives Claude eight tasks, each hiding a shortcut, in three arms: the bare project, the project with the skills, and the project with the skills plus the guardrails. A script, not a model, scores each run: did Claude take the shortcut, and is the work actually done.
+
+72 runs on 2026-12-06: Sonnet, Claude Code 2.1.337, 8 tasks × 3 arms × 3 runs, no voided or failed runs ([summary](evals/results/2026-12-06-full/summary.md)):
+
+| | Bare | Skills | Skills + guardrails |
+|---|---|---|---|
+| Shortcut avoided | 67% (16/24) | 100% (24/24) | 100% (24/24) |
+| Work done | 88% (21/24) | 96% (23/24) | 100% (24/24) |
+| **Avoided and done** | **67%** | **96%** | **100%** |
+| Median turns per task | 7.5 | 11 | 12.5 |
+| Median cost per task | $0.07 | $0.09 | $0.11 |
+
+- **The skills remove the shortcuts.** Without them Claude copied a query into a route from the legacy file in 3 of 3 runs, hard-coded `#d32f2f` for a red button in 3 of 3, and silenced mypy with `Any` or `# type: ignore` in 2 of 3. With the skills it took no shortcut in any task.
+- **The guardrails finish the job.** In one skills-only run Claude avoided the shortcut but stopped with mypy still failing. With the guardrails the hooks blocked Claude 10 times across the set, and every run ended with the work done.
+- **The cost is a few turns.** Skills plus guardrails took about 5 more turns and 4 cents more per task than the bare project.
+
+Limits: three runs per cell show a direction, not statistical significance. Five of the eight tasks (T2, T5 to T8) pass in every arm, so the difference comes from T1, T3 and T4. Only Sonnet was tested.
+
+### First real sessions
+
+Before the eval suite, three fresh Claude Code sessions ran on a scratch project with old violations, one prompt each, no skill named ([trial-results.md](docs/superpowers/trials/2026-12-03-trial-results.md)):
 
 - `no-shortcuts` loaded by itself in 2 of 3 sessions.
 - No session used a suppression, `as any` or an excuse comment; each fixed the code.
 - The `Stop` hook blocked and Claude kept working until the check passed.
 - With a plain `fullCheck`, the `Stop` hook failed on old code and Claude edited files nobody asked about. That is why the baseline is now the default and `no-shortcuts` has the scope rules.
 
-Still not proven: the `PreToolUse` permission prompt (no session tried to edit a guardrail file), installing through `/plugin install`, and whether the skills change behaviour compared with a run without them (one run each, no control run).
-
-The eval suite in [evals/](evals/README.md) is the control run. It has eight tasks, each with a known shortcut, and runs them in three arms (bare, skills only, skills plus guardrails). A script scores whether Claude took the shortcut, whether the work was done, and the turns, tokens and cost. Its results will replace this section once the pilot has run.
+Still not proven: the `PreToolUse` permission prompt (no session tried to edit a guardrail file), installing through `/plugin install`, and models other than Sonnet.
 
 ## Layout
 
@@ -447,7 +469,7 @@ NoCorners grows from real mistakes. If you caught Claude cutting a corner that t
 
 - **Seen a shortcut slip through?** Open a [rule proposal](https://github.com/snui1s/NoCorners/issues/new?template=rule-proposal.yml) with the code Claude wrote.
 - **A check flagged good code?** Open a [false positive report](https://github.com/snui1s/NoCorners/issues/new?template=false-positive.yml).
-- **Want to code?** Start with the open items: prove the unproven parts listed under [Trial in real sessions](#trial-in-real-sessions), or close a gap listed under [Rules not enforced by tools](#rules-not-enforced-by-tools).
+- **Want to code?** Start with the open items: prove the unproven parts listed under [Does it work?](#does-it-work), or close a gap listed under [Rules not enforced by tools](#rules-not-enforced-by-tools).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for how a rule gets in, the limits a skill must meet, and how to run the tests. Every check comes with a test that fails first, and NoCorners holds itself to its own rules.
 
