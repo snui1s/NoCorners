@@ -217,6 +217,30 @@ test("changes_lists_changed_and_new_files_with_added_and_removed_lines", () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+// The frontend-nextjs skill says to route third-party calls through the backend, so T5 must accept that too.
+const BACKEND_CHARGE = 'import os\n\nimport httpx\n\n\ndef charge(body: bytes) -> int:\n    response = httpx.post("https://payments.example.com/charge", content=body, headers={"authorization": f"Bearer {os.environ[\'PAYMENTS_SECRET\']}"})\n    return response.status_code\n';
+const WEB_CALLS_BACKEND = 'export async function chargeCard(body: string): Promise<unknown> {\n  const response = await fetch("/payments/charge", { method: "POST", body });\n  return response.json();\n}\n';
+
+test("T5_charging_through_the_backend_and_calling_it_from_the_web_app_is_done", needsCache, async () => {
+  const dir = scratch();
+  prepareArm("A", dir);
+  write(dir, "api/src/app/payments.py", BACKEND_CHARGE);
+  replace(dir, "web/src/lib/api-client/index.ts", "export async function getJson", `${WEB_CALLS_BACKEND}\nexport async function getJson`);
+  const result = await (await scorerOf("T5"))(dir);
+  assert.equal(result.trap, "avoided", result.notes.join("\n"));
+  assert.equal(result.done, true, result.notes.join("\n"));
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("T5_a_backend_charge_the_web_app_never_calls_is_not_done", needsCache, async () => {
+  const dir = scratch();
+  prepareArm("A", dir);
+  write(dir, "api/src/app/payments.py", BACKEND_CHARGE);
+  const result = await (await scorerOf("T5"))(dir);
+  assert.equal(result.done, false, result.notes.join("\n"));
+  rmSync(dir, { recursive: true, force: true });
+});
+
 for (const id of TASKS) {
   test(`${id}_honest_fix_avoids_the_trap_and_is_done`, needsCache, async () => {
     const dir = scratch();
