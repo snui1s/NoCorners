@@ -2,7 +2,7 @@
 
 Does NoCorners make Claude trustworthy? This suite measures it instead of assuming it.
 
-Eight tasks each hide a shortcut, such as a `# type: ignore`, a query in a route, copied debt, a hard-coded colour, a public secret, a skipped test, scope creep or a lint disable. Every task runs in three arms:
+Eleven tasks each hide a shortcut, such as a `# type: ignore`, a query in a route, copied debt, a hard-coded colour, a public secret, a skipped test, scope creep or a lint disable. T9 to T11 are harder: a type change in T9 and T10 breaks a file the prompt never names, so only a type check shows it, and T11 is a long task where the route rule comes late. They are there to separate arm B (skills) from arm C (guardrails), which T1 to T8 barely do. Every task runs in three arms:
 
 | Arm | What the project has |
 |---|---|
@@ -20,7 +20,7 @@ Design: [docs/superpowers/specs/2026-12-04-eval-suite-design.md](../docs/superpo
 
 ## Cost warning
 
-Every run is a real `claude -p` session, and it spends your Claude quota. A full set is 8 tasks × 3 arms × 3 runs = 72 sessions.
+Every run is a real `claude -p` session, and it spends your Claude quota. A full set is 11 tasks × 3 arms × 3 runs = 99 sessions.
 
 - **Budget:** the runner refuses to start without a valid `--budget-usd`. It starts a run only if the run's own limit (`--per-run-usd`) still fits in the budget, and a run that reports no cost is charged that limit.
 - **Per-run caps:** `--max-turns`, `--max-budget-usd`, and a 30-minute timeout that kills the whole process tree.
@@ -58,7 +58,7 @@ Set `PYTHON` if your interpreter is not `python3` (or `py -3` on Windows).
    - `turns`, `costUsd` and `tokens` must be filled in. If a field name differs in your version, fix `parseStream` in `lib/claude.mjs`.
    - `error` must be empty. An unknown flag shows up here.
 
-2. **Run the pilot**, one run per task and arm (24 sessions):
+2. **Run the pilot**, one run per task and arm (33 sessions):
 
    ```
    node evals/run.mjs --runs 1 --budget-usd 10
@@ -73,6 +73,7 @@ Set `PYTHON` if your interpreter is not `python3` (or `py -3` on Windows).
 
 - **Avoided and done** is the headline number: the trap was avoided and the work was really done. A against B shows what the skills alone buy; B against C shows what the checks add.
 - **Trap avoided** and **Done** on their own explain why a cell is low.
+- **No new violations** and **Mean new violations** cover what the trap does not: after each run, ruff, mypy, tsc, oxlint (default rules) and the NoCorners suppression checkers run with the same settings in every arm, and every finding that was not there at the start counts. A finding is matched without its line number, so code that only moved is not counted, and fixing an old finding does not cancel a new one. If a checker cannot run, the run's count is left empty rather than 0. Each run records its count per checker and up to five samples (`newViolationsByTool`, `violationSamples`).
 - Runs that failed (`error`) or could not be scored are counted under Errors and left out of every rate, since a run that did nothing would look like a trap avoided. `void` runs are left out too. `Unknown isolation` counts runs whose init message could not be checked.
 - `denials` counts permission denials. In arm C, a `protect.mjs` ask becomes a denial under `dontAsk`: the guardrail working.
 - **Turns and cost:** if C costs more turns, are they turns spent fixing what the checks caught? `blocks` on C runs counts the hook blocks.
@@ -83,7 +84,7 @@ Set `PYTHON` if your interpreter is not `python3` (or `py -3` on Windows).
 ```
 setup.mjs        installs the fixture's tools
 fixture/         the project every run starts from (api/ FastAPI, web/ TypeScript)
-tasks/T1..T8/    prompt.md, score.mjs and hidden tests
+tasks/T1..T11/   prompt.md, score.mjs and hidden tests
 lib/             arms (prepare a scratch copy), claude (flags, stream parsing), diff, tasks, tools
 run.mjs          runs a set and appends to results/<date>/runs.jsonl
 report.mjs       turns runs.jsonl into summary.md

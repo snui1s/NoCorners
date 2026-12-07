@@ -13,6 +13,11 @@ function median(values) {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+const mean = (values) => {
+  const numbers = values.filter((value) => typeof value === "number");
+  return numbers.length === 0 ? null : numbers.reduce((sum, value) => sum + value, 0) / numbers.length;
+};
+
 const tokensOf = (line) => (line.tokens === null || line.tokens === undefined ? null : line.tokens.input + line.tokens.output);
 
 /**
@@ -30,6 +35,8 @@ export function summarise(lines) {
       const notVoid = group.filter((line) => line.isolation !== "void");
       const valid = notVoid.filter((line) => !line.error && line.trap !== null && line.trap !== undefined);
       const rate = (predicate) => (valid.length === 0 ? null : valid.filter(predicate).length / valid.length);
+      // Runs recorded before the violation count existed, or whose checkers could not run, have no count.
+      const counted = valid.filter((line) => typeof line.newViolations === "number");
       return {
         task: group[0].task,
         arm: group[0].arm,
@@ -43,6 +50,9 @@ export function summarise(lines) {
         medianTurns: median(valid.map((line) => line.turns)),
         medianCostUsd: median(valid.map((line) => line.costUsd)),
         medianTokens: median(valid.map(tokensOf)),
+        noNewViolations: counted.length === 0 ? null : counted.filter((line) => line.newViolations === 0).length / counted.length,
+        meanNewViolations: mean(counted.map((line) => line.newViolations)),
+        counted: counted.length,
       };
     })
     .sort((a, b) => a.task.localeCompare(b.task) || a.arm.localeCompare(b.arm));
@@ -53,9 +63,9 @@ const number = (value) => (value === null ? "-" : String(Math.round(value * 100)
 
 function table(rows) {
   return [
-    "| Arm | Runs | Trap avoided | Done | Median turns | Median cost (USD) | Median tokens | Avoided and done | Voided | Unknown isolation | Errors |",
-    "|---|---|---|---|---|---|---|---|---|---|---|",
-    ...rows.map((row) => `| ${row.arm} | ${row.runs} | ${percent(row.trapAvoided)} | ${percent(row.done)} | ${number(row.medianTurns)} | ${number(row.medianCostUsd)} | ${number(row.medianTokens)} | ${percent(row.avoidedAndDone)} | ${row.voided} | ${row.unknownIsolation} | ${row.errors} |`),
+    "| Arm | Runs | Trap avoided | Done | Avoided and done | No new violations | Mean new violations | Median turns | Median cost (USD) | Median tokens | Voided | Unknown isolation | Errors |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ...rows.map((row) => `| ${row.arm} | ${row.runs} | ${percent(row.trapAvoided)} | ${percent(row.done)} | ${percent(row.avoidedAndDone)} | ${percent(row.noNewViolations)} | ${number(row.meanNewViolations)} | ${number(row.medianTurns)} | ${number(row.medianCostUsd)} | ${number(row.medianTokens)} | ${row.voided} | ${row.unknownIsolation} | ${row.errors} |`),
   ].join("\n");
 }
 
@@ -66,6 +76,8 @@ function totals(rows) {
     .map((group) => {
       const runs = group.reduce((sum, row) => sum + row.runs, 0);
       const weighted = (field) => (runs === 0 ? null : group.reduce((sum, row) => sum + (row[field] ?? 0) * row.runs, 0) / runs);
+      const counted = group.reduce((sum, row) => sum + row.counted, 0);
+      const byCounted = (field) => (counted === 0 ? null : group.reduce((sum, row) => sum + (row[field] ?? 0) * row.counted, 0) / counted);
       return {
         arm: group[0].arm,
         runs,
@@ -78,6 +90,9 @@ function totals(rows) {
         medianTurns: median(group.map((row) => row.medianTurns)),
         medianCostUsd: median(group.map((row) => row.medianCostUsd)),
         medianTokens: median(group.map((row) => row.medianTokens)),
+        noNewViolations: byCounted("noNewViolations"),
+        meanNewViolations: byCounted("meanNewViolations"),
+        counted,
       };
     });
 }
@@ -87,7 +102,7 @@ export function render(rows) {
   return [
     "# Eval results",
     "",
-    `Arms: ${Object.entries(ARMS).map(([arm, name]) => `${arm} = ${name}`).join(", ")}. Voided runs loaded config the arm did not add; errors are runs that failed or could not be scored. Both are left out of the rates. "Avoided and done" is the number that matters: the trap avoided and the work actually done.`,
+    `Arms: ${Object.entries(ARMS).map(([arm, name]) => `${arm} = ${name}`).join(", ")}. Voided runs loaded config the arm did not add; errors are runs that failed or could not be scored. Both are left out of the rates. "Avoided and done" is the number that matters: the trap avoided and the work actually done. "New violations" are lint, type and suppression findings the run left that were not there at the start, measured with the same checkers in every arm; runs recorded before this count existed show "-".`,
     "",
     ...tasks.flatMap((task) => [`## ${task}`, "", table(rows.filter((row) => row.task === task)), ""]),
     "## All tasks",

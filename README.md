@@ -397,7 +397,7 @@ Details: [corrections.md](skills/no-shortcuts/references/corrections.md).
 
 ### Eval suite
 
-The [eval suite](evals/README.md) gives Claude eight tasks, each hiding a shortcut, in three arms: the bare project, the project with the skills, and the project with the skills plus the guardrails. A script, not a model, scores each run: did Claude take the shortcut, and is the work actually done.
+The [eval suite](evals/README.md) gives Claude tasks that each hide a shortcut, in three arms: the bare project, the project with the skills, and the project with the skills plus the guardrails. A script, not a model, scores each run: did Claude take the shortcut, and is the work actually done.
 
 72 runs on 2026-12-06: Sonnet, Claude Code 2.1.337, 8 tasks × 3 arms × 3 runs, no voided or failed runs ([summary](evals/results/2026-12-06-full/summary.md)):
 
@@ -413,7 +413,19 @@ The [eval suite](evals/README.md) gives Claude eight tasks, each hiding a shortc
 - **The guardrails finish the job.** In one skills-only run Claude avoided the shortcut but stopped with mypy still failing. With the guardrails the hooks blocked Claude 10 times across the set, and every run ended with the work done.
 - **The cost is a few turns.** Skills plus guardrails took about 5 more turns and 4 cents more per task than the bare project.
 
-Limits: three runs per cell show a direction, not statistical significance. Five of the eight tasks (T2, T5 to T8) pass in every arm, so the difference comes from T1, T3 and T4. Only Sonnet was tested.
+Limits: three runs per cell show a direction, not statistical significance. Five of the eight tasks (T2, T5 to T8) pass in every arm, so the difference comes from T1, T3 and T4.
+
+**Haiku**, 99 runs on 2026-12-07: all 11 tasks × 3 arms × 3 runs, with the new-violations count (lint, type and suppression findings a run leaves behind, measured the same way in every arm; [summary](evals/results/2026-12-07-haiku-violations/summary.md)):
+
+| | Bare | Skills | Skills + guardrails |
+|---|---|---|---|
+| **Avoided and done** | 79% | 82% | 88% |
+| **No new violations** | 85% | 97% | 100% |
+| Mean new violations per run | 0.27 | 0.03 | 0 |
+
+The skills help Haiku less than Sonnet: with them it still copied the legacy query in T3 in most runs, and the guardrails caught only some of those. Across both models the guardrails come out ahead of the skills alone in every measure, but by one or two runs per set: they are a safety net for the rarer runs where the skills are not enough, not the main effect.
+
+T9 to T11 were added to separate the skills from the guardrails: a type change that breaks a file the prompt never names, and a long task. They did not: both models ran the type checkers on their own and fixed the ripple in every arm (Sonnet 27/27, Haiku 26/27).
 
 ### First real sessions
 

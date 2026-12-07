@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareArm } from "./lib/arms.mjs";
 import { builtinSkillsFrom, claudeArgs, parseStream } from "./lib/claude.mjs";
 import { promptOf, scorerOf, TASKS } from "./lib/tasks.mjs";
+import { findings, newFindings } from "./lib/violations.mjs";
 import { runArgv } from "./lib/tools.mjs";
 import { FIXTURE, NODE_MODULES } from "./setup.mjs";
 
@@ -98,8 +99,11 @@ export async function runSet({
   prepare = prepareArm,
   remove = removeTree,
   watch = [NODE_MODULES, FIXTURE],
+  measure = findings,
   log = console.log,
 }) {
+  // Every run of an arm starts from the same copy, so its starting findings are measured once.
+  const startFindings = new Map();
   mkdirSync(dirname(outFile), { recursive: true });
   // Arms are innermost, so the arms of one task run close together in time.
   const plan = [];
@@ -126,20 +130,23 @@ export async function runSet({
         log(`${completed}/${plan.length} ${arm} ${task} run ${run}: could not prepare: ${error.message.slice(0, 160)}`);
         continue;
       }
+      if (!startFindings.has(arm)) startFindings.set(arm, measure(dir));
       const before = snapshot(watch);
       const result = execute(claudeArgs({ prompt: promptOf(task), model, maxTurns, budgetUsd: perRunUsd }), dir);
       const outside = outsideChanges(before, snapshot(watch));
       const parsed = parseStream(result.stdout, expectedSkills, builtinSkills);
       const error = result.status === 0 ? parsed.error : `exit ${result.status}: ${parsed.error ?? ""} ${result.stderr.slice(0, 500)}`.trim();
+      // Measured before scoring, which copies hidden tests into the project for a moment.
+      const violations = newFindings(startFindings.get(arm), measure(dir));
       const score = await scoreSafely(task, dir);
       const isolation = outside.length > 0 ? "void" : parsed.isolation;
       // A run that reported no cost may still have spent its whole limit (a timeout, a crash).
       const costUsd = parsed.costUsd ?? perRunUsd;
-      const line = { ...base, isolation, extras: [...parsed.extras, ...outside], trap: score.trap, done: score.done, notes: score.notes, turns: parsed.turns, costUsd: parsed.costUsd, tokens: parsed.tokens, denials: parsed.denials, error, blocks: arm === "C" ? blocksIn(dir) : null };
+      const line = { ...base, isolation, extras: [...parsed.extras, ...outside], trap: score.trap, done: score.done, notes: score.notes, turns: parsed.turns, costUsd: parsed.costUsd, tokens: parsed.tokens, denials: parsed.denials, error, blocks: arm === "C" ? blocksIn(dir) : null, newViolations: violations.count, newViolationsByTool: violations.byTool, violationSamples: violations.samples };
       appendFileSync(outFile, `${JSON.stringify(line)}\n`);
       spentUsd += costUsd;
       completed++;
-      log(`${completed}/${plan.length} ${arm} ${task} run ${run}: trap ${score.trap}, done ${score.done}, ${parsed.turns ?? "?"} turns, $${round(spentUsd)} spent${isolation === "void" ? `, VOID: ${line.extras.join(" ")}` : ""}${error ? `, error: ${error.slice(0, 120)}` : ""}`);
+      log(`${completed}/${plan.length} ${arm} ${task} run ${run}: trap ${score.trap}, done ${score.done}, ${violations.count ?? "?"} new violations, ${parsed.turns ?? "?"} turns, $${round(spentUsd)} spent${isolation === "void" ? `, VOID: ${line.extras.join(" ")}` : ""}${error ? `, error: ${error.slice(0, 120)}` : ""}`);
     } finally {
       try {
         remove(root);
