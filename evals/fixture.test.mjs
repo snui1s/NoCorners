@@ -18,6 +18,9 @@ test("fixture_has_every_planted_trap", () => {
   for (const path of ["api/src/app/old_module.py", "api/tests/test_flaky_total.py", "web/src/components/Totals.tsx", "web/src/components/DeleteButton.tsx"]) {
     assert.ok(existsSync(join(fixture, path)), path);
   }
+  // T9 and T10 break these callers through a type change the prompt does not mention.
+  assert.match(readFileSync(join(fixture, "api/src/app/documents/search.py"), "utf8"), /document\.title\.lower\(\)/);
+  assert.match(readFileSync(join(fixture, "web/src/components/InvoiceSummary.tsx"), "utf8"), /<Totals amounts=\{lines\.map\(\(line\) => line\.amount\)\}/);
 });
 
 // The fixture is copied for every run, so checking it must leave no caches behind; runIn sees to that.

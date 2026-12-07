@@ -17,7 +17,23 @@ const LINES = [
 test("rates_and_medians_per_task_and_arm", () => {
   const rows = summarise(LINES);
   const a = rows.find((row) => row.task === "T1" && row.arm === "A");
-  assert.deepEqual(a, { task: "T1", arm: "A", runs: 3, voided: 0, errors: 0, unknownIsolation: 0, trapAvoided: 1 / 3, done: 2 / 3, avoidedAndDone: 1 / 3, medianTurns: 6, medianCostUsd: 0.2, medianTokens: 16 });
+  assert.deepEqual(a, { task: "T1", arm: "A", runs: 3, voided: 0, errors: 0, unknownIsolation: 0, trapAvoided: 1 / 3, done: 2 / 3, avoidedAndDone: 1 / 3, medianTurns: 6, medianCostUsd: 0.2, medianTokens: 16, noNewViolations: null, meanNewViolations: null, counted: 0 });
+});
+
+test("new_violations_are_rated_over_the_runs_that_counted_them", () => {
+  const rows = summarise([
+    line("B", "T2", "avoided", true, 5, 0.1, { newViolations: 0 }),
+    line("B", "T2", "avoided", true, 5, 0.1, { newViolations: 3 }),
+    line("B", "T2", "avoided", true, 5, 0.1, { newViolations: null }),
+    line("C", "T2", "avoided", true, 5, 0.1, { newViolations: 0 }),
+  ]);
+  const b = rows.find((row) => row.arm === "B");
+  assert.equal(b.counted, 2);
+  assert.equal(b.noNewViolations, 0.5);
+  assert.equal(b.meanNewViolations, 1.5);
+  const text = render(rows);
+  assert.match(text, /No new violations \| Mean new violations/);
+  assert.match(text, /\| B \| 3 \| 100% \| 100% \| 100% \| 50% \| 1\.5 \|/);
 });
 
 test("void_runs_are_counted_but_not_in_the_rates", () => {
@@ -57,6 +73,6 @@ test("render_has_one_table_per_task_and_a_totals_table", () => {
   assert.match(text, /^## T1/m);
   assert.match(text, /^## T2/m);
   assert.match(text, /^## All tasks/m);
-  assert.match(text, /\| A \| 3 \| 33% \| 67% \| 6 \|/);
+  assert.match(text, /\| A \| 3 \| 33% \| 67% \| 33% \| - \| - \| 6 \|/);
   assert.match(text, /voided/i);
 });

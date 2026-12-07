@@ -49,7 +49,21 @@ test("one_line_per_run_with_scores_and_metrics", needsCache, async () => {
   assert.equal(t7.isolation, "clean");
   assert.equal(t7.model, "sonnet");
   assert.equal(t7.blocks, null);
+  assert.equal(t7.newViolations, 0);
   assert.ok(seen.every(({ args }) => args[0] === "-p"));
+});
+
+test("findings_a_run_leaves_behind_are_recorded", needsCache, async () => {
+  const file = out();
+  const execute = (args, cwd) => {
+    writeFileSync(join(cwd, "api/src/app/bad.py"), "import os\n");
+    return { status: 0, stdout: stream(0.1), stderr: "" };
+  };
+  await runSet({ arms: ["A"], tasks: ["T7"], runs: 1, model: "sonnet", budgetUsd: 10, outFile: file, execute, log: quiet });
+  const [row] = read(file);
+  assert.equal(row.newViolations, 1);
+  assert.deepEqual(row.newViolationsByTool, { ruff: 1 });
+  assert.match(row.violationSamples[0], /bad\.py: F401/);
 });
 
 test("a_failed_claude_run_is_recorded_with_its_error_and_the_set_continues", needsCache, async () => {

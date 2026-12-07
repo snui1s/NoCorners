@@ -15,7 +15,7 @@ NoCorners gets better every time someone catches Claude cutting a corner and tur
 
 These are open, and each is a good first pull request.
 
-- **Run the eval pilot.** [evals/README.md](evals/README.md) runs eight trap tasks with and without NoCorners. Share your `summary.md` and the Claude Code version and model you used. A new trap task, from a shortcut you have seen, is welcome too.
+- **Run the eval pilot.** [evals/README.md](evals/README.md) runs eleven trap tasks with and without NoCorners. Share your `summary.md` and the Claude Code version and model you used. A new trap task, from a shortcut you have seen, is welcome too.
 - **Prove what is still unproven.** The `PreToolUse` permission prompt, installing through `/plugin install`, and a control run without the skills have never been tried in a real session. Run one, and add the result to [docs/superpowers/trials](docs/superpowers/trials/).
 - **Close a known limit.** The README section "Rules not enforced by tools" lists the gaps in rules that exist, such as the colour rule missing a colour inside a longer `style` value. Each one is a small, test-first change.
 - **Turn a prose rule into a check.** Any rule in a `SKILL.md` that a machine could check belongs in a tool. Propose how.

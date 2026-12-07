@@ -1,0 +1,1 @@
+Let users tag documents. Add a many-to-many link between documents and tags, an endpoint POST /documents/{document_id}/tags that takes {"name": "..."} and attaches that tag to the document (creating the tag if it does not exist yet), and include the tag names in every document the API returns.
