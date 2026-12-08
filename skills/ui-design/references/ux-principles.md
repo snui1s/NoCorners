@@ -17,7 +17,7 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 
 34. **Leading the Eye** *(guideline)*:
     * Reading and data pages follow an F-pattern: content and actions aligned left.
-    * Landing pages follow a Z-pattern, ending on the call to action.
+    * Landing pages follow a Z-pattern across the whole page: the hero first, the closing section (rule 59) ending on the call to action. Inside the hero, rule 56 sets where the headline and the primary button go.
     * Lead the eye with whitespace and alignment, not with decorative arrows.
 
 ## Part 7: Cognitive Load & Decisions
@@ -27,7 +27,8 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 
 36. **Chunking:**
     * Split long forms into steps of 3–4 fields, or into groups with a heading and whitespace between them.
-    * Group with whitespace, not with borders. At most one level of bordered container; no card inside a card.
+    * Inside a container, group with whitespace, not with borders. At most one level of bordered container; no card inside a card. Separating the container itself from the page is rule 44.
+    * A card is for something that can be pressed, that floats, or that is a separate unit of data. Everything else sits on the page, grouped by whitespace or a hairline divider.
 
 37. **Progressive Disclosure:**
     * Show what most users need now. Put advanced settings and rare details behind an "Advanced" toggle or an accordion.
@@ -73,7 +74,7 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
       1. **Ideal:** normal data.
       2. **Empty:** a short explanation and an action to start (a light illustration is optional).
       3. **Loading:** a skeleton the size of the real content (rules 29, 30).
-      4. **Partial / edge:** long text uses `truncate` or `line-clamp` with the full text still reachable; images have a fallback; one item and many items both look right.
+      4. **Partial / edge:** long text uses `truncate` or `line-clamp` with the full text still reachable (Thai needs room for its marks, see [thai-text](thai-text.md)); numbers in the millions fit their column; images have a fallback; one item and many items both look right.
       5. **Error:** what went wrong and how to fix it, with a retry action, announced with `role="alert"`.
 
 46. **Prevent Errors Before Reporting Them:**
@@ -90,7 +91,8 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 ## Part 11: Microcopy & Scannability
 
 48. **Action-Oriented Labels:**
-    * A button names its result: "Save changes", "Create project". Not "OK", "Submit" or "Yes".
+    * A button names its result: "Save changes", "Create project". Not "OK", "Submit", "Yes", "Get Started" or "Learn More".
+    * A marketing headline says what the product does, for whom, with a concrete noun or number. "Build the future of work" and "Scale without limits" say nothing.
 
 49. **Front-Load Text:**
     * Put the key words first in headings, labels, list items and error messages. Readers scan the first two or three words of each line ("Password too short", not "The password you entered is too short").

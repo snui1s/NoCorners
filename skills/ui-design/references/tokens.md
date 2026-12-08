@@ -20,9 +20,12 @@ Components then use `bg-brand`, `text-ink`, `rounded-md`.
 
 - Every colour, radius, shadow and duration is a token. A component with `bg-[#fff]`, `rounded-[7px]` or `style={{ color: "#fff" }}` is a bug (the `no-hardcoded-colour-in-classname` rule reports it).
 - Define light and dark values for each colour token; dark mode follows the system and can be overridden with a `data-theme` attribute.
-- Neutral greys carry a slight tint; no pure `#808080`.
+- Neutral greys carry a slight tint; no pure `#808080`. Text and the page background are not pure `#000` or `#FFF` either; a card surface may be white against a tinted page (rule 51).
 - Status colours (ok, warn, bad) meet contrast on both surfaces and always come with an icon or text.
 - Spacing follows a 4px grid.
+- A nested container's radius is the inner radius token plus the padding, as `calc(var(--r-md) + 12px)` (craft rule 21), so it matches no single token and needs none.
+- Easing and durations are tokens too, for example `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` and `--motion-press: 150ms`. UI movement uses them, not the browser default `ease` or `linear`, and not a literal `150ms` in a component.
+- The values in the craft guidelines are token values. Define a hairline border as `--border-subtle` (`rgba(0, 0, 0, 0.08)` light, `rgba(255, 255, 255, 0.1)` dark), and name the durations of the shake and slide rules. A component never types `rgba(...)` or a duration itself.
 - Need a new colour? Add the token for both themes, check contrast, then use it. Do not tint a component locally.
 - A scrim or overlay uses a token or `color-mix` of tokens.
 - Buttons come from one shared style module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area). A new variant goes in that module.

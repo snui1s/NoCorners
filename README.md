@@ -340,17 +340,17 @@ Decide how it looks from tokens and craft rules, not per-component guesses.
 **Core rules**
 
 - Colours, radii, shadows and motion durations come from tokens. Never write a literal colour or radius in a component (`color-mix(... var(--x) ...)` is fine).
-- Style with Tailwind utilities in the component. Do not add CSS files or class rules.
+- Style with Tailwind utilities in the component. Do not add CSS files or class rules; the few global rules the craft guidelines need go once in `globals.css`, inside `@layer base`.
 - Use one shared set of button styles; do not invent a new button look.
 - Before styling, read the project's token file and look at two existing screens.
 - Text contrast is at least 4.5:1 in light and dark. Touch targets are at least 44x44px. Every focusable element has a visible focus ring. Respect reduced motion.
 - Design phone first, then widen.
 - Never convey state by colour alone; add an icon or text.
-- Thai text: set `lang="th"`, use a Thai-capable font (for example Noto Sans Thai) with a Latin font for English and digits, load fonts through `next/font`, give Thai more line height than Latin, and check tone marks are not clipped.
+- Thai text: set `lang="th"`, load Thai fonts through `next/font`, and give Thai about 1.6 line height (1.7 for a looped font); marks stack 1.4–1.8em tall depending on the font. Use a looped font for long reading and a loopless one for headings and UI, check Latin and Thai sizes match (`size-adjust`), and use `text-wrap: balance` on wrapping headings. Details: [thai-text](skills/ui-design/references/thai-text.md).
 
 Details in `references/`: [tokens](skills/ui-design/references/tokens.md), [responsive](skills/ui-design/references/responsive.md), [accessibility](skills/ui-design/references/accessibility.md).
 
-- **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`). Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area).
+- **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`), and text and the page background are not pure `#000` or `#FFF`. Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Easing and durations are tokens too, including the values the craft guidelines give (a hairline border is `--border-subtle`, not a typed `rgba(...)`); a nested container's radius is the inner token plus the padding. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area).
 - **Responsive:** name the screen variants once (phone, tablet, wide) plus `touch:` for coarse pointers. Inputs are at least 16px on touch screens so iOS does not zoom. No fixed widths that overflow 360px. Large headings and gaps start at phone size and grow with `clamp()` or screen variants. Tables become cards or scroll inside their own box. Reserve space to avoid layout shift. Dialogs fit the viewport.
 - **Accessibility:** use the right element first and add `role` or `aria-*` only when needed. Icon-only buttons have an `aria-label`, and toggles use `aria-pressed`. Use native `<dialog>` with `showModal()`. Errors use `role="alert"` and passive status uses `role="status"`. Turn off animation under `prefers-reduced-motion`.
 
@@ -383,6 +383,20 @@ The 19 rules: 31 One Primary Action per View · 32 The Squint Test · 33 Type Sc
 
 Rule 44 narrows rule 25: layered shadows stay faint, in light mode only, on floating layers (dropdowns, dialogs, toasts).
 
+### The 13 visual identity rules ([visual-identity.md](skills/ui-design/references/visual-identity.md))
+
+For new products, new screens and landing pages. In an existing project the project's own look wins; Claude does not restyle it to apply these. Start with rule 60: pick one direction (product, editorial, utilitarian or warm/tactile) and say it in a line.
+
+| Work | Section |
+|---|---|
+| Fonts, colour ends, gradients, display type, spacing rhythm, decoration | Part 12: Identity (rules 50-55) |
+| Hero, bento grid, section breaks, closing section | Part 13: Landing Pages & Marketing (rules 56-59, guidelines; the product direction) |
+| Choosing a direction, a signature detail, real copy and data | Part 14: Direction & Honesty (rules 60-62; 60 and 61 are guidelines) |
+
+The 13 rules: 50 Type Pairing · 51 Tinted Ends · 52 No Decorative Gradients or Glow · 53 Display Type Setting (Latin only) · 54 Rhythm By Role · 55 No Filler Decoration · 56 Asymmetric Hero · 57 Purposeful Bento Grid · 58 Section Transitions · 59 Closing Section · 60 Aesthetic Direction · 61 Signature Moment · 62 Honest Copy & Data
+
+Rule 53 sets display headings tighter than rule 11 on purpose, for Latin text only; rule 51 allows a white card on a tinted page. The same idea adds marketing headline copy to rule 48 and an easing token to the token rules.
+
 ---
 
 ## Rules not enforced by tools
@@ -395,7 +409,7 @@ These live only in the skills. A machine cannot check them yet, so they rely on 
 - Staying inside the request, new dependencies, and when an ADR is needed.
 - N+1 queries, pagination limits and missing indexes.
 - Route protection and caching choices in Next.js.
-- UI judgement, for a reviewer (person or LLM) with the screen in front of them: the squint test and hierarchy (rules 32, 33), leading the eye with F and Z patterns (34), 60-30-10 (42), optical alignment (23), one primary action (31), action labels and front-loaded text (48, 49), and `tabular-nums` on numbers that change (27, which a script cannot tell apart from static numbers). Touch target size is checked by the Playwright test in [frontend-react testing](skills/frontend-react/references/testing.md), not by lint, because buttons get their size in too many ways for a class-name check.
+- UI judgement, for a reviewer (person or LLM) with the screen in front of them: the squint test and hierarchy (rules 32, 33), leading the eye with F and Z patterns (34), 60-30-10 (42), optical alignment (23), one primary action (31), action labels and front-loaded text (48, 49), the visual identity rules (50-62: whether a screen looks like the template average is a judgement, though the fonts and the gradients could become lint rules), and `tabular-nums` on numbers that change (27, which a script cannot tell apart from static numbers). Touch target size is checked by the Playwright test in [frontend-react testing](skills/frontend-react/references/testing.md), not by lint, because buttons get their size in too many ways for a class-name check.
 - Known limits of rules that do exist: the structure test treats a receiver as a database session only when it is annotated with a `Session` type or named `db`, `db_session` or `session`, so a session under another name, or one reached through an attribute (`self.db.get`), passes; `check-public-env.mjs` judges a name by its last word, so a secret named like a setting (`NEXT_PUBLIC_STRIPE_KEY`) passes; the colour rule does not see class strings or colours kept in constants, nor a colour inside a longer `style` value such as `border: "1px solid #ccc"` (only a value that is itself a colour), and palette classes only with `forbidPalette`; the fetch rules see `fetch`, `window.fetch`, `globalThis.fetch` and `self.fetch`, not a copy kept in a variable; `no-unneeded-use-client` is a heuristic; the colour rule lets radii of three or more digits through (for example `rounded-[100px]`), as a pill idiom; the TypeScript suppression checker reads lines with a simple scanner, so a regex literal containing `//` or a quote can hide a later `as any` or comment on the same line (`as any` is also caught by anti-slop's `require-safety-comment-for-type-assertion`).
 
 ## Corrections become checks
@@ -471,7 +485,7 @@ skills/
   backend-fastapi/    SKILL.md, references/{layers,access-control,errors,jobs,migrations,testing,security,performance}.md
   frontend-react/     SKILL.md, references/{components,data-and-state,security,testing}.md
   frontend-nextjs/    SKILL.md, references/{structure,security,app-router}.md
-  ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles}.md
+  ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles,visual-identity,thai-text}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
 evals/                        the eval suite: fixture, 8 trap tasks, runner and report (see evals/README.md)
 docs/superpowers/             design, plan, trial notes
