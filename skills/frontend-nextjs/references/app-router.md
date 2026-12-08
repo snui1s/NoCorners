@@ -25,5 +25,5 @@ Rules whatever the version:
 
 - Images through `next/image` with width and height (or `fill` inside a sized box), so the page does not jump.
 - Fonts through `next/font`, which self-hosts them; no runtime request to a font CDN.
-- Heavy client-only libraries (PDF viewers, editors, charts) load with a dynamic `import()` inside the component that needs them, so other pages do not pay for them.
+- Heavy client-only libraries load with a dynamic `import()`, as in [frontend-react components](../../frontend-react/references/components.md).
 - Keep `"use client"` at the leaves (see [structure.md](structure.md)); every client component adds to the bundle.

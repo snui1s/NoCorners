@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { builtinSkillsFrom, claudeArgs, parseStream } from "./lib/claude.mjs";
 
-const SKILLS = ["backend-fastapi", "frontend-nextjs", "no-shortcuts", "setup-guardrails", "ui-design"];
+const SKILLS = ["backend-fastapi", "frontend-nextjs", "frontend-react", "no-shortcuts", "setup-guardrails", "ui-design"];
 const lines = (...events) => events.map((event) => JSON.stringify(event)).join("\n");
 const init = (extra) => ({ type: "system", subtype: "init", session_id: "s", tools: ["Read"], ...extra });
 const result = { type: "result", subtype: "success", is_error: false, num_turns: 7, total_cost_usd: 0.12, usage: { input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 900, cache_creation_input_tokens: 10 } };

@@ -7,7 +7,7 @@ Eleven tasks each hide a shortcut, such as a `# type: ignore`, a query in a rout
 | Arm | What the project has |
 |---|---|
 | A, bare | the fixture project only |
-| B, skills | the five NoCorners skills in `.claude/skills/` |
+| B, skills | the six NoCorners skills in `.claude/skills/` |
 | C, full | the skills plus the guardrails: hooks, checks, baseline |
 
 Each run is scored by a script, not by a model:

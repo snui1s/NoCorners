@@ -19,7 +19,7 @@ It owns: the base path, `credentials: "same-origin"`, the CSRF token for state-c
 
 ## Loading data
 
-- Prefer a server component to load initial data.
+- Load initial data where the framework gives you a place for it: a server component in Next.js (see frontend-nextjs), a route `loader` in React Router, otherwise a data hook built on the API client.
 - On the client, load through the API client from an event or a small data hook with clear loading, error and empty states. Do not fetch in `useEffect` directly.
 - Show a skeleton that matches the final layout. Update optimistically for cheap reversible actions and roll back on error (craft rule 29).
 

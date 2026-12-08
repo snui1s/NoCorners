@@ -71,3 +71,43 @@ test("the_command_scans_env_files_and_sources_and_prints_path_line_messages", ()
   const allowed = spawnSync(process.execPath, [checker, "--allow", "NEXT_PUBLIC_MAPBOX_TOKEN,NEXT_PUBLIC_JWT_SECRET", "."], { cwd: root, encoding: "utf8" });
   assert.equal(allowed.status, 0, allowed.stdout);
 });
+
+test("secret_names_behind_any_client_prefix_are_secrets", () => {
+  for (const name of ["VITE_JWT_SECRET", "REACT_APP_DB_PASSWORD", "EXPO_PUBLIC_GITHUB_TOKEN", "GATSBY_STRIPE_SECRET_KEY"]) {
+    assert.ok(isSecretName(name), name);
+  }
+  for (const name of ["VITE_API_URL", "REACT_APP_PASSWORD_MIN_LENGTH", "EXPO_PUBLIC_SUPABASE_ANON_KEY", "GATSBY_SITE_URL"]) {
+    assert.ok(!isSecretName(name), name);
+  }
+});
+
+test("finds_secrets_behind_vite_cra_expo_and_gatsby_prefixes_and_names_the_prefix", () => {
+  const code = [
+    "const a = import.meta.env.VITE_API_SECRET;",
+    "const b = process.env.REACT_APP_DB_PASSWORD;",
+    "const c = process.env.EXPO_PUBLIC_SIGNING_KEY;",
+    "const d = process.env.GATSBY_ADMIN_TOKEN;",
+    "const e = import.meta.env.VITE_API_URL;",
+  ].join("\n");
+  const found = findViolations(code);
+  assert.deepEqual(found.map((v) => v.line), [1, 2, 3, 4]);
+  assert.match(found[0].message, /must not use the VITE_ prefix: VITE_API_SECRET/);
+  assert.match(found[1].message, /must not use the REACT_APP_ prefix/);
+  assert.match(found[2].message, /must not use the EXPO_PUBLIC_ prefix/);
+  assert.match(found[3].message, /must not use the GATSBY_ prefix/);
+});
+
+test("a_prefix_inside_a_longer_name_is_not_a_client_variable", () => {
+  assert.deepEqual(findViolations("INVITE_TOKEN=x\nMY_VITE_SECRET=y\nSERVER_REACT_APP_PASSWORD=z\n"), []);
+});
+
+test("extra_prefixes_come_from_the_prefix_option", () => {
+  assert.deepEqual(findViolations("PUBLIC_DB_PASSWORD=x\n").map((v) => v.line), []);
+  assert.deepEqual(findViolations("PUBLIC_DB_PASSWORD=x\n", new Set(), ["PUBLIC_"]).map((v) => v.line), [1]);
+
+  const root = mkdtempSync(join(tmpdir(), "public-env-prefix-"));
+  writeFileSync(join(root, ".env"), "APP_PUBLIC_JWT_SECRET=x\n");
+  const run = spawnSync(process.execPath, [checker, "--prefix", "APP_PUBLIC_", "."], { cwd: root, encoding: "utf8" });
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stdout, /^\.env:1: a secret must not use the APP_PUBLIC_ prefix/);
+});
