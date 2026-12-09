@@ -40,7 +40,7 @@ If an item fails in your code, fix it before you reply. Do not print the checkli
 12. Fits a 360px screen: large type and gaps grow with `clamp()` or screen variants (rule 20).
 13. Tokens and elevation: no raw colour values. Light mode separates layers with surface contrast and a hairline border; a faint layered shadow only on floating layers (dropdown, dialog, toast), never a default `shadow-lg` on cards. Dark mode lightens higher surfaces (rules 22, 24–26, 44).
 14. New screens and products only: a direction chosen; fonts paired, not Inter or the system font alone; no pure `#000`/`#FFF` text or page; no decorative gradient or glow; no filler decoration or fake window frame; specific copy, with numbers and names real or marked as sample (rules 50–52, 55, 60, 62).
-15. Motion added or changed: reduced motion handled in tiers, not one `animation: none` rule; only `transform` and `opacity` animate; durations are tokens in the 100–250ms band for a response; exits are shorter than entrances (rules 63, 68, 73, 74).
+15. Motion added or changed: reduced motion handled in tiers, not one `animation: none` rule; movement uses `transform` and `opacity` (never `top`, `left`, `width`, `height` or `box-shadow` directly); durations are tokens in the 100–250ms band for a response; exits are shorter than entrances (rules 63, 68, 73, 74).
 
 ## Craft guidelines (30 rules)
 

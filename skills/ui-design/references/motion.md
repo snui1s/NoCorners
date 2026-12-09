@@ -21,7 +21,7 @@ The reduced-motion tiers and the performance rules are written from [iart-ai/web
 
 66. **JS-Driven Motion:**
     * CSS cannot gate canvas, WebGL or an animation library. Read `matchMedia("(prefers-reduced-motion: reduce)")` and listen for its `change` event, since people switch the setting without reloading.
-    * Render the first pass with motion on and sync in an effect, so server and client markup match.
+    * Render the first pass static, so server and client markup match and nobody who asked for less motion sees a frame of it. Start the motion in an effect once `reduce` is known to be false.
 
 67. **Pause For Long Motion** *(guideline)*:
     * Anything that moves by itself for more than 5 seconds (carousel, marquee, looping video) has a visible pause control. This holds even when reduced motion is off (WCAG 2.2.2).
@@ -33,7 +33,7 @@ The reduced-motion tiers and the performance rules are written from [iart-ai/web
 
 69. **Layout Change By Transform:**
     * Move or resize with `transform`. When the real layout changes (reorder, expand, move to another container), use FLIP: measure before, change the layout, measure after, start from the inverse transform and animate to none. `scale` stretches text, so use FLIP when content must stay crisp.
-    * For `height: auto` where `interpolate-size` is not available, animate a grid row from `0fr` to `1fr`; the content needs `overflow: hidden` and `min-height: 0`.
+    * For `height: auto`, rule 5 (`interpolate-size`) covers an accordion; where that is not available, animate a grid row from `0fr` to `1fr`; the content needs `overflow: hidden` and `min-height: 0`.
 
 70. **Reads Before Writes:**
     * In script, read layout values (`getBoundingClientRect`, `offsetWidth`) for all elements first, then write styles. A read after a write forces layout, and in a loop it forces layout again on every pass.
@@ -47,7 +47,8 @@ The reduced-motion tiers and the performance rules are written from [iart-ai/web
 ## Part 17: Timing & State
 
 73. **Duration Bands:**
-    * A response to a click or tap runs 100–250ms; past about 400ms it feels slow (rule 40). Larger movements may take longer, but a page-entrance reveal still stays near 600ms or less. Name each duration as a token (`--motion-press`, `--motion-ui`, `--motion-enter`); a component does not type a literal.
+    * A response to a click or tap runs 100–250ms; past about 400ms it feels slow (rule 40). Larger movements may take longer, but a page-entrance reveal still stays near 600ms or less. Name each duration as a token (`--motion-press`, `--motion-ui`, `--motion-enter`, `--motion-exit`, `--motion-reveal`); a component does not type a literal.
+    * Do not hold readable content back behind a scroll reveal or a long stagger. Tie a reveal to scroll position, not to a delay after arrival; keep stagger steps to 30–50ms and cap the whole sequence under about 300ms, so nobody waits for text.
 
 74. **Enter Slower Than Exit:**
     * Things arrive with `ease-out` and leave with `ease-in`, and leaving is shorter (about two thirds of the entrance). Arrival can be seen; leaving should get out of the way.
