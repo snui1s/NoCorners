@@ -18,9 +18,13 @@ Everything in [frontend-react](../frontend-react/SKILL.md) applies: one API clie
 ## Adding a page: checklist
 
 1. Route in `app/` (a `page.tsx`, with a `layout.tsx` only if it shares chrome). Keep the page a server component that composes components.
-2. `loading.tsx` with a skeleton shaped like the page, `error.tsx`, and `notFound()` for a missing resource.
+2. `loading.tsx` with a skeleton shaped like the page, `error.tsx`, and `notFound()` for a missing resource. A new app also needs the files no page imports: `not-found.tsx`, `global-error.tsx` and an icon (see below).
 3. Title and description through `metadata` or `generateMetadata`.
 4. The rest of the [frontend-react checklist](../frontend-react/SKILL.md#adding-a-screen-checklist): feature components, the API client, tokens, a test, the project check.
+
+## Finishing a new site or app
+
+Before you say it is done, run the [launch checklist](references/launch.md): the 404, error and icon files, a share image, titles and descriptions, and a default `next build`. List each item that does not exist and why. A tool checks the first four (`check-route-files.mjs` in setup-guardrails), but it cannot check the rest, and it cannot check what you did not think to ask.
 
 ## Never
 
