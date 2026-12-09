@@ -206,6 +206,8 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - No `as unknown as T`.
 - The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji), also inside multi-line `/* ... */` comments.
 
+**Route files checker** (`tools/guardrails/typescript/check-route-files.mjs`): the files a Next.js app is missing, which no lint rule can see. By default `not-found`, `error`, `global-error` and an `icon` (an `icon.svg` or `icon.png` in the App Router folder, or `public/favicon.ico`); a missing one is one line against the app's `layout`, with what to add. `--require apple-icon,opengraph-image,robots,sitemap,manifest,loading` adds opt-in names for a public site and `--skip NAME` drops a default that does not apply. It finds `app` or `src/app` (a monorepo too) and ignores a folder with no App Router layout. Runs in `fullCheck`.
+
 **Public env checker** (`tools/guardrails/typescript/check-public-env.mjs`): a client-side variable whose name ends in a secret word (`SECRET`, `PASSWORD`, `TOKEN`, `PRIVATE_KEY`, `SERVICE_ROLE_KEY`, `DATABASE_URL` and similar), in a `.env*` file or in code. Client-side means a prefix the framework inlines into the browser bundle: `NEXT_PUBLIC_` (Next.js), `VITE_` (Vite and React Router, Vite's default `envPrefix`), `REACT_APP_` (Create React App), `EXPO_PUBLIC_` (Expo) and `GATSBY_` (Gatsby). A custom Vite `envPrefix` goes in `--prefix`. It judges the last word after the prefix, so `NEXT_PUBLIC_PASSWORD_MIN_LENGTH` passes. A name that is public by design goes in `--allow`. Runs in `fullCheck`.
 
 **anti-slop** (`tools/oxlint/anti-slop/`): 18 generic rules, plus `oxc/no-accumulating-spread`, which ships with Oxlint.

@@ -27,6 +27,7 @@ Work is finished only when all of these hold, with evidence from this session:
 - The project's full check passes (lint, types, tests), run after the last edit.
 - New behaviour has a test that failed before the change. A bug fix has a test that reproduces the bug.
 - Nothing was suppressed, skipped or loosened to get there (see the main rules).
+- For something new (a site, a page, a feature), the missing parts were listed, not only the present ones. Write down what a finished version of that kind of thing has, check each item exists, and say which do not. Checking only what you wrote cannot find what you left out.
 - The final message lists the files changed and why, one line each, and anything left open: a check that could not pass, a question for the user, a problem noticed elsewhere.
 
 If one of these cannot be met, say which and why. Do not call the work done.

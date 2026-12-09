@@ -12,6 +12,7 @@ Decide how it looks from tokens and craft rules, not from per-component guesses.
 1. Read the project's token file (for example `globals.css`) and its shared button styles. Use what exists; add a token only when nothing fits.
 2. Look at two existing screens first so the new one matches.
 3. A new product or screen has no look to match: pick a direction first (rule 60 in [visual-identity](references/visual-identity.md)).
+4. A new site is more than its screens. Read the [launch checklist](../frontend-nextjs/references/launch.md) in frontend-nextjs too (404 page, error page, icon, share image), so the look covers those pages and none is forgotten.
 
 ## Core rules
 

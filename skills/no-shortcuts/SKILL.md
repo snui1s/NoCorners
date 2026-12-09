@@ -41,7 +41,7 @@ When a check fails, follow [references/when-lint-fails.md](references/when-lint-
 - Change only what the request reaches. A failing check in code you did not touch: report it and ask, do not fix it on the way. A problem noticed elsewhere: one line at the end, not a fix.
 - No new dependency without saying which, why and what it costs, and waiting for the user.
 - Propose an ADR before building anything hard to reverse (a new service, datastore, vendor, permission model).
-- Done means: the full check passes after the last edit, new behaviour has a test that failed first, nothing was suppressed, and the final message lists each changed file with its reason and anything left open.
+- Done means: the full check passes after the last edit, new behaviour has a test that failed first, nothing was suppressed, the missing parts of anything new were listed (not only the parts you built), and the final message lists each changed file with its reason and anything left open.
 
 Details: [references/scope-and-done.md](references/scope-and-done.md)
 
