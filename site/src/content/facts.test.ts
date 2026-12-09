@@ -16,6 +16,10 @@ describe("facts", () => {
     expect(INSTALL.zip).toBe("https://github.com/snui1s/NoCorners/archive/refs/heads/main.zip");
   });
 
+  it("has the one-line install for other agents", () => {
+    expect(INSTALL.skills).toBe("npx skills add snui1s/NoCorners");
+  });
+
   it("run counts match the README", () => {
     expect(RESULTS.sonnet.runs).toBe(72);
     expect(RESULTS.haiku.runs).toBe(99);

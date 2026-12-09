@@ -20,9 +20,9 @@ describe("Figure", () => {
     const raw = screen.getByText("23 of 24");
     for (const c of [
       "opacity-100",
-      "md:pointer-fine:opacity-0",
-      "md:pointer-fine:group-hover:opacity-100",
-      "md:pointer-fine:group-focus-visible:opacity-100",
+      "wide:pointer-fine:opacity-0",
+      "wide:pointer-fine:group-hover:opacity-100",
+      "wide:pointer-fine:group-focus-visible:opacity-100",
     ]) {
       expect(raw).toHaveClass(c);
     }

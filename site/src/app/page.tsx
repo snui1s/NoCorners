@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-[880px] px-5 md:px-8">
+      <main id="main" className="mx-auto max-w-[880px] px-5 tablet:px-8">
         <Hero />
         <How />
         <Skills />

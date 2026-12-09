@@ -18,6 +18,6 @@ describe("RootLayout", () => {
   });
 
   it("has the page title", () => {
-    expect(metadata.title).toBe("NoCorners: Claude Code skills and checks that block shortcuts");
+    expect(metadata.title).toBe("NoCorners: rules and checks that stop AI coding agents cutting corners");
   });
 });

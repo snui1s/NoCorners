@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { button } from "./buttons";
 
 type Props = { text: string; label: string };
 type State = "idle" | "copied" | "manual";
 
-const STYLE =
-  "min-h-11 min-w-[4.5rem] shrink-0 rounded-[calc(var(--radius-control)-3px)] bg-ink px-3.5 text-sm font-semibold text-paper";
+const MANUAL = "Select and copy";
 
 export function CopyButton({ text, label }: Props) {
   const [state, setState] = useState<State>("idle");
@@ -27,18 +27,32 @@ export function CopyButton({ text, label }: Props) {
     timer.current = setTimeout(() => setState("idle"), next === "copied" ? 1400 : 3000);
   }
 
-  const shown = state === "copied" ? "Copied" : state === "manual" ? "Select and copy" : label;
+  const shown = state === "copied" ? "Copied" : state === "manual" ? MANUAL : label;
+  // The name says what is copied; the visible word stays short and is part of it.
+  const name = state === "copied" ? "Copied" : `${shown} ${text}`;
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-live="polite"
-      className={`${STYLE} cursor-pointer transition-[scale] duration-(--motion-press) ease-out active:scale-[0.97]`}
-    >
-      <span key={shown} className="animate-fade">
-        {shown}
-      </span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={copy}
+        aria-live="polite"
+        aria-label={name}
+        className={`${button.base} ${button.secondary} inline-grid`}
+      >
+        {/* The longest label sets the width, so the button never changes size (craft rule 30). */}
+        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+          {MANUAL}
+        </span>
+        <span key={shown} className="col-start-1 row-start-1 animate-fade">
+          {shown}
+        </span>
+      </button>
+      {state === "manual" ? (
+        <span role="alert" className="sr-only">
+          The browser blocked copying. Select the command and copy it.
+        </span>
+      ) : null}
+    </>
   );
 }

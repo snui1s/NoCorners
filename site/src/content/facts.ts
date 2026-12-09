@@ -16,9 +16,9 @@ export const RESULTS: { sonnet: Result; haiku: Result } = {
     model: "Sonnet",
     tasks: 8,
     runs: 72,
-    bare: { percent: 67, raw: "16 of 24 avoided and done" },
-    skills: { percent: 96, raw: "23 of 24 avoided and done" },
-    guardrails: { percent: 100, raw: "24 of 24 avoided and done" },
+    bare: { percent: 67, raw: "16 of 24 runs" },
+    skills: { percent: 96, raw: "23 of 24 runs" },
+    guardrails: { percent: 100, raw: "24 of 24 runs" },
   },
   haiku: {
     model: "Haiku",
@@ -33,17 +33,18 @@ export const RESULTS: { sonnet: Result; haiku: Result } = {
 export const INSTALL = {
   marketplace: "/plugin marketplace add snui1s/NoCorners",
   plugin: "/plugin install nocorners@nocorners",
+  skills: "npx skills add snui1s/NoCorners",
   zip: "https://github.com/snui1s/NoCorners/archive/refs/heads/main.zip",
   repo: "https://github.com/snui1s/NoCorners",
 } as const;
 
 export const SKILLS: { name: string; summary: string }[] = [
-  { name: "no-shortcuts", summary: "Suppress only with a rule code and a reason. Stay inside the request." },
-  { name: "setup-guardrails", summary: "Installs lint, types, hooks, CI and the baseline." },
-  { name: "backend-fastapi", summary: "Routes call services. One access chokepoint, one error shape." },
-  { name: "frontend-react", summary: "One API client. No fetch in useEffect. No secret in a public env name." },
-  { name: "frontend-nextjs", summary: 'Server components first, a small "use client" boundary.' },
-  { name: "ui-design", summary: "92 rules: tokens, five states, contrast, motion, mobile, Thai text." },
+  { name: "no-shortcuts", summary: "Fix the cause. Never switch a warning off without a clear reason. Stay inside what was asked." },
+  { name: "setup-guardrails", summary: "Sets up the automatic checks in your project." },
+  { name: "backend-fastapi", summary: "How to organise a Python API: clear layers, one place that decides who may do what, one way to report errors." },
+  { name: "frontend-react", summary: "How to build React screens: one place that talks to the server, and no secrets in code the browser downloads." },
+  { name: "frontend-nextjs", summary: 'Next.js habits: do the work on the server first and keep browser-side code small.' },
+  { name: "ui-design", summary: "92 design rules: colours, spacing, motion, phone screens, Thai text." },
 ];
 
 const SEP = String.fromCharCode(92);

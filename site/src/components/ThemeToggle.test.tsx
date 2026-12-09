@@ -20,20 +20,22 @@ afterEach(() => {
 });
 
 describe("ThemeToggle", () => {
-  it("offers dark when the page is light, and switches to dark", () => {
+  it("is a toggle that is off in a light page and on after the click", () => {
     setSystemDark(false);
     document.documentElement.dataset.theme = "light";
     render(<ThemeToggle />);
-    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    const toggle = screen.getByRole("button", { name: "Dark theme" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("theme")).toBe("dark");
-    expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dark theme" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("reads the system theme when none is set yet", () => {
     setSystemDark(true);
     render(<ThemeToggle />);
-    expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dark theme" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("turns transitions off for the switch and back on after it", () => {
@@ -57,5 +59,6 @@ describe("ThemeToggle", () => {
     render(<ThemeToggle />);
     fireEvent.click(screen.getByRole("button"));
     expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByRole("status")).toHaveTextContent("Not saved");
   });
 });

@@ -27,14 +27,27 @@ describe("CopyButton", () => {
     await act(async () => {
       vi.advanceTimersByTime(1500);
     });
-    expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Copy \/plugin/ })).toBeInTheDocument();
+  });
+
+  it("names what it copies, so two Copy buttons can be told apart", () => {
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    render(<CopyButton text="/plugin install x" label="Copy" />);
+    expect(screen.getByRole("button", { name: "Copy /plugin install x" })).toBeInTheDocument();
+  });
+
+  it("announces a failed copy as an alert", async () => {
+    setClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    render(<CopyButton text="x" label="Copy" />);
+    await click();
+    expect(screen.getByRole("alert")).toHaveTextContent("blocked copying");
   });
 
   it("never says Copied when the write is rejected", async () => {
     setClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
     render(<CopyButton text="x" label="Copy" />);
     await click();
-    expect(screen.getByRole("button", { name: "Select and copy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Select and copy x/ })).toBeInTheDocument();
     expect(screen.queryByText("Copied")).toBeNull();
   });
 
@@ -42,6 +55,6 @@ describe("CopyButton", () => {
     setClipboard(undefined);
     render(<CopyButton text="x" label="Copy" />);
     await click();
-    expect(screen.getByRole("button", { name: "Select and copy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Select and copy x/ })).toBeInTheDocument();
   });
 });

@@ -3,13 +3,40 @@
 /* `dark:` follows the data-theme attribute that the toggle and the boot script set. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Direction (rule 60): Editorial. One column, sharp rules and whitespace instead of boxes, large
+   display type. The display font is Bricolage Grotesque, a sans, by the owner's choice. */
+/* `hov:` is hover and keyboard focus together (rules 93-95): the change applies on `:focus-visible`
+   everywhere, and on `:hover` only where there is a hovering pointer (rule 85). */
+@custom-variant hov {
+  &:focus-visible {
+    @slot;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 @theme {
+  /* Spacing is a 4px grid (tokens.md): one unit is 4px whatever the root font size. */
+  --spacing: 4px;
+
+  /* Named screens (responsive.md): phone below 560px, tablet from 560px, wide from 820px. */
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 560px;
+  --breakpoint-wide: 820px;
+
+  --text-label: 12px;
+  --text-label--line-height: 1.5;
+
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-rule: color-mix(in srgb, var(--ink) 28%, transparent);
   --color-hair: color-mix(in srgb, var(--ink) 14%, transparent);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
   --color-brand: var(--brand);
   --color-code: var(--code);
@@ -43,6 +70,7 @@
    steps at most (rule 73). */
 :root {
   --motion-press: 150ms;
+  --motion-ui: 160ms;
   --motion-icon: 250ms;
   --motion-fade: 150ms;
   --motion-enter: 180ms;
@@ -52,17 +80,19 @@
 }
 
 /* One value per role, light first, dark second. Neither end is pure #fff or #000. The brand
-   fill #035e00 stays the same in both; green used as text is lightened on the dark page so it
-   keeps 4.5:1. Without data-theme the page follows the system through color-scheme. */
+   fill #035e00 stays the same in both; green used as text is lightened and a little less
+   saturated on the dark page (craft rule 26), and keeps 4.5:1. Without data-theme the page
+   follows the system through color-scheme. */
 :root {
   color-scheme: light dark;
   --paper: light-dark(#fafaf7, #0f1210);
   --ink: light-dark(#151815, #eaeee8);
   --ink-2: light-dark(#4a524b, #a2aaa1);
   --accent: #035e00;
+  --accent-hover: #0a7a05;
   --accent-ink: #f4faf6;
-  --brand: light-dark(#035e00, #8ed95e);
-  --code: light-dark(#035e00, #8ed95e);
+  --brand: light-dark(#035e00, #8acf6e);
+  --code: light-dark(#035e00, #8acf6e);
   --bad: light-dark(#a8321a, #ff8f73);
 }
 
@@ -80,8 +110,25 @@
     color: var(--color-ink);
     font-family: var(--font-body);
     font-size: 18px;
-    line-height: 1.65;
+    line-height: 1.5;
     scroll-behavior: smooth;
+  }
+
+  /* Phones (rules 88, 91): no delayed tap, and no grey flash on controls that show their own
+     pressed state. */
+  a,
+  button {
+    touch-action: manipulation;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The display font is loaded in one weight, 800, so the page uses three weights in all
+     (400, 600 and 800, rule 33). */
+  .font-display {
+    font-weight: 800;
   }
 
   :focus-visible {
