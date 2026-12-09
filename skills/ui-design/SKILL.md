@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules, 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy), 22 motion rules (reduced motion in tiers, performance, timing, state changes, whether to animate at all), 8 mobile web rules (hover, viewport units, input zoom, tap feedback, safe areas), 13 visual identity rules for new screens (choosing a direction, type pairing, no decorative gradients, landing pages, honest copy), and Thai text set-up.
+description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules, 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy), 26 motion rules (reduced motion in tiers, performance, timing, state changes, whether to animate at all, hover and focus), 8 mobile web rules (hover, viewport units, input zoom, tap feedback, safe areas), 13 visual identity rules for new screens (choosing a direction, type pairing, no decorative gradients, landing pages, honest copy), and Thai text set-up.
 ---
 
 # UI design
@@ -41,7 +41,7 @@ If an item fails in your code, fix it before you reply. Do not print the checkli
 13. Tokens and elevation: no raw colour values. Light mode separates layers with surface contrast and a hairline border; a faint layered shadow only on floating layers (dropdown, dialog, toast), never a default `shadow-lg` on cards. Dark mode lightens higher surfaces (rules 22, 24–26, 44).
 14. New screens and products only: a direction chosen; fonts paired, not Inter or the system font alone; no pure `#000`/`#FFF` text or page; no decorative gradient or glow; no filler decoration or fake window frame; specific copy, with numbers and names real or marked as sample (rules 50–52, 55, 60, 62).
 15. Motion added or changed: reduced motion handled in tiers, not one `animation: none` rule; movement uses `transform` and `opacity` (never `top`, `left`, `width`, `height` or `box-shadow` directly); durations are tokens in the 100–250ms band for a response; exits are shorter than entrances and use `ease-out` (rules 63, 68, 73, 74); it needed to animate at all (rules 77, 78).
-16. Used on a phone: hover rules inside `(hover: hover) and (pointer: fine)`; `dvh` or `svh`, not `100vh`; inputs 16px or larger and zoom never disabled; pressed state on `:active`; fixed edges respect safe areas (rules 85–89).
+16. Used on a phone: every link and button changes on hover and on `:focus-visible` (rules 93–96), hover rules inside `(hover: hover) and (pointer: fine)`; `dvh` or `svh`, not `100vh`; inputs 16px or larger and zoom never disabled; pressed state on `:active`; fixed edges respect safe areas (rules 85–89).
 
 ## Craft guidelines (30 rules)
 
@@ -78,7 +78,7 @@ For new products, new screens and landing pages. In an existing project keep its
 | Fonts, colour ends, gradients, display type, spacing rhythm, decoration | Part 12: Identity |
 | Hero, bento grid, section breaks, closing section | Part 13: Landing Pages and Marketing |
 
-## Motion (rules 63-84)
+## Motion (rules 63-96)
 
 Open [references/motion.md](references/motion.md) when adding or changing an animation, and read the part that matches:
 
@@ -88,6 +88,7 @@ Open [references/motion.md](references/motion.md) when adding or changing an ani
 | Smooth animation: shadows, layout changes, `will-change` | Part 16: Performance |
 | How long and which easing, enter and exit, state changes | Part 17: Timing and State |
 | Whether to animate at all, interruptible UI, popover origin, stagger and exits, cheap frames | Part 18: Motion Judgement |
+| What a link or button does on hover and keyboard focus, content that appears on hover | Part 20: Hover and Focus |
 
 ## Mobile web (rules 85-92)
 

@@ -37,7 +37,7 @@ A comprehensive set of 30 practical design engineering rules for building clean,
 10. **Carousels & Overscroll:**
     * Past either boundary, apply progressive resistance (rubber-banding) the further the user pulls, then spring smoothly back into place on release.
 
-Reduced motion, performance, timing and state changes continue in [motion](motion.md), rules 63–84; phone-specific fixes are in [mobile](mobile.md), rules 85–92.
+Reduced motion, performance, timing and state changes continue in [motion](motion.md), rules 63–84 and 93–96 (hover and focus); phone-specific fixes are in [mobile](mobile.md), rules 85–92.
 
 ## Part 2: Typography & Text Layout
 
