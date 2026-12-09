@@ -39,7 +39,7 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
     * In script, read layout values (`getBoundingClientRect`, `offsetWidth`) for all elements first, then write styles. A read after a write forces layout, and in a loop it forces layout again on every pass.
 
 71. **Measured `will-change`:**
-    * Browsers already promote an element that animates `transform` or `opacity`, so `will-change` does nothing on the common path. Add it to the animating element, never to `*` or a large container, when you see a one-pixel shift at the start or end of the animation or measure dropped frames, and keep the layer small. Every promoted layer costs GPU memory.
+    * Browsers already promote an element that animates `transform` or `opacity`, so `will-change` does nothing on the common path. Add it to the animating element, never to `*` or a large container, when you see a one-pixel shift at the start or end of the animation or measure dropped frames, and keep the layer small. Every promoted layer costs GPU memory, so remove `will-change` once the problem it fixed is gone or the animation stops.
 
 72. **Check The Frame** *(guideline)*:
     * Record the animation in the browser's Performance panel: no Layout or Paint work per frame, only compositing. Then look at it once with reduced motion on (rule 63), and once with the page in both themes.
@@ -51,11 +51,12 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
     * Do not hold readable content back behind a scroll reveal or a long stagger. Tie a reveal to scroll position, not to a delay after arrival; keep stagger steps to 30–50ms and cap the whole sequence under about 300ms, so nobody waits for text.
 
 74. **Enter Slower Than Exit:**
-    * Things arrive and leave with `ease-out`. Never use `ease-in` for a UI animation: it starts slowly, in the moment the user is watching most closely, so it feels slower than the same duration with `ease-out`.
+    * Things arrive and leave with `ease-out`. An element that is already on screen and moves from one place to another (a sliding tab indicator, a toggle thumb) may use `ease-in-out` (`--ease-in-out`). Never use `ease-in` for a UI animation: it starts slowly, in the moment the user is watching most closely, so it feels slower than the same duration with `ease-out`.
     * Leaving is shorter than arriving (about two thirds). Arrival can be seen; leaving should get out of the way. Slow where the user is deciding (a hold-to-confirm press), fast where the system responds (the release).
 
 75. **CSS Enter And Exit:**
     * Use `@starting-style` for the first frame of an element that appears, and `transition-behavior: allow-discrete` so `display` and the dialog or popover `overlay` can transition, so an exit plays before the element is removed. Without browser support the element simply appears and disappears, which is the fallback.
+    * `@starting-style` also gives an enter animation to an element a React component renders conditionally (`{open && <Toast />}`). An exit does not play there, because React removes the element at once: keep it mounted and change a state or `data-` attribute, or use a native `<dialog>` or popover.
 
 76. **One Continuous State Change:**
     * Loading, success and error are one motion on the same element, not a swap: a button keeps its place and size while its label or icon fades from one state to the next. A label change of the same control (Copy to Copied) fades, it does not jump.
@@ -63,7 +64,7 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
 ## Part 18: Motion Judgement
 
 77. **Frequency Gate:**
-    * Ask how often the user sees it. An action repeated hundreds of times a day gets no animation, and no action started from the keyboard (shortcut, command palette, arrow-key navigation) animates. Things seen tens of times a day (hover, list rows, frequent toggles) shrink to a barely noticeable version. Occasional things (modal, drawer, toast) get a normal animation; rare ones (onboarding, a first success) may delight.
+    * Ask how often the user sees it. An action repeated hundreds of times a day gets no animation, and no action started from the keyboard (shortcut, command palette, arrow-key navigation) animates. A focus ring is not such an action: it keeps its short transition (rule 63). Things seen tens of times a day (hover, list rows, frequent toggles) shrink to a barely noticeable version. Occasional things (modal, drawer, toast) get a normal animation; rare ones (onboarding, a first success) may delight.
     * On a marketing page, one hero entrance can stay. A scroll reveal on every section does not: the visitor sees it once per section on every visit, and it holds content back from people who scroll fast.
 
 78. **Purpose Test:**
@@ -78,7 +79,7 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
     * While something fades out, give it `pointer-events: none` so it does not catch clicks. Cancel old timeouts and `animationend` handlers on each change.
 
 81. **Origin-Aware Popovers:**
-    * A popover, tooltip or dropdown scales from its trigger (`transform-origin` from the anchor), not from the centre. A modal has no trigger to point at and keeps the centre.
+    * A popover, tooltip or dropdown scales from its trigger (`transform-origin` from the anchor), not from the centre. A modal has no trigger to point at and keeps the centre. It starts from the scale of rule 1, not from `0`.
 
 82. **One Entrance Per Container:**
     * If a panel slides in, its content is already there. Do not animate a parent in and also stagger its children: that is two entrances to wait through.
@@ -86,8 +87,8 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
     * Nothing may block interaction: whatever is visible is clickable.
 
 83. **Exits Together, Short, Matching:**
-    * Items leave all at once, not in reverse stagger; the user has already decided. An exit mirrors its entrance (it slid in from the right, it leaves to the right). Direction follows meaning: Next moves content left, Back moves it right.
+    * Items leave all at once, not in reverse stagger; the user has already decided. An exit mirrors its entrance (it slid in from the right, it leaves to the right). Direction follows meaning: Next moves content left, Back moves it right (rule 4 for steppers).
 
 84. **Cheap Frames:**
     * Do not drive a per-frame value through a CSS variable set on a parent: every child recalculates its style on every frame. Write `transform` on the moving element.
-    * To hide an imperfect crossfade between two states, add `filter: blur(2px)` to `blur(5px)` for the length of the change; keep any animated blur under 20px, since large blur is slow, Safari most of all.
+    * To hide an imperfect crossfade between two states, add `filter: blur(2px)` to `blur(5px)` for the length of the change, on a small element only (an icon or a label that swaps), never on a large container. Keep any animated blur under 20px; blur repaints, so it is slow, Safari most of all, and it counts against rule 72.
