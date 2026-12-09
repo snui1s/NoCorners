@@ -2,13 +2,15 @@
 
 A comprehensive set of 30 practical design engineering rules for building clean, tactile, and high-craft user interfaces.
 
+**How to apply the values here.** The colours, durations and easing curves in these rules are the values to put into tokens (see [tokens](tokens.md)), not literals to type into a component. Components use the token: a hairline border is `--border-subtle`, a press lasts `--motion-press`. The CSS these rules need (`:root { interpolate-size }` in rule 5, `.theme-switching *` in rule 7) goes once in `globals.css`, inside `@layer base`. Press feedback (rule 2) goes in the shared button styles, as a Tailwind variant or a rule in that same layer.
+
 ## Part 1: UI Motion & Interaction
 
 1. **Entrances:**
    * Start from `scale: 0.97` with `opacity: 0`. Never animate entrances from `scale: 0`.
 
 2. **Buttons (Tactile Feedback):**
-   * Scale down slightly while pressed using `button:active { scale: 0.97; }` with `transition: scale 150ms ease-out;`.
+   * Scale down slightly while pressed using `button:active { scale: 0.97; }` with `transition: scale var(--motion-press) var(--ease-out);` (`--motion-press` is 150ms; both are tokens, see [tokens](tokens.md)).
 
 3. **Wrong Passwords / Error States:**
    * Shake the input horizontally (`translateX`: `0, -10, 10, -6, 6, -3, 0px` over `360ms`) alongside a red border/state change.
@@ -39,7 +41,7 @@ A comprehensive set of 30 practical design engineering rules for building clean,
 
 11. **Comfortable Line Heights:**
     * Never use the same line height for headings and body copy.
-    * **Titles:** `1.1` – `1.3x`
+    * **Titles:** `1.1` – `1.3x` (large display headings may go lower, see rule 53; for Thai see [thai-text](thai-text.md))
     * **Body text:** `1.3` – `1.5x`
     * *Rule of thumb:* Larger font sizes require tighter line heights.
 
@@ -79,10 +81,10 @@ A comprehensive set of 30 practical design engineering rules for building clean,
 ## Part 3: Spatial & Geometry
 
 21. **Concentric Border Radius:**
-    * When nesting rounded containers (e.g., an image or button inside a card), calculate the outer radius using `Outer Radius = Inner Radius + Padding` so the curves remain visually parallel.
+    * When nesting rounded containers (e.g., an image or button inside a card), calculate the outer radius using `Outer Radius = Inner Radius + Padding` so the curves remain visually parallel. Compute it from the token, as `calc(var(--r-md) + 12px)` for an inner `--r-md` and 12px of padding. A value derived from a token and the padding is allowed; a typed `20px` is not.
 
 22. **Hairline Translucent Borders:**
-    * Avoid opaque gray borders (`#ccc`). Use semi-transparent borders (`1px solid rgba(0, 0, 0, 0.08)` in light mode; `rgba(255, 255, 255, 0.1)` in dark mode) so edges blend naturally against any background surface.
+    * Avoid opaque gray borders (`#ccc`). Use semi-transparent borders, defined once as the `--border-subtle` token (`rgba(0, 0, 0, 0.08)` in light mode; `rgba(255, 255, 255, 0.1)` in dark mode) so edges blend naturally against any background surface.
 
 23. **Optical Alignment:**
     * Prioritize visual balance over strict mathematical centering. Asymmetric icons (such as a triangular "Play" icon inside a circle) should be nudged slightly (`translateX(1px)`) to appear optically centered.

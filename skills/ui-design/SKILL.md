@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules and 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy).
+description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules, 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy) 13 visual identity rules for new screens (choosing a direction, type pairing, no decorative gradients, landing pages, honest copy), and Thai text set-up.
 ---
 
 # UI design
@@ -14,8 +14,8 @@ Decide how it looks from tokens and craft rules, not from per-component guesses.
 
 ## Core rules
 
-- Colours, radii, shadows and motion durations come from tokens. Never write a literal colour or radius in a component. Reading a token with `color-mix(... var(--x) ...)` is fine. Details: [tokens](references/tokens.md).
-- Style with Tailwind utilities in the component. Do not add CSS files or class rules.
+- Colours, radii, shadows, motion durations and easing come from tokens, including the values the craft guidelines give. Never write a literal colour or radius in a component. Reading a token with `color-mix(... var(--x) ...)` is fine. Details: [tokens](references/tokens.md).
+- Style with Tailwind utilities in the component. Do not add CSS files or class rules. The few global rules the craft guidelines need (rules 5 and 7) go once in `globals.css`, inside `@layer base`.
 - One shared set of button styles; do not invent a new button look.
 - Contrast at least 4.5:1 for text in light and dark. Touch targets at least 44x44px. A visible focus ring on everything focusable. Respect reduced motion. Details: [accessibility](references/accessibility.md).
 - Design phone first, then widen. Details: [responsive](references/responsive.md).
@@ -38,6 +38,7 @@ If an item fails in your code, fix it before you reply. Do not print the checkli
 11. Dynamic numbers use `tabular-nums`; images and embeds reserve their space (rules 27, 30).
 12. Fits a 360px screen: large type and gaps grow with `clamp()` or screen variants (rule 20).
 13. Tokens and elevation: no raw colour values. Light mode separates layers with surface contrast and a hairline border; a faint layered shadow only on floating layers (dropdown, dialog, toast), never a default `shadow-lg` on cards. Dark mode lightens higher surfaces (rules 22, 24–26, 44).
+14. New screens and products only: a direction chosen; fonts paired, not Inter or the system font alone; no pure `#000`/`#FFF` text or page; no decorative gradient or glow; no filler icons; numbers and names real or marked as sample (rules 50–52, 55, 60, 62).
 
 ## Craft guidelines (30 rules)
 
@@ -64,6 +65,16 @@ Open [references/ux-principles.md](references/ux-principles.md) when laying out 
 | Empty, loading, edge and error states, validation, undo vs confirm | Part 10: States and Error Prevention |
 | Button labels, headings, error text | Part 11: Microcopy and Scannability |
 
+## Visual identity (rules 50-62)
+
+For new products, new screens and landing pages. In an existing project keep its look; do not restyle it. Open [references/visual-identity.md](references/visual-identity.md) and read the part that matches:
+
+| Work | Section |
+|---|---|
+| Choosing a direction first, a signature detail, real copy and data | Part 14: Direction and Honesty |
+| Fonts, colour ends, gradients, display type, spacing rhythm, decoration | Part 12: Identity |
+| Hero, bento grid, section breaks, closing section | Part 13: Landing Pages and Marketing |
+
 ## Thai text
 
-Set `lang="th"` on the document so the browser breaks Thai words and picks the right font. Use a Thai-capable font (for example Noto Sans Thai) with a Latin font for English and digits, loaded with `next/font` so users do not call a third party at runtime. Thai needs more line height than Latin; check tone marks are not clipped.
+Set `lang="th"`, use a Thai font loaded with `next/font`, and give Thai more line height than Latin: about 1.6 for body text (1.7 for a looped font). Looped and loopless fonts, line height per font, wrapping and symbols are in [references/thai-text.md](references/thai-text.md); read it for any Thai interface.
