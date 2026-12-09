@@ -43,7 +43,7 @@ export const SKILLS: { name: string; summary: string }[] = [
   { name: "backend-fastapi", summary: "Routes call services. One access chokepoint, one error shape." },
   { name: "frontend-react", summary: "One API client. No fetch in useEffect. No secret in a public env name." },
   { name: "frontend-nextjs", summary: 'Server components first, a small "use client" boundary.' },
-  { name: "ui-design", summary: "62 rules: tokens, five states, contrast, Thai text." },
+  { name: "ui-design", summary: "92 rules: tokens, five states, contrast, motion, mobile, Thai text." },
 ];
 
 const SEP = String.fromCharCode(92);
