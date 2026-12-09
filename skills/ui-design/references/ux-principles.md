@@ -17,7 +17,7 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 
 34. **Leading the Eye** *(guideline)*:
     * Reading and data pages follow an F-pattern: content and actions aligned left.
-    * Landing pages follow a Z-pattern across the whole page: the hero first, the closing section (rule 59) ending on the call to action. Inside the hero, rule 56 sets where the headline and the primary button go.
+    * Product landing pages (rule 60) follow a Z-pattern across the whole page: the hero first, the closing section (rule 59) ending on the call to action. Inside the hero, rule 56 sets where the headline and the primary button go. Another direction sets its own order.
     * Lead the eye with whitespace and alignment, not with decorative arrows.
 
 ## Part 7: Cognitive Load & Decisions
