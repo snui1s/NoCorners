@@ -69,5 +69,13 @@ describe("ui-design rules in the source", () => {
   it("never changes size or weight on hover (rule 93)", () => {
     expect(offenders(/hov:(?:font-|p[xytblr]?-|m[xytblr]?-|w-|h-|size-|border-\d|border-[xytblr]-\d)/)).toEqual([]);
   });
+
+  it("has a favicon in the brand green with the heading font embedded", () => {
+    const icon = readFileSync(join(root, "app", "icon.svg"), "utf8");
+    expect(icon).toContain("#035e00");
+    expect(icon).toContain("viewBox");
+    expect(icon).toContain("Bricolage Grotesque");
+    expect(icon).toContain("data:font/woff2;base64,");
+  });
 });
 
