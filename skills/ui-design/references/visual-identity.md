@@ -11,6 +11,7 @@ Rules 50–62, continuing [ux-principles](ux-principles.md). They keep a new scr
 50. **Type Pairing:**
     * A new product uses a display font with some character, a body font that reads easily, and a monospace for technical data, numbers and labels. Not Inter, Roboto or the system stack as the only font.
     * Load them through `next/font`, check they cover every language shown (Thai needs its own font, see [thai-text](thai-text.md)), and keep the whole set within three weights (rule 33).
+    * The monospace is the one font that need not cover Thai: it carries numbers, code and timestamps, and Thai set in it falls back to the body font (see [thai-text](thai-text.md), which also lists Thai serif fonts for the editorial direction).
     * An existing project keeps its fonts. Never swap them unasked.
 
 51. **Tinted Ends:**
@@ -66,7 +67,7 @@ These are the moves of the product direction (rule 60). Another direction sets i
     * Where the project already has a look, that look is the direction.
 
 61. **Signature Moment** *(guideline)*:
-    * One or two details per page or flow that the maker plainly cared about: a press feel of its own, set once in the shared button styles, a live element the visitor can try on the home page, an unusual way to set out numbers or tags.
+    * One or two details per page or flow that the maker plainly cared about: a tab or selection indicator that moves with a weight of its own, a live element the visitor can try on the home page, an unusual way to set out numbers or tags. The press feedback of rule 2 is the baseline for every button, not a signature.
     * More than two is decoration (rule 55). Never put one in a form or on a screen where the user is trying to finish a task.
 
 62. **Honest Copy & Data:**
