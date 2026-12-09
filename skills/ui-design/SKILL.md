@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules, 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy), 13 visual identity rules for new screens (choosing a direction, type pairing, no decorative gradients, landing pages, honest copy), and Thai text set-up.
+description: Visual design and UI craft rules for Next.js + Tailwind apps. Use for any work on how something looks or feels - layout, colour, typography, spacing, animation, dark mode, responsive behaviour, accessibility, buttons, dialogs, forms, loading and empty states, Thai text and fonts. Covers design tokens, no hard-coded colours, touch targets, contrast, motion, 30 craft rules, 19 UX principles (hierarchy, one primary action, cognitive load, the five UI states, error prevention, undo, microcopy), 14 motion rules (reduced motion in tiers, performance, timing, state changes), 13 visual identity rules for new screens (choosing a direction, type pairing, no decorative gradients, landing pages, honest copy), and Thai text set-up.
 ---
 
 # UI design
@@ -40,6 +40,7 @@ If an item fails in your code, fix it before you reply. Do not print the checkli
 12. Fits a 360px screen: large type and gaps grow with `clamp()` or screen variants (rule 20).
 13. Tokens and elevation: no raw colour values. Light mode separates layers with surface contrast and a hairline border; a faint layered shadow only on floating layers (dropdown, dialog, toast), never a default `shadow-lg` on cards. Dark mode lightens higher surfaces (rules 22, 24–26, 44).
 14. New screens and products only: a direction chosen; fonts paired, not Inter or the system font alone; no pure `#000`/`#FFF` text or page; no decorative gradient or glow; no filler decoration or fake window frame; specific copy, with numbers and names real or marked as sample (rules 50–52, 55, 60, 62).
+15. Motion added or changed: reduced motion handled in tiers, not one `animation: none` rule; only `transform` and `opacity` animate; durations are tokens in the 100–250ms band for a response; exits are shorter than entrances (rules 63, 68, 73, 74).
 
 ## Craft guidelines (30 rules)
 
@@ -75,6 +76,16 @@ For new products, new screens and landing pages. In an existing project keep its
 | Choosing a direction first, a signature detail, real copy and data | Part 14: Direction and Honesty |
 | Fonts, colour ends, gradients, display type, spacing rhythm, decoration | Part 12: Identity |
 | Hero, bento grid, section breaks, closing section | Part 13: Landing Pages and Marketing |
+
+## Motion (rules 63-76)
+
+Open [references/motion.md](references/motion.md) when adding or changing an animation, and read the part that matches:
+
+| Work | Section |
+|---|---|
+| Reduced motion: what to remove, soften or keep | Part 15: Reduced Motion |
+| Smooth animation: shadows, layout changes, `will-change` | Part 16: Performance |
+| How long and which easing, enter and exit, state changes | Part 17: Timing and State |
 
 ## Thai text
 

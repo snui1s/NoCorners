@@ -26,7 +26,7 @@ Components then use `bg-brand`, `text-ink`, `rounded-md`.
 - Status colours (ok, warn, bad) meet contrast on both surfaces and always come with an icon or text.
 - Spacing follows a 4px grid.
 - A nested container's radius is the inner radius token plus the padding, as `calc(var(--r-md) + 12px)` (craft rule 21), so it matches no single token and needs none.
-- Easing and durations are tokens too, for example `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` and `--motion-press: 150ms`. UI movement uses them, not the browser default `ease` or `linear`, and not a literal `150ms` in a component.
+- Easing and durations are tokens too, for example `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` and `--motion-press: 150ms`, `--motion-ui: 160ms`, `--motion-enter: 500ms` and a shorter `--motion-exit` (rules 73, 74). UI movement uses them, not the browser default `ease` or `linear`, and not a literal `150ms` in a component.
 - The values in the craft guidelines are token values. Define a hairline border as `--border-subtle` (`rgba(0, 0, 0, 0.08)` light, `rgba(255, 255, 255, 0.1)` dark), and name the durations of the shake and slide rules. A component never types `rgba(...)` or a duration itself.
 - Need a new colour? Add the token for both themes, check contrast, then use it. Do not tint a component locally.
 - A scrim or overlay uses a token or `color-mix` of tokens.

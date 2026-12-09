@@ -397,6 +397,20 @@ The 13 rules: 50 Type Pairing · 51 Tinted Ends · 52 No Decorative Gradients or
 
 Rule 53 sets display headings tighter than rule 11 on purpose, for Latin text only; rule 51 allows a white card on a tinted page. The same idea adds marketing headline copy to rule 48 and an easing token to the token rules.
 
+### The 14 motion rules ([motion.md](skills/ui-design/references/motion.md))
+
+Rules 63-76 continue rules 1-10 (single interactions) with reduced motion, performance, timing and state changes. Written from [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills) (MIT), rephrased for a Next.js + Tailwind site.
+
+| Work | Section |
+|---|---|
+| What to remove, soften or keep when the user reduces motion | Part 15: Reduced Motion (rules 63-67; 67 is a guideline) |
+| Shadows, layout changes, script reads and writes, `will-change`, checking the frame | Part 16: Performance (rules 68-72; 72 is a guideline) |
+| Duration bands, enter slower than exit, `@starting-style`, one continuous state change | Part 17: Timing & State (rules 73-76) |
+
+The 14 rules: 63 Tiered Reduced Motion · 64 Neutralising Safety Net · 65 Opt In For Elaborate Motion · 66 JS-Driven Motion · 67 Pause For Long Motion · 68 Shadows By Opacity · 69 Layout Change By Transform · 70 Reads Before Writes · 71 Just-In-Time `will-change` · 72 Check The Frame · 73 Duration Bands · 74 Enter Slower Than Exit · 75 CSS Enter And Exit · 76 One Continuous State Change.
+
+Rule 63 replaces the single "turn all motion off" rule: removing every transition makes elements teleport and drops focus rings and loading indicators.
+
 ---
 
 ## Rules not enforced by tools
