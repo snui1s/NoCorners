@@ -20,7 +20,7 @@ describe("CopyButton", () => {
     vi.useFakeTimers();
     const writeText = vi.fn().mockResolvedValue(undefined);
     setClipboard({ writeText });
-    render(<CopyButton text="/plugin install x" label="Copy" variant="inline" />);
+    render(<CopyButton text="/plugin install x" label="Copy" />);
     await click();
     expect(writeText).toHaveBeenCalledWith("/plugin install x");
     expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("CopyButton", () => {
 
   it("never says Copied when the write is rejected", async () => {
     setClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
-    render(<CopyButton text="x" label="Copy" variant="primary" />);
+    render(<CopyButton text="x" label="Copy" />);
     await click();
     expect(screen.getByRole("button", { name: "Select and copy" })).toBeInTheDocument();
     expect(screen.queryByText("Copied")).toBeNull();
@@ -40,7 +40,7 @@ describe("CopyButton", () => {
 
   it("never says Copied when there is no clipboard API", async () => {
     setClipboard(undefined);
-    render(<CopyButton text="x" label="Copy" variant="primary" />);
+    render(<CopyButton text="x" label="Copy" />);
     await click();
     expect(screen.getByRole("button", { name: "Select and copy" })).toBeInTheDocument();
   });

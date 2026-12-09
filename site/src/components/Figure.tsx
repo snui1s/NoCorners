@@ -4,7 +4,7 @@ export function Figure({ percent, caption, raw, highlight = false }: Props) {
   return (
     <div tabIndex={0} role="group" aria-label={`${percent}% ${caption}`} className="group border-t border-ink pt-3">
       <div
-        className={`font-display text-[clamp(3.4rem,9vw,6rem)] leading-[0.95] tracking-[-0.04em] tabular-nums ${highlight ? "text-accent" : ""}`}
+        className={`font-display text-[clamp(3.4rem,9vw,6rem)] leading-[0.95] tracking-[-0.04em] tabular-nums ${highlight ? "text-brand" : ""}`}
       >
         {percent}%
       </div>
@@ -12,7 +12,7 @@ export function Figure({ percent, caption, raw, highlight = false }: Props) {
       {raw ? (
         <span
           data-raw
-          className="mt-1.5 block font-mono text-[13px] text-ink-2 opacity-100 transition-[opacity,translate] duration-(--duration-ui) ease-out md:pointer-fine:-translate-y-1 md:pointer-fine:opacity-0 md:pointer-fine:group-hover:translate-y-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-focus-visible:translate-y-0 md:pointer-fine:group-focus-visible:opacity-100"
+          className="mt-1.5 block font-mono text-[13px] text-code opacity-100 transition-opacity duration-(--motion-exit) ease-out md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-hover:duration-(--motion-enter) md:pointer-fine:group-hover:ease-out md:pointer-fine:group-focus-visible:opacity-100 md:pointer-fine:group-focus-visible:duration-(--motion-enter) md:pointer-fine:group-focus-visible:ease-out"
         >
           {raw}
         </span>

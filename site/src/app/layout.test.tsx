@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("next/font/google", () => {
   const font = () => ({ variable: "font-var", className: "font-cls" });
-  return { Bricolage_Grotesque: font, Newsreader: font, JetBrains_Mono: font };
+  return { Bricolage_Grotesque: font, Instrument_Sans: font, JetBrains_Mono: font };
 });
 
 import RootLayout, { metadata } from "./layout";

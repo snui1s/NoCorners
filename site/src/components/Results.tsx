@@ -5,7 +5,7 @@ export function Results() {
   const { sonnet, haiku } = RESULTS;
   return (
     <section id="results" className="border-t border-rule pb-10 pt-14">
-      <p className="font-mono text-xs text-accent">03</p>
+      <p className="font-mono text-xs text-code">03</p>
       <h2 className="mb-4 mt-2 max-w-[18ch] font-display text-[clamp(1.8rem,4.2vw,2.8rem)] leading-none tracking-[-0.03em]">
         Measured, with the caveats.
       </h2>

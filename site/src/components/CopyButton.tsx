@@ -2,17 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Props = { text: string; label: string; variant: "primary" | "inline" };
+type Props = { text: string; label: string };
 type State = "idle" | "copied" | "manual";
 
-const STYLES: Record<Props["variant"], string> = {
-  primary:
-    "inline-flex min-h-12 items-center rounded-control bg-accent px-5 font-semibold text-accent-ink",
-  inline:
-    "min-h-11 min-w-[4.5rem] shrink-0 rounded-[calc(var(--radius-control)-3px)] bg-ink px-3.5 text-sm font-semibold text-paper",
-};
+const STYLE =
+  "min-h-11 min-w-[4.5rem] shrink-0 rounded-[calc(var(--radius-control)-3px)] bg-ink px-3.5 text-sm font-semibold text-paper";
 
-export function CopyButton({ text, label, variant }: Props) {
+export function CopyButton({ text, label }: Props) {
   const [state, setState] = useState<State>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -36,12 +32,13 @@ export function CopyButton({ text, label, variant }: Props) {
   return (
     <button
       type="button"
-      data-variant={variant}
       onClick={copy}
       aria-live="polite"
-      className={`${STYLES[variant]} cursor-pointer transition-transform duration-(--duration-ui) ease-out active:scale-[0.97]`}
+      className={`${STYLE} cursor-pointer transition-[scale] duration-(--motion-press) ease-out active:scale-[0.97]`}
     >
-      {shown}
+      <span key={shown} className="animate-fade">
+        {shown}
+      </span>
     </button>
   );
 }
