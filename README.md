@@ -397,19 +397,30 @@ The 13 rules: 50 Type Pairing · 51 Tinted Ends · 52 No Decorative Gradients or
 
 Rule 53 sets display headings tighter than rule 11 on purpose, for Latin text only; rule 51 allows a white card on a tinted page. The same idea adds marketing headline copy to rule 48 and an easing token to the token rules.
 
-### The 14 motion rules ([motion.md](skills/ui-design/references/motion.md))
+### The 22 motion rules ([motion.md](skills/ui-design/references/motion.md))
 
-Rules 63-76 continue rules 1-10 (single interactions) with reduced motion, performance, timing and state changes. Written from [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills) (MIT), rephrased for a Next.js + Tailwind site.
+Rules 63-84 continue rules 1-10 (single interactions) with reduced motion, performance, timing, state changes and the judgement of whether to animate at all. Rules 63-76 follow [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills) and rules 77-84 follow [emilkowalski/skills](https://github.com/emilkowalski/skills) (Copyright (c) 2026 Emil Kowalski); both are MIT-licensed and the text here is rephrased.
 
 | Work | Section |
 |---|---|
 | What to remove, soften or keep when the user reduces motion | Part 15: Reduced Motion (rules 63-67; 67 is a guideline) |
 | Shadows, layout changes, script reads and writes, `will-change`, checking the frame | Part 16: Performance (rules 68-72; 72 is a guideline) |
 | Duration bands, enter slower than exit, `@starting-style`, one continuous state change | Part 17: Timing & State (rules 73-76) |
+| Whether to animate at all, interruptible UI, popover origin, stagger and exits, cheap frames | Part 18: Motion Judgement (rules 77-84) |
 
-The 14 rules: 63 Tiered Reduced Motion · 64 Neutralising Safety Net · 65 Opt In For Elaborate Motion · 66 JS-Driven Motion · 67 Pause For Long Motion · 68 Shadows By Opacity · 69 Layout Change By Transform · 70 Reads Before Writes · 71 Just-In-Time `will-change` · 72 Check The Frame · 73 Duration Bands · 74 Enter Slower Than Exit · 75 CSS Enter And Exit · 76 One Continuous State Change.
+The 22 rules: 63 Tiered Reduced Motion · 64 Neutralising Safety Net · 65 Opt In For Elaborate Motion · 66 JS-Driven Motion · 67 Pause For Long Motion · 68 Shadows By Opacity · 69 Layout Change By Transform · 70 Reads Before Writes · 71 Measured `will-change` · 72 Check The Frame · 73 Duration Bands · 74 Enter Slower Than Exit · 75 CSS Enter And Exit · 76 One Continuous State Change · 77 Frequency Gate · 78 Purpose Test · 79 Name The Properties · 80 Transitions For Interruptible UI · 81 Origin-Aware Popovers · 82 One Entrance Per Container · 83 Exits Together, Short, Matching · 84 Cheap Frames.
 
-Rule 63 replaces the single "turn all motion off" rule: removing every transition makes elements teleport and drops focus rings and loading indicators.
+Rule 63 replaces the single "turn all motion off" rule: removing every transition makes elements teleport and drops focus rings and loading indicators. Rule 74 forbids `ease-in` for UI (it starts slowly while the user is watching) and keeps exits shorter than entrances.
+
+### The 8 mobile web rules ([mobile.md](skills/ui-design/references/mobile.md))
+
+For screens used on a phone. Written from the mobile-native skill in [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT), rephrased.
+
+| Work | Section |
+|---|---|
+| Hover, viewport height, input zoom, tap feedback, safe areas, scrolling, selection, theme colour | Part 19: Mobile Web (rules 85-92; 92 is a guideline) |
+
+The 8 rules: 85 Hover Only Where Hover Exists · 86 Viewport Units · 87 Inputs Never Zoom The Page · 88 Instant Tap Feedback · 89 Safe Areas · 90 Scroll Ownership · 91 Selection On Controls Only · 92 Theme Colour And Real Hardware.
 
 ---
 

@@ -1,8 +1,8 @@
 # Motion Craft
 
-Rules 63–76, continuing [visual-identity](visual-identity.md). Part 1 of [craft-guidelines](craft-guidelines.md) (rules 1–10) says how single interactions feel; this part covers reduced motion, performance, timing and state changes. Rules marked *guideline* cannot be checked exactly.
+Rules 63–84, continuing [visual-identity](visual-identity.md). Part 1 of [craft-guidelines](craft-guidelines.md) (rules 1–10) says how single interactions feel; this part covers reduced motion, performance, timing, state changes and the judgement of whether to animate at all. Rules marked *guideline* cannot be checked exactly.
 
-The reduced-motion tiers and the performance rules are written from [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills) (MIT), rephrased and cut down to what a Next.js + Tailwind site needs.
+Sources, both MIT and rephrased here: the reduced-motion tiers and the performance rules (63–76) follow [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills); the judgement rules (77–84) follow [emilkowalski/skills](https://github.com/emilkowalski/skills) (Copyright (c) 2026 Emil Kowalski). Where the two disagree, the stricter rule for UI is used (rule 74).
 
 ## Part 15: Reduced Motion
 
@@ -38,8 +38,8 @@ The reduced-motion tiers and the performance rules are written from [iart-ai/web
 70. **Reads Before Writes:**
     * In script, read layout values (`getBoundingClientRect`, `offsetWidth`) for all elements first, then write styles. A read after a write forces layout, and in a loop it forces layout again on every pass.
 
-71. **Just-In-Time `will-change`:**
-    * Set `will-change: transform` shortly before an animation and remove it when it ends. Leaving it on many elements keeps a GPU layer for each and slows the page.
+71. **Measured `will-change`:**
+    * Browsers already promote an element that animates `transform` or `opacity`, so `will-change` does nothing on the common path. Add it to the animating element, never to `*` or a large container, when you see a one-pixel shift at the start or end of the animation or measure dropped frames, and keep the layer small. Every promoted layer costs GPU memory.
 
 72. **Check The Frame** *(guideline)*:
     * Record the animation in the browser's Performance panel: no Layout or Paint work per frame, only compositing. Then look at it once with reduced motion on (rule 63), and once with the page in both themes.
@@ -51,10 +51,43 @@ The reduced-motion tiers and the performance rules are written from [iart-ai/web
     * Do not hold readable content back behind a scroll reveal or a long stagger. Tie a reveal to scroll position, not to a delay after arrival; keep stagger steps to 30–50ms and cap the whole sequence under about 300ms, so nobody waits for text.
 
 74. **Enter Slower Than Exit:**
-    * Things arrive with `ease-out` and leave with `ease-in`, and leaving is shorter (about two thirds of the entrance). Arrival can be seen; leaving should get out of the way.
+    * Things arrive and leave with `ease-out`. Never use `ease-in` for a UI animation: it starts slowly, in the moment the user is watching most closely, so it feels slower than the same duration with `ease-out`.
+    * Leaving is shorter than arriving (about two thirds). Arrival can be seen; leaving should get out of the way. Slow where the user is deciding (a hold-to-confirm press), fast where the system responds (the release).
 
 75. **CSS Enter And Exit:**
     * Use `@starting-style` for the first frame of an element that appears, and `transition-behavior: allow-discrete` so `display` and the dialog or popover `overlay` can transition, so an exit plays before the element is removed. Without browser support the element simply appears and disappears, which is the fallback.
 
 76. **One Continuous State Change:**
     * Loading, success and error are one motion on the same element, not a swap: a button keeps its place and size while its label or icon fades from one state to the next. A label change of the same control (Copy to Copied) fades, it does not jump.
+
+## Part 18: Motion Judgement
+
+77. **Frequency Gate:**
+    * Ask how often the user sees it. An action repeated hundreds of times a day gets no animation, and no action started from the keyboard (shortcut, command palette, arrow-key navigation) animates. Things seen tens of times a day (hover, list rows, frequent toggles) shrink to a barely noticeable version. Occasional things (modal, drawer, toast) get a normal animation; rare ones (onboarding, a first success) may delight.
+    * On a marketing page, one hero entrance can stay. A scroll reveal on every section does not: the visitor sees it once per section on every visit, and it holds content back from people who scroll fast.
+
+78. **Purpose Test:**
+    * Name why it moves: feedback (a button heard the press), spatial consistency (it leaves the way it came), state indication, explanation, or softening a change that would jar. "It looks nice" is a purpose only for something seen rarely.
+
+79. **Name The Properties:**
+    * No `transition: all`. List the properties (`transition-property: transform, opacity`). `all` animates whatever changes next, layout properties nobody meant to animate included.
+
+80. **Transitions For Interruptible UI:**
+    * Use a CSS transition, not `@keyframes`, for anything that can be triggered quickly (toasts, toggles, menus). A transition retargets from where the element is now; keyframes restart from the first frame. Keyframes stay for what cannot be reversed: a spinner, a marquee, a one-time entrance.
+    * Never make the user wait for an animation: no disabled trigger, no `isAnimating` guard, no queued click. Change the state on the click, not when the animation ends.
+    * While something fades out, give it `pointer-events: none` so it does not catch clicks. Cancel old timeouts and `animationend` handlers on each change.
+
+81. **Origin-Aware Popovers:**
+    * A popover, tooltip or dropdown scales from its trigger (`transform-origin` from the anchor), not from the centre. A modal has no trigger to point at and keeps the centre.
+
+82. **One Entrance Per Container:**
+    * If a panel slides in, its content is already there. Do not animate a parent in and also stagger its children: that is two entrances to wait through.
+    * Never stagger UI the user opens many times a day (menu rows, dropdown items, command palette); the items appear together or not at all. Where a stagger is right, vary delay or distance by importance (a uniform stagger moves like a metronome) and keep rule 73's limits.
+    * Nothing may block interaction: whatever is visible is clickable.
+
+83. **Exits Together, Short, Matching:**
+    * Items leave all at once, not in reverse stagger; the user has already decided. An exit mirrors its entrance (it slid in from the right, it leaves to the right). Direction follows meaning: Next moves content left, Back moves it right.
+
+84. **Cheap Frames:**
+    * Do not drive a per-frame value through a CSS variable set on a parent: every child recalculates its style on every frame. Write `transform` on the moving element.
+    * To hide an imperfect crossfade between two states, add `filter: blur(2px)` to `blur(5px)` for the length of the change; keep any animated blur under 20px, since large blur is slow, Safari most of all.
