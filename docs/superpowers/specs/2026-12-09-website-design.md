@@ -1,6 +1,13 @@
 # NoCorners website: design
 
-Status: draft, waiting for approval. Nothing is built.
+Status: built (PR #20). The decisions below are the original ones; what changed since is listed first.
+
+## Changes since approval
+
+- **Hosting:** Vercel, not GitHub Pages. The `basePath` and the Pages workflow were removed; the site is served from the root of its domain. In Vercel set the project's Root Directory to `site`.
+- **Fonts:** body text is Instrument Sans (the serif Newsreader was dropped); headings stay Bricolage Grotesque and commands stay JetBrains Mono.
+- **Themes:** light and dark, with a toggle that remembers the choice (the first version had no dark mode).
+- **Wording:** plain language and "AI agents" instead of "Claude Code" in the copy. The two `/plugin` commands are for Claude Code; `npx skills add snui1s/NoCorners` is offered for other agents, labelled as the rules only.
 
 ## Intent
 
@@ -28,7 +35,7 @@ A one-page website for NoCorners. It has two jobs: tell a visitor what the rules
 
 ## Approaches
 
-1. **Next.js (App Router) + Tailwind, static export to GitHub Pages, in `site/`.** Same stack the skills target, so the site tests them. Output is plain files, no server. *Recommended.*
+1. **Next.js (App Router) + Tailwind, static export, in `site/`.** Same stack the skills target, so the site tests them. Output is plain files, no server. *Recommended.*
 2. **One hand-written HTML file.** Smallest and fastest, but it tests nothing about the Next.js and Tailwind skills.
 3. **Astro or similar.** Good for content pages, but a stack the skills do not cover.
 
@@ -36,9 +43,9 @@ My pick is 1: the user asked for the site in order to learn whether the skills a
 
 ## Decisions (mine, to be confirmed)
 
-- `site/` folder in this repo, separate `package.json`, `output: "export"`, `basePath: "/NoCorners"`.
+- `site/` folder in this repo, separate `package.json`, `output: "export"`.
 - Fonts through `next/font`: Bricolage Grotesque (800), Newsreader (400, 600), JetBrains Mono (400).
-- Deploy with a GitHub Actions workflow to Pages. It is written but not enabled by me; the repo setting is the owner's.
+- Hosting is the owner's to set up (Vercel, Root Directory `site`); no deploy workflow lives in the repository.
 - Language: English only for v1. The skills are English and so is the install audience.
 
 ## Left to the builder
