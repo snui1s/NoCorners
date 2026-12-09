@@ -1,6 +1,6 @@
 # Motion Craft
 
-Rules 63–84, continuing [visual-identity](visual-identity.md). Part 1 of [craft-guidelines](craft-guidelines.md) (rules 1–10) says how single interactions feel; this part covers reduced motion, performance, timing, state changes and the judgement of whether to animate at all. Rules marked *guideline* cannot be checked exactly.
+Rules 63–96, continuing [visual-identity](visual-identity.md). Part 1 of [craft-guidelines](craft-guidelines.md) (rules 1–10) says how single interactions feel; this part covers reduced motion, performance, timing, state changes and the judgement of whether to animate at all. Rules marked *guideline* cannot be checked exactly.
 
 Sources, both MIT and rephrased here: the reduced-motion tiers and the performance rules (63–76) follow [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills); the judgement rules (77–84) follow [emilkowalski/skills](https://github.com/emilkowalski/skills) (Copyright (c) 2026 Emil Kowalski). Where the two disagree, the stricter rule for UI is used (rule 74).
 
@@ -92,3 +92,24 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
 84. **Cheap Frames:**
     * Do not drive a per-frame value through a CSS variable set on a parent: every child recalculates its style on every frame. Write `transform` on the moving element.
     * To hide an imperfect crossfade between two states, add `filter: blur(2px)` to `blur(5px)` for the length of the change, on a small element only (an icon or a label that swaps), never on a large container. Keep any animated blur under 20px; blur repaints, so it is slow, Safari most of all, and it counts against rule 72.
+
+## Part 20: Hover & Focus
+
+93. **Every Pressable Answers Hover:**
+    * Every link, button and pressable control visibly changes when the pointer is over it: a colour, a surface, an underline or an opacity. A faint shadow comes from a pseudo-element's opacity (rule 68), not from animating `box-shadow`. A control with no hover state looks dead to a mouse user.
+    * The change must not move anything beside it: no `font-weight`, `padding`, `border-width`, `width` or `height` change. A pressable card (rule 36) may lift by one or two pixels with `transform`, which does not reflow the page.
+    * If a hovered element moves out from under the pointer, it loses hover, moves back and flickers. Put `:hover` on an outer wrapper and move the inner element.
+    * Only something that can be pressed gets a hover state, never a static card. A disabled control gets none and no pointer cursor. The cursor is the same everywhere: `pointer` on every link and button (Tailwind v4 makes a button `default`, so set it once).
+    * The hover colours keep contrast in both themes: 4.5:1 for text, 3:1 for borders and icons.
+    * Short and light: `--motion-ui` with `ease-out`, properties named (rule 79). A list row or menu item that the pointer sweeps across takes no transition at all (rule 77). Keep it lighter than the pressed state of rule 2.
+
+94. **Hover Never Carries Information Alone** *(guideline)*:
+    * Nothing the visitor needs appears only on hover. Touch screens have no hover and keyboard users never trigger it. A detail shown on hover is also shown on focus, and always shown where the pointer cannot hover (a phone or tablet).
+    * A secondary control that appears when a row is hovered (Edit, Delete) is shown at all times on a touch screen, and also appears with `:focus-within` for the keyboard. A primary action, a price or an important explanation is never hidden behind hover.
+
+95. **Hover And Focus Match:**
+    * The change a control makes on hover it also makes on `:focus-visible`, so keyboard users get the same cue; the focus ring stays as well. Gate `:hover` as rule 85 says, but never gate `:focus-visible` behind a hover media query: a keyboard on a tablet has focus without hover. A utility variant that applies both keeps the two from drifting apart.
+
+96. **Content On Hover Or Focus:**
+    * Whatever appears on hover or focus (tooltip, popover, hover card) meets WCAG 1.4.13 (level AA). It can be dismissed with Escape without moving the pointer or the focus; the pointer can move onto it without it closing (needed when it holds a link); and it stays until the pointer leaves, the focus moves or the user dismisses it, never on a timer.
+    * The open delay for the first tooltip follows rule 8.

@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/* `dark:` follows the data-theme attribute that the toggle and the boot script set. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Direction (rule 60): Editorial. One column, sharp rules and whitespace instead of boxes, large
+   display type. The display font is Bricolage Grotesque, a sans, by the owner's choice. */
+/* `hov:` is hover and keyboard focus together (rules 93-95): the change applies on `:focus-visible`
+   everywhere, and on `:hover` only where there is a hovering pointer (rule 85). */
+@custom-variant hov {
+  &:focus-visible {
+    @slot;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  /* Spacing is a 4px grid (tokens.md): one unit is 4px whatever the root font size. */
+  --spacing: 4px;
+
+  /* Named screens (responsive.md): phone below 560px, tablet from 560px, wide from 820px. */
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 560px;
+  --breakpoint-wide: 820px;
+
+  --text-label: 12px;
+  --text-label--line-height: 1.5;
+
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-rule: color-mix(in srgb, var(--ink) 28%, transparent);
+  --color-hair: color-mix(in srgb, var(--ink) 14%, transparent);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-brand: var(--brand);
+  --color-code: var(--code);
+  --color-bad: var(--bad);
+  --radius-control: 6px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-display: var(--font-bricolage), "Arial Black", system-ui, sans-serif;
+  --font-body: var(--font-instrument), system-ui, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "Cascadia Mono", monospace;
+
+  --animate-rise: rise var(--motion-reveal) var(--ease-out) backwards;
+  --animate-fade: fade var(--motion-fade) var(--ease-out) backwards;
+
+  /* Entrances start from scale 0.97 and opacity 0 (craft rule 1), transform and opacity only. */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Durations are tokens too (tokens.md, rule 73): a response stays in 100-250ms, an entrance may take
+   longer, and leaving is shorter than arriving (rule 74). The hero stagger is 40ms a step, five
+   steps at most (rule 73). */
+:root {
+  --motion-press: 150ms;
+  --motion-ui: 160ms;
+  --motion-icon: 250ms;
+  --motion-fade: 150ms;
+  --motion-enter: 180ms;
+  --motion-exit: 120ms;
+  --motion-reveal: 500ms;
+  --motion-stagger: 40ms;
+}
+
+/* One value per role, light first, dark second. Neither end is pure #fff or #000. The brand
+   fill #035e00 stays the same in both; green used as text is lightened and a little less
+   saturated on the dark page (craft rule 26), and keeps 4.5:1. Without data-theme the page
+   follows the system through color-scheme. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fafaf7, #0f1210);
+  --ink: light-dark(#151815, #eaeee8);
+  --ink-2: light-dark(#4a524b, #a2aaa1);
+  --accent: #035e00;
+  --accent-hover: #0a7a05;
+  --accent-ink: #f4faf6;
+  --brand: light-dark(#035e00, #8acf6e);
+  --code: light-dark(#035e00, #8acf6e);
+  --bad: light-dark(#a8321a, #ff8f73);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 18px;
+    line-height: 1.5;
+    scroll-behavior: smooth;
+  }
+
+  /* Phones (rules 88, 91): no delayed tap, and no grey flash on controls that show their own
+     pressed state. */
+  a,
+  button {
+    touch-action: manipulation;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The display font is loaded in one weight, 800, so the page uses three weights in all
+     (400, 600 and 800, rule 33). */
+  .font-display {
+    font-weight: 800;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  /* Theme switch (craft rule 7): colours change at once, with no mismatched transitions. The icon
+     carries no colour change, so it keeps its own motion. */
+  .theme-switching,
+  .theme-switching *:not(.theme-icon) {
+    transition: none !important;
+  }
+
+  /* Reduced motion in tiers (rules 63-65). Nothing here switches all animation off: the entrances
+     below become short fades, and fades, colour changes, focus rings and press feedback stay. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* Hero entrance: staggered by --i. Large motion only when the user allows it; otherwise a fade.
+   The resting style is the visible one, so nothing depends on the animation running. */
+@utility enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: var(--animate-rise);
+    animation-delay: calc(var(--i, 0) * var(--motion-stagger));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: var(--animate-fade);
+  }
+}
+
+/* One line of the checker output: each line starts a little later than the one above it. */
+@utility reveal-line {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: fade linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 28px) entry calc(110px + var(--i, 0) * 28px);
+    }
+  }
+}

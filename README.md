@@ -32,6 +32,14 @@ As a Claude Code plugin:
 /plugin install nocorners@nocorners
 ```
 
+With another coding agent (Codex, Cursor and many others), through the [`skills`](https://github.com/vercel-labs/skills) installer (Node.js 22.20 or later):
+
+```
+npx skills add snui1s/NoCorners
+```
+
+This installs the six skills only. The hooks and automatic checks are Claude Code features, so another agent gets the rules as advice, without the checks that block a shortcut. The results below were measured with Claude. `npx skills add snui1s/NoCorners --list` was run and finds all six skills; installing into a particular agent was not tested.
+
 Or without the plugin system: clone the repository and copy the folders in `skills/` into `.claude/skills/` of your project, or into `~/.claude/skills/` to use them in every project.
 
 Requirements for the checks: Node.js 22 or later (the hooks and checkers are Node scripts) and, for the Python checks, the project's own Python with ruff and mypy.
@@ -397,9 +405,9 @@ The 13 rules: 50 Type Pairing · 51 Tinted Ends · 52 No Decorative Gradients or
 
 Rule 53 sets display headings tighter than rule 11 on purpose, for Latin text only; rule 51 allows a white card on a tinted page. The same idea adds marketing headline copy to rule 48 and an easing token to the token rules.
 
-### The 22 motion rules ([motion.md](skills/ui-design/references/motion.md))
+### The 26 motion rules ([motion.md](skills/ui-design/references/motion.md))
 
-Rules 63-84 continue rules 1-10 (single interactions) with reduced motion, performance, timing, state changes and the judgement of whether to animate at all. Rules 63-76 follow [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills) and rules 77-84 follow [emilkowalski/skills](https://github.com/emilkowalski/skills) (Copyright (c) 2026 Emil Kowalski); both are MIT-licensed and the text here is rephrased.
+Rules 63-96 continue rules 1-10 (single interactions) with reduced motion, performance, timing, state changes, the judgement of whether to animate at all, and hover and focus. Rules 63-76 follow [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills) and rules 77-84 follow [emilkowalski/skills](https://github.com/emilkowalski/skills) (Copyright (c) 2026 Emil Kowalski); both are MIT-licensed and the text here is rephrased.
 
 | Work | Section |
 |---|---|
@@ -407,8 +415,9 @@ Rules 63-84 continue rules 1-10 (single interactions) with reduced motion, perfo
 | Shadows, layout changes, script reads and writes, `will-change`, checking the frame | Part 16: Performance (rules 68-72; 72 is a guideline) |
 | Duration bands, enter slower than exit, `@starting-style`, one continuous state change | Part 17: Timing & State (rules 73-76) |
 | Whether to animate at all, interruptible UI, popover origin, stagger and exits, cheap frames | Part 18: Motion Judgement (rules 77-84) |
+| What a link or button does on hover and keyboard focus | Part 20: Hover & Focus (rules 93-96; 94 is a guideline) |
 
-The 22 rules: 63 Tiered Reduced Motion · 64 Neutralising Safety Net · 65 Opt In For Elaborate Motion · 66 JS-Driven Motion · 67 Pause For Long Motion · 68 Shadows By Opacity · 69 Layout Change By Transform · 70 Reads Before Writes · 71 Measured `will-change` · 72 Check The Frame · 73 Duration Bands · 74 Enter Slower Than Exit · 75 CSS Enter And Exit · 76 One Continuous State Change · 77 Frequency Gate · 78 Purpose Test · 79 Name The Properties · 80 Transitions For Interruptible UI · 81 Origin-Aware Popovers · 82 One Entrance Per Container · 83 Exits Together, Short, Matching · 84 Cheap Frames.
+The 26 rules: 63 Tiered Reduced Motion · 64 Neutralising Safety Net · 65 Opt In For Elaborate Motion · 66 JS-Driven Motion · 67 Pause For Long Motion · 68 Shadows By Opacity · 69 Layout Change By Transform · 70 Reads Before Writes · 71 Measured `will-change` · 72 Check The Frame · 73 Duration Bands · 74 Enter Slower Than Exit · 75 CSS Enter And Exit · 76 One Continuous State Change · 77 Frequency Gate · 78 Purpose Test · 79 Name The Properties · 80 Transitions For Interruptible UI · 81 Origin-Aware Popovers · 82 One Entrance Per Container · 83 Exits Together, Short, Matching · 84 Cheap Frames · 93 Every Pressable Answers Hover · 94 Hover Never Carries Information Alone · 95 Hover And Focus Match · 96 Content On Hover Or Focus.
 
 Rule 63 replaces the single "turn all motion off" rule: removing every transition makes elements teleport and drops focus rings and loading indicators. Rule 74 forbids `ease-in` for UI (it starts slowly while the user is watching) and keeps exits shorter than entrances.
 
