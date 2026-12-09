@@ -37,6 +37,8 @@ A comprehensive set of 30 practical design engineering rules for building clean,
 10. **Carousels & Overscroll:**
     * Past either boundary, apply progressive resistance (rubber-banding) the further the user pulls, then spring smoothly back into place on release.
 
+Reduced motion, performance, timing and state changes continue in [motion](motion.md), rules 63–84; phone-specific fixes are in [mobile](mobile.md), rules 85–92.
+
 ## Part 2: Typography & Text Layout
 
 11. **Comfortable Line Heights:**
@@ -76,7 +78,7 @@ A comprehensive set of 30 practical design engineering rules for building clean,
 
 20. **Marketing & Landing Page Scale:**
     * Experiment with oversized typography and generous whitespace on marketing pages to create clarity, focus, and visual impact.
-    * Start from a size that fits a 360px phone, then grow: fluid type with `clamp()` (for example `clamp(2.5rem, 8vw, 6.5rem)`) or responsive prefixes (`tablet:`, `wide:`), reaching `80px`–`100px+` headings and `200px+` section gaps on wide screens only. Never a fixed `text-[100px]` or `py-[200px]` without a smaller base.
+    * Start from a size that fits a 360px phone, then grow: fluid type with `clamp()` (for example `clamp(2.5rem, 8vw, 6.5rem)`) or responsive prefixes (`tablet:`, `wide:`), reaching `80px`–`100px+` headings and `200px+` section gaps on wide screens only. These are a ceiling for a short headline on a sparse page, not a goal: size follows the amount of content, and a long headline or a dense page stays smaller. Never a fixed `text-[100px]` or `py-[200px]` without a smaller base.
 
 ## Part 3: Spatial & Geometry
 

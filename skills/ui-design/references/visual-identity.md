@@ -19,7 +19,7 @@ Rules 50–62, continuing [ux-principles](ux-principles.md). They keep a new scr
     * A card or floating surface may be white on a tinted page (rule 44). This extends rule 24.
 
 52. **No Decorative Gradients or Glow:**
-    * No purple-to-blue gradient fills or text, and no ambient glow behind cards or buttons.
+    * No decorative gradient fills or gradient text (purple-to-blue above all, but orange-to-pink is no better), and no ambient glow behind cards or buttons.
     * A gradient is allowed when it carries information (a chart scale, a heat map) or keeps text readable over an image (a scrim, built from tokens).
     * Separate layers with surface contrast and hairlines (rule 44).
 
@@ -34,6 +34,8 @@ Rules 50–62, continuing [ux-principles](ux-principles.md). They keep a new scr
 
 55. **No Filler Decoration:**
     * Three columns of icons in pastel circles with two lines of text, and flat cartoon vector art, say nothing. Use an icon when it carries meaning (a status, an action). An icon in front of every heading and every button is the same filler. Show the real product or real data instead.
+    * These are the template look too: frosted glass panels stacked for effect, an uppercase eyebrow label with a glowing dot, and a row of three cards numbered 01 / 02 / 03 whose text is all the same length.
+    * A drawn screen inside a fake window frame (three coloured dots) is filler. Show a real screenshot, or real output, without the frame.
     * A light illustration in an empty state (rule 45) is fine.
     * Test: remove the decoration. If the page says the same thing, delete it.
 
@@ -73,3 +75,4 @@ These are the moves of the product direction (rule 60). Another direction sets i
 62. **Honest Copy & Data:**
     * Do not invent numbers, customer logos, testimonials or names to fill a layout. Use real data, or sample data that looks real and is marked as sample: `428 ms`, `updated 3 minutes ago`, not `10,000+ teams`, `John Doe` or `Acme Corp`. A real figure, such as a measured uptime, is fine.
     * Filler phrases say nothing, in English ("Unlock your potential", "Seamless", "Supercharge") or in Thai ("ปลดล็อกศักยภาพ", "ครบจบในที่เดียว"). Say what the product does (rule 48).
+    * Sentence shapes that fit any product are filler too: "No X, no Y, no Z. Just …", a two-part headline whose second half changes colour, "Elevate your workflow", "Blazing fast". Write a fact only this product has: a size, a time, a format, a limit.
