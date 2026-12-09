@@ -4,6 +4,8 @@ Tokens live in one place and are exposed to Tailwind, so utilities follow the th
 
 ## Example from a real project
 
+These are one project's values. A new project defines its own palette and does not copy them.
+
 ```css
 :root {
   --bg: #faf8f5;  --surface: #ffffff;  --ink: #17181c;  --muted: #646a73;
