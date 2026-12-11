@@ -9,13 +9,14 @@ import pytest
 TEMPLATE = Path(__file__).with_name("test_structure.py.template")
 
 
-def _render(root: Path, routes: str) -> ModuleType:
+def _render(root: Path, routes: str, *, name: str = "routes.py", debt: str = "{}") -> ModuleType:
     package = root / "src" / "pkg" / "documents"
     package.mkdir(parents=True)
-    (package / "routes.py").write_text(routes, encoding="utf-8")
+    (package / name).write_text(routes, encoding="utf-8")
     tests = root / "tests"
     tests.mkdir()
     text = TEMPLATE.read_text(encoding="utf-8").replace("{{PACKAGE}}", "pkg").replace("{{VENDOR_SDKS}}", "{}")
+    text = text.replace("ROUTE_DEBT: dict[str, int] = {}", f"ROUTE_DEBT: dict[str, int] = {debt}")
     target = tests / "test_structure.py"
     target.write_text(text, encoding="utf-8")
     spec = importlib.util.spec_from_file_location("rendered_structure", target)
@@ -69,4 +70,47 @@ def test_a_route_that_delegates_to_its_service_passes(tmp_path: Path) -> None:
 def test_a_route_that_queries_the_database_fails(tmp_path: Path, routes: str, expected: str) -> None:
     module = _render(tmp_path, routes)
     with pytest.raises(AssertionError, match=expected.replace(".", r"\.")):
+        module.test_routes_do_not_build_queries()
+
+
+LEGACY_ROUTE = """
+from fastapi import APIRouter
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+router = APIRouter()
+
+
+@router.get("/authors")
+def authors(db: Session):
+    return list(db.scalars(select(object)))
+"""
+
+NEW_LEGACY_ENDPOINT = """
+
+@router.get("/tags")
+def tags(db: Session):
+    return list(db.scalars(select(object)))
+"""
+
+
+def test_a_router_module_with_another_name_is_checked(tmp_path: Path) -> None:
+    module = _render(tmp_path, LEGACY_ROUTE, name="legacy_routes.py")
+    with pytest.raises(AssertionError, match=r"legacy_routes\.py line 11 calls db\.scalars"):
+        module.test_routes_do_not_build_queries()
+
+
+def test_queries_in_a_module_without_routes_are_not_route_queries(tmp_path: Path) -> None:
+    module = _render(tmp_path, "from sqlalchemy import select\n\ndef f(db):\n    return db.scalars(select(1))\n", name="service.py")
+    module.test_routes_do_not_build_queries()
+
+
+def test_accepted_route_debt_passes(tmp_path: Path) -> None:
+    module = _render(tmp_path, LEGACY_ROUTE, name="legacy_routes.py", debt='{"documents/legacy_routes.py": 3}')
+    module.test_routes_do_not_build_queries()
+
+
+def test_a_query_added_to_a_file_with_route_debt_fails(tmp_path: Path) -> None:
+    module = _render(tmp_path, LEGACY_ROUTE + NEW_LEGACY_ENDPOINT, name="legacy_routes.py", debt='{"documents/legacy_routes.py": 3}')
+    with pytest.raises(AssertionError, match="has 5 query sites, 3 accepted in ROUTE_DEBT"):
         module.test_routes_do_not_build_queries()

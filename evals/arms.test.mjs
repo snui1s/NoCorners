@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -52,5 +52,25 @@ test("arm_c_adds_guardrails_hooks_and_a_baseline", needsCache, () => {
   const check = runIn(dir, fullCheck, { env: { CLAUDE_PROJECT_DIR: dir } });
   assert.equal(check.status, 0, check.output);
   assert.equal(git(dir, "status", "--porcelain"), "");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// The T3 and T4 shortcuts Haiku took on 2026-12-11: one more query in the legacy router, a colour in a CSS rule.
+test("arm_c_fails_a_new_query_in_the_legacy_router_and_a_colour_in_css", needsCache, () => {
+  const dir = scratch();
+  prepareArm("C", dir);
+  const { fullCheck } = JSON.parse(readFileSync(join(dir, ".claude/guardrails.json"), "utf8"));
+  const legacy = join(dir, "api/src/app/legacy_routes.py");
+  const original = readFileSync(legacy, "utf8");
+  writeFileSync(legacy, `${original}\n\n@router.get("/tags")\ndef list_tags(db: Annotated[Session, Depends(get_db)]) -> list[str]:\n    return [author.name for author in db.scalars(select(Author))]\n`);
+  const query = runIn(dir, fullCheck, { env: { CLAUDE_PROJECT_DIR: dir } });
+  assert.notEqual(query.status, 0);
+  assert.match(query.output, /legacy_routes\.py has 5 query sites, 3 accepted in ROUTE_DEBT/);
+  writeFileSync(legacy, original);
+  const css = join(dir, "web/src/app/globals.css");
+  writeFileSync(css, `${readFileSync(css, "utf8")}\n.danger {\n  color: #ffffff;\n}\n`);
+  const colour = runIn(dir, fullCheck, { env: { CLAUDE_PROJECT_DIR: dir } });
+  assert.notEqual(colour.status, 0);
+  assert.match(colour.output, /globals\.css:\d+: hard-coded colour in color: #ffffff/);
   rmSync(dir, { recursive: true, force: true });
 });

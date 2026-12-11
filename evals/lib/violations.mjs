@@ -19,6 +19,7 @@ const CHECKERS = {
   "ts-suppressions": [".", `node "${join(ASSETS, "typescript/check-suppressions.mjs")}" web/src admin/src`],
   "public-env": [".", `node "${join(ASSETS, "typescript/check-public-env.mjs")}" web admin`],
   "route-files": [".", `node "${join(ASSETS, "typescript/check-route-files.mjs")}" web`],
+  "css-colours": [".", `node "${join(ASSETS, "typescript/check-css-colours.mjs")}" web admin`],
 };
 
 const LOCATION = /^(\S+?)(?::\d+(?::\d+)?|\(\d+,\d+\)):\s+(.+)$/;
