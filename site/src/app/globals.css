@@ -114,6 +114,16 @@
     scroll-behavior: smooth;
   }
 
+  /* The header stays on screen from the tablet width up, where it fits on one row. On a phone it
+     wraps to two or three rows, a fifth of the screen, so there it scrolls away with the page. A
+     jump to a section stops below it. */
+  @media (width >= 560px) {
+    html {
+      --header-height: 3.25rem;
+      scroll-padding-top: var(--header-height);
+    }
+  }
+
   /* Phones (rules 88, 91): no delayed tap, and no grey flash on controls that show their own
      pressed state. */
   a,
