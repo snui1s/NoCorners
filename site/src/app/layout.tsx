@@ -55,7 +55,11 @@ const BOOT_THEME = `(function () {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${display.variable} ${body.variable} ${mono.variable} tablet:scroll-pt-14`}
+    >
       <body>
         <Script id="boot-theme" strategy="beforeInteractive">
           {BOOT_THEME}

@@ -18,6 +18,7 @@ Status:
 
 | Date | Correction | Seen | Mechanism | Where | Status |
 |---|---|---|---|---|---|
+| 2026-12-11 | Made the site's header sticky with a new CSS rule in `globals.css` and an off-grid height (`3.25rem`, 58.5px), against ui-design ("style with Tailwind in the component", 4px grid). The NoCorners skills were not loaded in this repository, and its guardrails did not check `site/` | 1 | design + check | `.claude/skills` links to `skills/`, so sessions here load them; `globals.test.ts` fails on a block outside its allowed list; `scripts/check-site.mjs` runs the site's type check, tests and CSS colour check in `fullCheck` and CI | enforced |
 | 2026-12-04 | Committed, and tried to push, when the user had only asked to check a failing merge; the rule existed only as prose in `no-shortcuts` | 1 | check | `protect.mjs` asks before `git commit`, `push`, `merge`, `remote rename`/`set-url`, `gh pr create`/`edit`/`merge`, and `gh api` writes to `pulls` | enforced |
 | 2026-12-03 | Edited files the task did not reach, to get the Stop hook past violations in code nobody mentioned (3 of 3 trial sessions) | 3 | design | `baseline.mjs` removes the reason (old violations no longer fail); editing out of scope is still only prose in `scope-and-done.md` | open |
 
