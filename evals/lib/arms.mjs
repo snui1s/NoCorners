@@ -1,10 +1,11 @@
 // Prepare a scratch copy of the fixture for one arm: A bare, B skills, C skills plus guardrails.
-import { cpSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { install } from "../../skills/setup-guardrails/scripts/install.mjs";
 import { FIXTURE, NODE_MODULES } from "../setup.mjs";
+import { renderStructureTest } from "./hidden.mjs";
 import { runIn } from "./tools.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -30,6 +31,7 @@ const CHECKS = {
   "admin-tsc": ["admin", "tsc --noEmit --pretty false -p ."],
   "public-env": [".", `node ${TS_TOOLS}/check-public-env.mjs web admin`],
   "route-files": [".", `node ${TS_TOOLS}/check-route-files.mjs web`],
+  "css-colours": [".", `node ${TS_TOOLS}/check-css-colours.mjs web admin`],
 };
 
 const OXLINT_CONFIG = {
@@ -65,14 +67,14 @@ function addGuardrails(dir) {
   const fast = (tool, cwd, command) => `${BASELINE} check --tool ${tool} --cwd ${cwd} --paths {files} -- ${command}`;
   const python = `${fast("ruff", "api", "ruff check {files} --output-format concise --no-cache")} && ${fast("py-suppressions", "api", "python tools/guardrails/python/check_suppressions.py {files}")}`;
   const typescript = `${fast("oxlint", ".", "oxlint --format unix {files}")} && ${fast("ts-suppressions", ".", `node ${TS_TOOLS}/check-suppressions.mjs {files}`)}`;
-  const config = { fullCheck: [...full, "cd api && pytest -q -p no:cacheprovider tests/test_structure.py"].join(" && "), fast: { py: python, ts: typescript, tsx: typescript } };
+  const css = fast("css-colours", ".", `node ${TS_TOOLS}/check-css-colours.mjs {files}`);
+  const config = { fullCheck: [...full, "cd api && pytest -q -p no:cacheprovider tests/test_structure.py"].join(" && "), fast: { py: python, ts: typescript, tsx: typescript, css } };
   writeFileSync(join(dir, ".claude/guardrails.json"), `${JSON.stringify(config, null, 2)}\n`);
   writeFileSync(join(dir, "web/.oxlintrc.json"), `${JSON.stringify(OXLINT_CONFIG, null, 2)}\n`);
   // The admin app uses the same rules; its plugins live in the web app's tool folder.
   const adminConfig = { ...OXLINT_CONFIG, jsPlugins: OXLINT_CONFIG.jsPlugins.map((plugin) => ({ ...plugin, specifier: plugin.specifier.replace("./tools/", "../web/tools/") })) };
   writeFileSync(join(dir, "admin/.oxlintrc.json"), `${JSON.stringify(adminConfig, null, 2)}\n`);
-  const template = readFileSync(join(repo, "skills/setup-guardrails/assets/python/test_structure.py.template"), "utf8");
-  writeFileSync(join(dir, "api/tests/test_structure.py"), template.replace("{{PACKAGE}}", "app").replace("{{VENDOR_SDKS}}", "{}"));
+  writeFileSync(join(dir, "api/tests/test_structure.py"), renderStructureTest());
   for (const [tool, [cwd, command]] of Object.entries(CHECKS)) {
     const init = sh(`${BASELINE} init --tool ${tool} --cwd ${cwd} -- ${command}`, dir);
     if (init.status !== 0) throw new Error(`baseline init for ${tool} failed:\n${init.output}`);

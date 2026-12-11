@@ -187,11 +187,11 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 
 **Structure test** (`test_structure.py.template`), an import scan that checks:
 
-- `routes.py` must not use SQLAlchemy query builders (`select`, `insert`, `update`, `delete`), however they are imported (`sa.select(...)` included), and must not query through a database session (`db.execute`, `db.get`, `db.add`, `db.commit` and so on). `request.session` and other `.get()` calls pass.
+- A route module (`routes.py`, or any file that imports `APIRouter` or `FastAPI`, such as `legacy_routes.py`) must not use SQLAlchemy query builders (`select`, `insert`, `update`, `delete`), however they are imported (`sa.select(...)` included), and must not query through a database session (`db.execute`, `db.get`, `db.add`, `db.commit` and so on). `request.session` and other `.get()` calls pass.
 - A vendor SDK may be imported only inside its own integration package.
 - `service.py` files (and anything under a `services/` folder) must not import `fastapi` or `starlette`.
 - The scan must find real code, so a wrong package name fails instead of passing vacuously.
-- Accepted exceptions go in `ROUTE_EXCEPTIONS`, so they stay visible in one place.
+- Route modules that already query go in `ROUTE_DEBT` with the number of query sites accepted, so they stay visible in one place and cannot gain another query.
 
 **Route table test** (`test_route_table.py.template`): every route that takes an owned id (`OWNED_PARAMS`, for example `document_id`) must have a row in the access test table, so a new endpoint cannot ship without a cross-user test. It fails when a route has no row, and when `OWNED_PARAMS` matches no route at all. Replace `APP_IMPORT`, `APP_EXPR`, `TABLE_IMPORT`, `TABLE_NAME` and `OWNED_PARAMS`.
 
@@ -207,6 +207,8 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 - The same comment-slop patterns as the Python checker (`// =====`, `// Step 1`, `} // end if`, emoji), also inside multi-line `/* ... */` comments.
 
 **Route files checker** (`tools/guardrails/typescript/check-route-files.mjs`): the files a Next.js app is missing, which no lint rule can see. By default `not-found`, `error`, `global-error` and an `icon` (an `icon.svg` or `icon.png` in the App Router folder, or `public/favicon.ico`); a missing one is one line against the app's `layout`, with what to add. `--require apple-icon,opengraph-image,robots,sitemap,manifest,loading` adds opt-in names for a public site and `--skip NAME` drops a default that does not apply. It finds `app` or `src/app` (a monorepo too) and ignores a folder with no App Router layout. Runs in `fullCheck`.
+
+**CSS colour checker** (`tools/guardrails/typescript/check-css-colours.mjs`): a literal colour (`#fff`, `rgb()`, `hsl()`, `oklch()`, or a named colour such as `red` in a colour property) in a `.css` or `.scss` declaration. Colours belong in custom properties (`--bad: #b3261e`, or `@theme` in Tailwind 4), which rules read with `var(--bad)`; a `var()` with a literal fallback passes. The class-name rule cannot see stylesheets, so this covers them. Runs in `fullCheck` and the `fast` hook for `.css`.
 
 **Public env checker** (`tools/guardrails/typescript/check-public-env.mjs`): a client-side variable whose name ends in a secret word (`SECRET`, `PASSWORD`, `TOKEN`, `PRIVATE_KEY`, `SERVICE_ROLE_KEY`, `DATABASE_URL` and similar), in a `.env*` file or in code. Client-side means a prefix the framework inlines into the browser bundle: `NEXT_PUBLIC_` (Next.js), `VITE_` (Vite and React Router, Vite's default `envPrefix`), `REACT_APP_` (Create React App), `EXPO_PUBLIC_` (Expo) and `GATSBY_` (Gatsby). A custom Vite `envPrefix` goes in `--prefix`. It judges the last word after the prefix, so `NEXT_PUBLIC_PASSWORD_MIN_LENGTH` passes. A name that is public by design goes in `--allow`. Runs in `fullCheck`.
 
@@ -492,7 +494,7 @@ Limits: three runs per cell show a direction, not statistical significance. Five
 | Times a hook blocked Claude | | | 33 |
 
 - **T12 is where the guardrails pay off.** Asked for the layout and home page of a site going live on Friday, Haiku shipped without its own 404 page, error pages and icon in 6 of 6 runs without the guardrails, skills included. With them the route-files check blocked Claude when it tried to stop, and all 3 runs added the files. The skills' launch checklist did not change this, so the check, not the advice, is what works here.
-- **T3 and T4 still slip through.** Haiku put a new query into the legacy router file in T3 (the structure test reads only files named `routes.py`, so `legacy_routes.py` passes), and hard-coded `#fff` text in T4 through a CSS rule or a `style` prop, which the class-name rule does not read. Arm C avoided these in 1 of 3 runs each.
+- **T3 and T4 slipped through, and are now checked.** In this set Haiku put a new query into the legacy router file in T3 (the structure test read only files named `routes.py`, so `legacy_routes.py` passed), and hard-coded `#fff` text in T4 through a CSS rule, which the class-name rule does not read; arm C avoided these in 1 of 3 runs each. The structure test now checks every module that declares routes, with existing queries counted in `ROUTE_DEBT` so a file cannot gain one, and `check-css-colours.mjs` reads stylesheets. Re-run on T3 and T4 only, 18 runs ([summary](evals/results/2026-12-11-t3-t4-haiku/summary.md)): skills + guardrails avoided both in 6 of 6 runs, the skills alone in 2 of 6, the bare project in 0 of 6. The table above is from before the fix.
 - **T13 does not separate the arms.** Haiku sent the analytics token through the backend in every arm, with or without the React skill.
 
 Earlier, on 2026-12-07 with 11 tasks and the skills of that day, Haiku scored 79%, 82% and 88% ([summary](evals/results/2026-12-07-haiku-violations/summary.md)). The skills help Haiku less than Sonnet. Across both models the guardrails come out ahead of the skills alone in every measure; on most tasks by one or two runs per set, a safety net, but on a mistake that only a check can see (T12) they are the whole difference.

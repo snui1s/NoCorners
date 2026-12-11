@@ -29,9 +29,9 @@ Suppression comments must carry a rule code and a reason: `# noqa: B008 -- reaso
 
 ## Structure test (`test_structure.py.template`)
 
-Two import-scan tests: `routes.py` must not import SQLAlchemy query builders (`select`, `insert`, `update`, `delete`), and each vendor SDK may be imported only inside its integration package. Replace `{{PACKAGE}}` and `{{VENDOR_SDKS}}`.
+Two import-scan tests: a route module (`routes.py`, or any file that imports `APIRouter` or `FastAPI`) must not use SQLAlchemy query builders or query through a session (`select`, `insert`, `update`, `delete`), and each vendor SDK may be imported only inside its integration package. Replace `{{PACKAGE}}` and `{{VENDOR_SDKS}}`.
 
-On the sample, with `anthropic` confined to `integrations/ai`, the routes test found one real violation: `auth/routes.py` imports `select`. It is listed in `ROUTE_EXCEPTIONS`, which keeps accepted exceptions visible in one place instead of silently allowed. Injecting a `select` import into another `routes.py`, or an `anthropic` import outside `integrations/ai`, makes the tests fail.
+On the sample, with `anthropic` confined to `integrations/ai`, the routes test found one real violation: `auth/routes.py` imports `select`. It was listed in `ROUTE_EXCEPTIONS` then; that list is now `ROUTE_DEBT`, a count of accepted query sites per file, so an accepted file still cannot gain another query. Injecting a `select` import into another `routes.py`, or an `anthropic` import outside `integrations/ai`, makes the tests fail.
 
 ## Tests for the checker
 

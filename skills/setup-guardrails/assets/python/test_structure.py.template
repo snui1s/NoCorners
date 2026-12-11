@@ -10,7 +10,7 @@ PACKAGE = "{{PACKAGE}}"
 SRC = Path(__file__).resolve().parent.parent / "src" / PACKAGE
 # Third-party SDK module -> the only subpackage (relative to the package) allowed to import it.
 VENDOR_SDKS: dict[str, str] = {{VENDOR_SDKS}}
-# Query builders a routes.py must not use: routes call services, services query.
+# Query builders a route module must not use: routes call services, services query.
 # Importing Session or a model class as a type is fine.
 ROUTE_FORBIDDEN = {"sqlalchemy.select", "sqlalchemy.insert", "sqlalchemy.update", "sqlalchemy.delete"}
 # Database work through a session in a route. A receiver counts as a session when its annotation names a
@@ -20,13 +20,16 @@ SESSION_METHODS = {
     "delete", "merge", "commit", "flush", "refresh",
 }
 SESSION_NAMES = {"db", "db_session", "session"}
-# Files with a known, accepted violation (relative to the package). Keep this list short and visible.
-ROUTE_EXCEPTIONS: set[str] = set()
+# A module is a route module when it is named routes.py or declares endpoints, whatever its name.
+ROUTE_DECLARERS = {"fastapi.APIRouter", "fastapi.FastAPI"}
+# Route modules that already queried the database when this test was added: path (relative to the package) -> the
+# number of query sites accepted. Such a file may not gain a query; lower the number as queries move into services.
+ROUTE_DEBT: dict[str, int] = {}
 
 
 def test_the_scan_finds_the_code_it_is_meant_to_check():
     assert SRC.is_dir(), f"{SRC} not found: set PACKAGE and keep the src/<package> layout, or change SRC"
-    assert list(SRC.rglob("routes.py")), f"no routes.py under {SRC}: the layer test would pass without checking anything"
+    assert _route_modules(), f"no route module under {SRC}: the layer test would pass without checking anything"
 
 
 def _imports(path: Path) -> set[str]:
@@ -49,33 +52,58 @@ def _imports(path: Path) -> set[str]:
     return names
 
 
-def _session_calls(path: Path) -> set[str]:
+def _route_modules() -> list[Path]:
+    return [path for path in SRC.rglob("*.py") if path.name == "routes.py" or _imports(path) & ROUTE_DECLARERS]
+
+
+def _query_sites(path: Path) -> list[str]:
+    """Each import or call of a query builder and each database call through a session, with its line."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    builders: dict[str, str] = {}
+    modules: dict[str, str] = {}
     sessions: set[str] = set()
+    sites: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.arg):
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            for alias in node.names:
+                name = f"{node.module}.{alias.name}"
+                if name in ROUTE_FORBIDDEN:
+                    builders[alias.asname or alias.name] = name
+                    sites.append(f"line {node.lineno} imports {name}")
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                modules[alias.asname or alias.name] = alias.name
+        elif isinstance(node, ast.arg):
             annotation = "" if node.annotation is None else ast.unparse(node.annotation)
             if "Session" in annotation or (not annotation and node.arg in SESSION_NAMES):
                 sessions.add(node.arg)
-    return {
-        f"{node.func.value.id}.{node.func.attr}"
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and isinstance(node.func.value, ast.Name)
-        and node.func.value.id in sessions
-        and node.func.attr in SESSION_METHODS
-    }
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in builders:
+            sites.append(f"line {node.lineno} calls {builders[func.id]}")
+        elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+            receiver = func.value.id
+            if receiver in modules and f"{modules[receiver]}.{func.attr}" in ROUTE_FORBIDDEN:
+                sites.append(f"line {node.lineno} calls {modules[receiver]}.{func.attr}")
+            elif receiver in sessions and func.attr in SESSION_METHODS:
+                sites.append(f"line {node.lineno} calls {receiver}.{func.attr}")
+    return sorted(sites, key=lambda site: int(site.split()[1]))
 
 
 def test_routes_do_not_build_queries():
     offenders = []
-    for path in SRC.rglob("routes.py"):
+    for path in _route_modules():
         relative = path.relative_to(SRC).as_posix()
-        if relative in ROUTE_EXCEPTIONS:
+        sites = _query_sites(path)
+        accepted = ROUTE_DEBT.get(relative, 0)
+        if len(sites) <= accepted:
             continue
-        offenders += [f"{relative} imports {name}" for name in sorted(_imports(path) & ROUTE_FORBIDDEN)]
-        offenders += [f"{relative} calls {call}" for call in sorted(_session_calls(path))]
+        if accepted == 0:
+            offenders += [f"{relative} {site}" for site in sites]
+        else:
+            offenders.append(f"{relative} has {len(sites)} query sites, {accepted} accepted in ROUTE_DEBT: " + "; ".join(sites))
     assert offenders == [], "routes call services; move the query into the service:\n" + "\n".join(offenders)
 
 

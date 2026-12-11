@@ -35,6 +35,6 @@ The route is three things: validate (`FolderPatch`), authenticate (`current_user
 
 - A route function body is a single call to a service function.
 - `service.py` does not import FastAPI request or response types.
-- No `select(...)` in a route. The structure test flags query builders imported into `routes.py`.
+- No `select(...)` in a route. The structure test flags query builders and session calls in any route module, whatever the file is called.
 - Reuse a helper from the feature's package before writing a new one; a second copy of the same query is a bug waiting to diverge.
-- Machine-enforced: routes do not import query builders. Judgement: what counts as business logic.
+- Machine-enforced: route modules do not build or run queries. Judgement: what counts as business logic.
