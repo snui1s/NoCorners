@@ -6,7 +6,10 @@
     "@oxlint/plugins": "1.95.0",
     "@types/node": "^22",
     "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "next": "16.5",
     "oxlint": "1.95.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8"
   }
 }

@@ -22,11 +22,11 @@ export const RESULTS: { sonnet: Result; haiku: Result } = {
   },
   haiku: {
     model: "Haiku",
-    tasks: 11,
-    runs: 99,
-    bare: { percent: 79 },
-    skills: { percent: 82 },
-    guardrails: { percent: 88 },
+    tasks: 13,
+    runs: 117,
+    bare: { percent: 76, raw: "29 of 38 runs" },
+    skills: { percent: 79, raw: "31 of 39 runs" },
+    guardrails: { percent: 90, raw: "35 of 39 runs" },
   },
 };
 

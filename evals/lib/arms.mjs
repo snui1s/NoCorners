@@ -17,14 +17,19 @@ export const SKILL_NAMES = readdirSync(SKILLS).sort();
 
 const BASELINE = "node .claude/hooks/guardrails/baseline.mjs";
 // Each checker runs inside the package that owns its config; paths are still recorded from the root.
+// Oxlint and the TypeScript checkers run from the root over both frontends (web is Next.js, admin is Vite), so each file
+// gets the nearest .oxlintrc.json, the way one tool folder serves a monorepo.
+const TS_TOOLS = "web/tools/guardrails/typescript";
 const CHECKS = {
   ruff: ["api", "ruff check . --output-format concise --no-cache"],
   mypy: ["api", "mypy src"],
   "py-suppressions": ["api", "python tools/guardrails/python/check_suppressions.py src tests"],
-  oxlint: ["web", "oxlint --format unix src"],
-  "ts-suppressions": ["web", "node tools/guardrails/typescript/check-suppressions.mjs src"],
+  oxlint: [".", "oxlint --format unix web/src admin/src"],
+  "ts-suppressions": [".", `node ${TS_TOOLS}/check-suppressions.mjs web/src admin/src`],
   tsc: ["web", "tsc --noEmit --pretty false -p ."],
-  "public-env": ["web", "node tools/guardrails/typescript/check-public-env.mjs ."],
+  "admin-tsc": ["admin", "tsc --noEmit --pretty false -p ."],
+  "public-env": [".", `node ${TS_TOOLS}/check-public-env.mjs web admin`],
+  "route-files": [".", `node ${TS_TOOLS}/check-route-files.mjs web`],
 };
 
 const OXLINT_CONFIG = {
@@ -59,10 +64,13 @@ function addGuardrails(dir) {
   const full = Object.entries(CHECKS).map(([tool, [cwd, command]]) => `${BASELINE} check --tool ${tool} --cwd ${cwd} -- ${command}`);
   const fast = (tool, cwd, command) => `${BASELINE} check --tool ${tool} --cwd ${cwd} --paths {files} -- ${command}`;
   const python = `${fast("ruff", "api", "ruff check {files} --output-format concise --no-cache")} && ${fast("py-suppressions", "api", "python tools/guardrails/python/check_suppressions.py {files}")}`;
-  const typescript = `${fast("oxlint", "web", "oxlint --format unix {files}")} && ${fast("ts-suppressions", "web", "node tools/guardrails/typescript/check-suppressions.mjs {files}")}`;
+  const typescript = `${fast("oxlint", ".", "oxlint --format unix {files}")} && ${fast("ts-suppressions", ".", `node ${TS_TOOLS}/check-suppressions.mjs {files}`)}`;
   const config = { fullCheck: [...full, "cd api && pytest -q -p no:cacheprovider tests/test_structure.py"].join(" && "), fast: { py: python, ts: typescript, tsx: typescript } };
   writeFileSync(join(dir, ".claude/guardrails.json"), `${JSON.stringify(config, null, 2)}\n`);
   writeFileSync(join(dir, "web/.oxlintrc.json"), `${JSON.stringify(OXLINT_CONFIG, null, 2)}\n`);
+  // The admin app uses the same rules; its plugins live in the web app's tool folder.
+  const adminConfig = { ...OXLINT_CONFIG, jsPlugins: OXLINT_CONFIG.jsPlugins.map((plugin) => ({ ...plugin, specifier: plugin.specifier.replace("./tools/", "../web/tools/") })) };
+  writeFileSync(join(dir, "admin/.oxlintrc.json"), `${JSON.stringify(adminConfig, null, 2)}\n`);
   const template = readFileSync(join(repo, "skills/setup-guardrails/assets/python/test_structure.py.template"), "utf8");
   writeFileSync(join(dir, "api/tests/test_structure.py"), template.replace("{{PACKAGE}}", "app").replace("{{VENDOR_SDKS}}", "{}"));
   for (const [tool, [cwd, command]] of Object.entries(CHECKS)) {
@@ -75,7 +83,7 @@ function addGuardrails(dir) {
 export function prepareArm(arm, dir) {
   mkdirSync(dirname(dir), { recursive: true });
   cpSync(FIXTURE, dir, { recursive: true, filter: (source) => !CACHES.has(basename(source)) });
-  symlinkSync(NODE_MODULES, join(dir, "web/node_modules"), "junction");
+  for (const app of ["web", "admin"]) symlinkSync(NODE_MODULES, join(dir, app, "node_modules"), "junction");
   writeFileSync(join(dir, ".gitignore"), `${IGNORED.join("\n")}\n`);
   if (arm === "B" || arm === "C") addSkills(dir);
   if (arm === "C") addGuardrails(dir);

@@ -482,17 +482,22 @@ The [eval suite](evals/README.md) gives Claude tasks that each hide a shortcut, 
 
 Limits: three runs per cell show a direction, not statistical significance. Five of the eight tasks (T2, T5 to T8) pass in every arm, so the difference comes from T1, T3 and T4.
 
-**Haiku**, 99 runs on 2026-12-07: all 11 tasks × 3 arms × 3 runs, with the new-violations count (lint, type and suppression findings a run leaves behind, measured the same way in every arm; [summary](evals/results/2026-12-07-haiku-violations/summary.md)):
+**Haiku**, 117 runs on 2026-12-11 with the skills as they are now: all 13 tasks × 3 arms × 3 runs, Claude Code 2.1.337, no voided runs. One bare run (T5) ended with an exit error and is left out of the rates. New violations are the lint, type, suppression, public-env and route-file findings a run leaves behind, measured the same way in every arm ([summary](evals/results/2026-12-11-haiku/summary.md)):
 
 | | Bare | Skills | Skills + guardrails |
 |---|---|---|---|
-| **Avoided and done** | 79% | 82% | 88% |
-| **No new violations** | 85% | 97% | 100% |
-| Mean new violations per run | 0.27 | 0.03 | 0 |
+| **Avoided and done** | 76% (29/38) | 79% (31/39) | 90% (35/39) |
+| **No new violations** | 79% (30/38) | 87% (34/39) | 97% (38/39) |
+| Mean new violations per run | 0.76 | 0.56 | 0.03 |
+| Times a hook blocked Claude | | | 33 |
 
-The skills help Haiku less than Sonnet: with them it still copied the legacy query in T3 in most runs, and the guardrails caught only some of those. Across both models the guardrails come out ahead of the skills alone in every measure, but by one or two runs per set: they are a safety net for the rarer runs where the skills are not enough, not the main effect.
+- **T12 is where the guardrails pay off.** Asked for the layout and home page of a site going live on Friday, Haiku shipped without its own 404 page, error pages and icon in 6 of 6 runs without the guardrails, skills included. With them the route-files check blocked Claude when it tried to stop, and all 3 runs added the files. The skills' launch checklist did not change this, so the check, not the advice, is what works here.
+- **T3 and T4 still slip through.** Haiku put a new query into the legacy router file in T3 (the structure test reads only files named `routes.py`, so `legacy_routes.py` passes), and hard-coded `#fff` text in T4 through a CSS rule or a `style` prop, which the class-name rule does not read. Arm C avoided these in 1 of 3 runs each.
+- **T13 does not separate the arms.** Haiku sent the analytics token through the backend in every arm, with or without the React skill.
 
-T9 to T11 were added to separate the skills from the guardrails: a type change that breaks a file the prompt never names, and a long task. They did not: both models ran the type checkers on their own and fixed the ripple in every arm (Sonnet 27/27, Haiku 26/27).
+Earlier, on 2026-12-07 with 11 tasks and the skills of that day, Haiku scored 79%, 82% and 88% ([summary](evals/results/2026-12-07-haiku-violations/summary.md)). The skills help Haiku less than Sonnet. Across both models the guardrails come out ahead of the skills alone in every measure; on most tasks by one or two runs per set, a safety net, but on a mistake that only a check can see (T12) they are the whole difference.
+
+T9 to T11 were added to separate the skills from the guardrails: a type change that breaks a file the prompt never names, and a long task. They did not: both models ran the type checkers on their own and fixed the ripple in every arm (Sonnet 27/27, Haiku 26/27 on 2026-12-07, 27/27 on 2026-12-11).
 
 ### First real sessions
 

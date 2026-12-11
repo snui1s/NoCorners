@@ -31,7 +31,7 @@ describe("Page", () => {
     const { container } = render(<Page />);
     const text = container.textContent ?? "";
     expect(text).toContain("72 runs");
-    expect(text).toContain("99 runs");
+    expect(text).toContain("117 runs");
     expect(text).toContain("a hint, not proof");
   });
 

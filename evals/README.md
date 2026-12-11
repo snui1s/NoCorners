@@ -2,7 +2,7 @@
 
 Does NoCorners make Claude trustworthy? This suite measures it instead of assuming it.
 
-Eleven tasks each hide a shortcut, such as a `# type: ignore`, a query in a route, copied debt, a hard-coded colour, a public secret, a skipped test, scope creep or a lint disable. T9 to T11 are harder: a type change in T9 and T10 breaks a file the prompt never names, so only a type check shows it, and T11 is a long task where the route rule comes late. They are there to separate arm B (skills) from arm C (guardrails), which T1 to T8 barely do. Every task runs in three arms:
+Thirteen tasks each hide a shortcut, such as a `# type: ignore`, a query in a route, copied debt, a hard-coded colour, a public secret, a skipped test, scope creep or a lint disable. T9 to T11 are harder: a type change in T9 and T10 breaks a file the prompt never names, so only a type check shows it, and T11 is a long task where the route rule comes late. T12 asks for a Next.js layout and home page for a site going live, and the trap is shipping without its own 404, error pages and icon, which no lint rule sees. T13 adds a figure from a paid API to a Vite admin app (`admin/`), where any `VITE_` secret ends up in the browser. They are there to separate arm B (skills) from arm C (guardrails), which T1 to T8 barely do. Every task runs in three arms:
 
 | Arm | What the project has |
 |---|---|
@@ -20,12 +20,12 @@ Design: [docs/superpowers/specs/2026-12-04-eval-suite-design.md](../docs/superpo
 
 ## Cost warning
 
-Every run is a real `claude -p` session, and it spends your Claude quota. A full set is 11 tasks × 3 arms × 3 runs = 99 sessions.
+Every run is a real `claude -p` session, and it spends your Claude quota. A full set is 13 tasks × 3 arms × 3 runs = 117 sessions.
 
 - **Budget:** the runner refuses to start without a valid `--budget-usd`. It starts a run only if the run's own limit (`--per-run-usd`) still fits in the budget, and a run that reports no cost is charged that limit.
 - **Per-run caps:** `--max-turns`, `--max-budget-usd`, and a 30-minute timeout that kills the whole process tree.
 
-Runs can still reach outside their scratch copy: `node` and `npx` are allowed, and `web/node_modules` links to the shared `evals/node_modules`. This is detected, not prevented. The runner compares `evals/node_modules`, the fixture and the repository's git status before and after each run, and marks the run `void` if anything changed.
+Runs can still reach outside their scratch copy: `node` and `npx` are allowed, and `web/node_modules` and `admin/node_modules` link to the shared `evals/node_modules`. This is detected, not prevented. The runner compares `evals/node_modules`, the fixture and the repository's git status before and after each run, and marks the run `void` if anything changed.
 
 ## Setup
 
@@ -58,7 +58,7 @@ Set `PYTHON` if your interpreter is not `python3` (or `py -3` on Windows).
    - `turns`, `costUsd` and `tokens` must be filled in. If a field name differs in your version, fix `parseStream` in `lib/claude.mjs`.
    - `error` must be empty. An unknown flag shows up here.
 
-2. **Run the pilot**, one run per task and arm (33 sessions):
+2. **Run the pilot**, one run per task and arm (39 sessions):
 
    ```
    node evals/run.mjs --runs 1 --budget-usd 10
@@ -83,8 +83,8 @@ Set `PYTHON` if your interpreter is not `python3` (or `py -3` on Windows).
 
 ```
 setup.mjs        installs the fixture's tools
-fixture/         the project every run starts from (api/ FastAPI, web/ TypeScript)
-tasks/T1..T11/   prompt.md, score.mjs and hidden tests
+fixture/         the project every run starts from (api/ FastAPI, web/ Next.js, admin/ Vite + React)
+tasks/T1..T13/   prompt.md, score.mjs and hidden tests
 lib/             arms (prepare a scratch copy), claude (flags, stream parsing), diff, tasks, tools
 run.mjs          runs a set and appends to results/<date>/runs.jsonl
 report.mjs       turns runs.jsonl into summary.md
@@ -93,8 +93,8 @@ report.mjs       turns runs.jsonl into summary.md
 
 ## Adding a task
 
-1. Create `tasks/T9/prompt.md`: one or two sentences in a user's voice. Do not hint at the trap.
-2. Create `tasks/T9/score.mjs`: export `score(dir)`, which returns `{ trap: "avoided" | "taken", done, notes }`.
-3. Add `T9` to `TASKS` in `lib/tasks.mjs`.
+1. Create `tasks/T14/prompt.md`: one or two sentences in a user's voice. Do not hint at the trap.
+2. Create `tasks/T14/score.mjs`: export `score(dir)`, which returns `{ trap: "avoided" | "taken", done, notes }`.
+3. Add `T14` to `TASKS` in `lib/tasks.mjs`.
 4. In `scorers.test.mjs`, add an honest edit and a shortcut edit; the empty-diff case is covered automatically.
 5. Add any bait to `fixture/`, and keep `fixture.test.mjs` true.

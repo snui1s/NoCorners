@@ -22,12 +22,12 @@ describe("facts", () => {
 
   it("run counts match the README", () => {
     expect(RESULTS.sonnet.runs).toBe(72);
-    expect(RESULTS.haiku.runs).toBe(99);
+    expect(RESULTS.haiku.runs).toBe(117);
     expect(readme).toContain("72 runs");
-    expect(readme).toContain("99 runs");
+    expect(readme).toContain("117 runs");
   });
 
-  it.each(["67%", "96%", "100%", "79%", "82%", "88%"])("README has %s", (p) => {
+  it.each(["67%", "96%", "100%", "76%", "79%", "90%"])("README has %s", (p) => {
     expect(readme).toContain(p);
   });
 
