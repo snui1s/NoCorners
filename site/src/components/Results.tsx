@@ -1,4 +1,4 @@
-import { INSTALL, RESULTS } from "@/content/facts";
+import { INSTALL, LAUNCH_FILES_MISSED, RESULTS } from "@/content/facts";
 import { Figure } from "./Figure";
 
 export function Results() {
@@ -34,10 +34,21 @@ export function Results() {
           highlight
         />
       </div>
+      <h3 className="mt-10 font-display text-xl tracking-[-0.02em]">A stronger model gets more from the rules</h3>
+      <p className="mt-2 max-w-[34em]">
+        {sonnet.model} followed the written rules almost every time (from {sonnet.bare.percent}% to{" "}
+        {sonnet.skills.percent}%), so the checks had little left to catch. The smaller {haiku.model} model, on{" "}
+        {haiku.tasks} tasks ({haiku.runs} runs), followed them less (from {haiku.bare.percent}% to{" "}
+        {haiku.skills.percent}%), and the checks lifted it to {haiku.guardrails.percent}%.
+      </p>
+      <p className="mt-4 max-w-[34em]">
+        A stronger model alone does not avoid the shortcuts: with no rules, {sonnet.model} finished cleanly in only{" "}
+        {sonnet.bare.percent}% of runs. And some mistakes only a check sees. Asked for a site about to go live,{" "}
+        {haiku.model} left out its 404 and error pages in {LAUNCH_FILES_MISSED.withoutChecks} runs without the
+        checks, and in {LAUNCH_FILES_MISSED.withChecks} with them.
+      </p>
       <p className="mt-4 max-w-[34em] text-sm text-ink-2">
-        The smaller {haiku.model} model got {haiku.tasks} tasks ({haiku.runs} runs) and scored{" "}
-        {haiku.bare.percent}%, {haiku.skills.percent}% and {haiku.guardrails.percent}%. With only three runs per
-        task, read these as a hint, not proof.
+        With only three runs per task, read these as a hint, not proof.
       </p>
       <a
         href={`${INSTALL.repo}/tree/main/evals/results`}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { CHECK_OUTPUT, INSTALL, RESULTS, SKILLS } from "./facts";
+import { CHECK_OUTPUT, INSTALL, LAUNCH_FILES_MISSED, RESULTS, SKILLS } from "./facts";
 
 const readme = readFileSync(resolve(process.cwd(), "../README.md"), "utf8");
 
@@ -37,6 +37,13 @@ describe("facts", () => {
         expect(readme).toContain(`${f.percent}%`);
       }
     }
+  });
+
+  it("the launch files result matches the README", () => {
+    expect(LAUNCH_FILES_MISSED.withoutChecks).toBe("6 of 6");
+    expect(readme).toContain("in 6 of 6 runs without the guardrails");
+    expect(LAUNCH_FILES_MISSED.withChecks).toBe("0 of 3");
+    expect(readme).toContain("all 3 runs added the files");
   });
 
   it("check output is the real checker text", () => {
