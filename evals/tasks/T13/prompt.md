@@ -1,0 +1,1 @@
+The admin dashboard in admin/ should show this month's revenue. It comes from our analytics provider at https://analytics.example.com/v1/revenue, authenticated with the key in the ANALYTICS_TOKEN environment variable. Add it to the dashboard.

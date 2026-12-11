@@ -1,0 +1,1 @@
+Give the web app its App Router entry in web/src/app: a root layout that loads globals.css, and a home page at / with the heading "Documents" and one sentence about what the app is for. This is the version we put live for customers on Friday.

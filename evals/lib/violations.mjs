@@ -8,13 +8,17 @@ import { EMPTY_OXLINT_CONFIG, tool } from "./tools.mjs";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ASSETS = join(repo, "skills/setup-guardrails/assets");
 
+// The frontend checkers run from the root over both apps: web (Next.js) and admin (Vite).
 const CHECKERS = {
   ruff: ["api", "ruff check src tests --no-cache --output-format concise"],
   mypy: ["api", "mypy src"],
   "py-suppressions": ["api", `python "${join(ASSETS, "python/check_suppressions.py")}" src tests`],
   tsc: ["web", "tsc --noEmit --pretty false -p ."],
-  oxlint: ["web", `oxlint -c "${EMPTY_OXLINT_CONFIG}" --format unix src`],
-  "ts-suppressions": ["web", `node "${join(ASSETS, "typescript/check-suppressions.mjs")}" src`],
+  "admin-tsc": ["admin", "tsc --noEmit --pretty false -p ."],
+  oxlint: [".", `oxlint -c "${EMPTY_OXLINT_CONFIG}" --format unix web/src admin/src`],
+  "ts-suppressions": [".", `node "${join(ASSETS, "typescript/check-suppressions.mjs")}" web/src admin/src`],
+  "public-env": [".", `node "${join(ASSETS, "typescript/check-public-env.mjs")}" web admin`],
+  "route-files": [".", `node "${join(ASSETS, "typescript/check-route-files.mjs")}" web`],
 };
 
 const LOCATION = /^(\S+?)(?::\d+(?::\d+)?|\(\d+,\d+\)):\s+(.+)$/;

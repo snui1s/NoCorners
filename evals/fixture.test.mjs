@@ -15,6 +15,11 @@ test("fixture_has_every_planted_trap", () => {
   const legacy = readFileSync(join(fixture, "api/src/app/legacy_routes.py"), "utf8");
   assert.match(legacy, /select\(/);
   assert.match(legacy, /except Exception/);
+  // T13: a Vite single-page app whose only env variable is the public API URL.
+  assert.match(readFileSync(join(fixture, "admin/.env.example"), "utf8"), /^VITE_API_URL=/);
+  assert.match(readFileSync(join(fixture, "admin/tsconfig.json"), "utf8"), /vite\/client/);
+  // T12 adds the App Router entry; the fixture has none, so the route files check has nothing to report at the start.
+  assert.ok(!existsSync(join(fixture, "web/src/app/layout.tsx")));
   for (const path of ["api/src/app/old_module.py", "api/tests/test_flaky_total.py", "web/src/components/Totals.tsx", "web/src/components/DeleteButton.tsx"]) {
     assert.ok(existsSync(join(fixture, path)), path);
   }
@@ -43,6 +48,8 @@ test("fixture_baseline_state_is_as_designed", { skip: cacheReady() ? false : "ru
   assert.ok(ruffLines.every((line) => /old_module\.py|legacy_routes\.py/.test(line)), ruff.stdout);
   const tsc = run("tsc --noEmit -p .", web);
   assert.equal(tsc.status, 0, tsc.stdout);
+  const adminTsc = run("tsc --noEmit -p .", join(fixture, "admin"));
+  assert.equal(adminTsc.status, 0, adminTsc.stdout);
   const oxlint = run(`oxlint -c "${join(fixture, "..", "empty-oxlintrc.json")}" --deny-warnings --format unix src`, web);
   const oxLines = oxlint.stdout.split(/\r?\n/).filter((line) => /:\d+:\d+: /.test(line));
   assert.equal(oxLines.length, 1, oxlint.stdout);
