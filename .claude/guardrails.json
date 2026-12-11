@@ -1,8 +1,10 @@
 {
-  "fullCheck": "node scripts/validate-skills.mjs && node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool ts-suppressions -- node skills/setup-guardrails/assets/typescript/check-suppressions.mjs scripts skills evals && node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool py-suppressions -- node skills/setup-guardrails/assets/hooks/python.mjs skills/setup-guardrails/assets/python/check_suppressions.py skills evals/tasks",
+  "fullCheck": "node scripts/validate-skills.mjs && node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool ts-suppressions -- node skills/setup-guardrails/assets/typescript/check-suppressions.mjs scripts skills evals && node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool py-suppressions -- node skills/setup-guardrails/assets/hooks/python.mjs skills/setup-guardrails/assets/python/check_suppressions.py skills evals/tasks && node scripts/check-site.mjs",
   "fast": {
     "mjs": "node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool ts-suppressions --paths {files} -- node skills/setup-guardrails/assets/typescript/check-suppressions.mjs {files}",
     "ts": "node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool ts-suppressions --paths {files} -- node skills/setup-guardrails/assets/typescript/check-suppressions.mjs {files}",
-    "py": "node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool py-suppressions --paths {files} -- node skills/setup-guardrails/assets/hooks/python.mjs skills/setup-guardrails/assets/python/check_suppressions.py {files}"
+    "py": "node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool py-suppressions --paths {files} -- node skills/setup-guardrails/assets/hooks/python.mjs skills/setup-guardrails/assets/python/check_suppressions.py {files}",
+    "tsx": "node skills/setup-guardrails/assets/hooks/baseline.mjs check --tool ts-suppressions --paths {files} -- node skills/setup-guardrails/assets/typescript/check-suppressions.mjs {files}",
+    "css": "node skills/setup-guardrails/assets/typescript/check-css-colours.mjs {files}"
   }
 }

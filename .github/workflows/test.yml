@@ -25,6 +25,10 @@ jobs:
           python-version: "3.12"
       - name: Validate the skills
         run: node scripts/validate-skills.mjs
+      - name: Install the website's packages
+        # The full check below then runs the site's type check and tests (scripts/check-site.mjs).
+        run: npm ci --no-audit --no-fund
+        working-directory: site
       - name: Guardrails on this repository
         # The same full check the Stop hook runs, so a session without the hooks does not skip it.
         run: node skills/setup-guardrails/assets/hooks/run-checks.mjs --full

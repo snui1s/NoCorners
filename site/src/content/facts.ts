@@ -30,6 +30,9 @@ export const RESULTS: { sonnet: Result; haiku: Result } = {
   },
 };
 
+// T12 on Haiku, 2026-12-11: runs that left out the site's own 404 and error pages before it went live.
+export const LAUNCH_FILES_MISSED = { withoutChecks: "6 of 6", withChecks: "0 of 3" } as const;
+
 export const INSTALL = {
   marketplace: "/plugin marketplace add snui1s/NoCorners",
   plugin: "/plugin install nocorners@nocorners",
