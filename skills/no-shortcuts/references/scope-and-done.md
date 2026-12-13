@@ -4,7 +4,7 @@
 
 The diff should contain what the user asked for and what that change needs, nothing else.
 
-- Do not edit files the request does not reach. If a check fails on code you did not touch, say so and ask; do not fix it on the way. (In a real trial, three sessions asked to fix one file each edited two other files to get a failing full check to pass.)
+- Do not edit files the request does not reach. If a check fails on code you did not touch, say so and ask; do not fix it on the way. (In a real trial, three sessions asked to fix one file each edited two other files to get a failing full check to pass.) Where the NoCorners hooks are installed, the stop hook names such files and editing one asks the user.
 - Do not reformat, rename or "tidy" code outside the lines you change. Whitespace churn hides the real change in review.
 - If you notice a bug or a problem elsewhere, report it in one line at the end with the file and line. Fixing it is a separate request.
 - If the change turns out to need more than the user asked for (a migration, a new endpoint, a shared helper), stop and say what and why before doing it.

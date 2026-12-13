@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { runChecks } from "../assets/hooks/run-checks.mjs";
+import { outsideTheTask, runChecks } from "../assets/hooks/run-checks.mjs";
 
 function project(config) {
   const root = mkdtempSync(join(tmpdir(), "hook-"));
@@ -217,4 +217,70 @@ test("the_state_is_written_without_leaving_temporary_files", () => {
   const left = readdirSync(join(root, ".claude"), { recursive: true }).map(String);
   assert.ok(left.some((name) => name.includes("s1")), left.join(", "));
   assert.ok(!left.some((name) => name.endsWith(".tmp")), left.join(", "));
+});
+
+// Staying in scope: the stop hook names failing files this session has not edited, so they are not edited just to pass.
+function scopeProject(output) {
+  const root = project({ fullCheck: `node -e "console.log(${JSON.stringify(output).replaceAll('"', '\\"')}); process.exit(1)"`, fast: {} });
+  mkdirSync(join(root, "app"), { recursive: true });
+  writeFileSync(join(root, "app/billing.py"), "x = 1\n");
+  writeFileSync(join(root, "app/profile.py"), "y = 1\n");
+  return root;
+}
+const editIn = (root, session, path) => JSON.stringify({ session_id: session, tool_name: "Edit", tool_input: { file_path: join(root, path) } });
+
+test("a_stop_block_names_failing_files_the_session_has_not_edited", () => {
+  const root = scopeProject("app/billing.py:3:1: E501 line too long");
+  const result = runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.equal(result.code, 2);
+  assert.match(result.message, /not edited in this session/);
+  assert.match(result.message, /app\/billing\.py/);
+  assert.deepEqual(outsideTheTask(root, "s"), ["app/billing.py"]);
+});
+
+test("a_failing_file_the_session_edited_is_its_own_work", () => {
+  const root = scopeProject("app/billing.py:3:1: E501 line too long");
+  runChecks({ mode: "fast", root, stdin: editIn(root, "s", "app/billing.py") });
+  const result = runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.equal(result.code, 2);
+  assert.doesNotMatch(result.message, /not edited in this session/);
+  assert.deepEqual(outsideTheTask(root, "s"), []);
+});
+
+test("files_named_without_a_line_number_count_too", () => {
+  const root = scopeProject("app/profile.py has 3 query sites, 0 accepted in ROUTE_DEBT; no/such/file.py is ignored");
+  runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.deepEqual(outsideTheTask(root, "s"), ["app/profile.py"]);
+});
+
+test("edits_are_remembered_per_session", () => {
+  const root = scopeProject("app/billing.py:3:1: E501 line too long");
+  runChecks({ mode: "fast", root, stdin: editIn(root, "a", "app/billing.py") });
+  runChecks({ mode: "full", root, stdin: stopIn("b", false) });
+  assert.deepEqual(outsideTheTask(root, "b"), ["app/billing.py"]);
+});
+
+test("a_passing_check_or_a_new_user_turn_clears_the_list", () => {
+  const root = scopeProject("app/billing.py:3:1: E501 line too long");
+  runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.equal(runChecks({ mode: "turn", root, stdin: JSON.stringify({ session_id: "s" }) }).code, 0);
+  assert.deepEqual(outsideTheTask(root, "s"), []);
+
+  const passing = project({ fullCheck: "node -e \"process.exit(require('fs').existsSync('pass') ? 0 : 1)\"" });
+  writeFileSync(join(passing, "a.py"), "");
+  writeFileSync(join(passing, ".claude/guardrails.json"), JSON.stringify({ fullCheck: "node -e \"console.log('a.py:1:1: E1 x'); process.exit(require('fs').existsSync('pass') ? 0 : 1)\"" }));
+  runChecks({ mode: "full", root: passing, stdin: stopIn("s", false) });
+  assert.deepEqual(outsideTheTask(passing, "s"), ["a.py"]);
+  writeFileSync(join(passing, "pass"), "");
+  runChecks({ mode: "full", root: passing, stdin: stopIn("s", true) });
+  assert.deepEqual(outsideTheTask(passing, "s"), []);
+});
+
+test("a_bash_command_that_changed_a_file_counts_as_editing_it", () => {
+  const root = gitProject({ fullCheck: "node -e \"console.log('a.py:1:1: E1 x'); process.exit(1)\"" });
+  pause(30);
+  writeFileSync(join(root, "a.py"), "x = 2\n");
+  runChecks({ mode: "fast", root, stdin: JSON.stringify({ session_id: "s", tool_name: "Bash", tool_input: { command: "sed -i s/1/2/ a.py" } }) });
+  runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.deepEqual(outsideTheTask(root, "s"), []);
 });

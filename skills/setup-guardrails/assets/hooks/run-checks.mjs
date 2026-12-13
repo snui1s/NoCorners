@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Claude Code hook: exit 2 blocks and feeds the message back to Claude.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { parseViolations } from "./baseline.mjs";
@@ -13,6 +13,9 @@ const MISSING_TOOL = /not recognized|not found|ENOENT|No such file/i;
 const MAX_STOP_BLOCKS = 3;
 // Long output costs context and buries the first, most useful lines.
 const MAX_OUTPUT_LINES = 20;
+const MAX_LISTED_FILES = 10;
+// A path-like word in check output: pytest and the structure test name files without a line number.
+const PATH_WORD = /[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]+/g;
 
 function parse(stdin) {
   try {
@@ -34,11 +37,18 @@ function shorten(output) {
   return `${lines.slice(0, MAX_OUTPUT_LINES).join(String.fromCharCode(10))}\n... ${rest} more lines; fix these first, then run the check again to see the rest.`;
 }
 
-function failure(command, run) {
+function failure(command, run, untouched = []) {
   if (run.status === 127 || MISSING_TOOL.test(run.output)) {
     return { code: BLOCK, message: `Check tool is not installed or not found: \`${command}\`. Install the project dependencies (for example the .venv or node_modules), then retry.\n${shorten(run.output)}` };
   }
-  return { code: BLOCK, message: `\`${command}\` failed. Fix the code (see the no-shortcuts skill); do not suppress the check.\n${shorten(run.output)}` };
+  const scope = untouched.length === 0 ? "" : `\n${outOfScopeNote(untouched)}`;
+  return { code: BLOCK, message: `\`${command}\` failed. Fix the code (see the no-shortcuts skill); do not suppress the check.${scope}\n${shorten(run.output)}` };
+}
+
+function outOfScopeNote(untouched) {
+  const listed = untouched.slice(0, MAX_LISTED_FILES).join(", ");
+  const more = untouched.length > MAX_LISTED_FILES ? ` and ${untouched.length - MAX_LISTED_FILES} more` : "";
+  return `It fails in files not edited in this session: ${listed}${more}. If your change broke them (for example they use something you changed), fix that; editing them asks the user first. If they failed before your change, do not edit them to get past this check: stop and tell the user what fails and where.`;
 }
 
 /** Append one line per block to the stats log, so `stats.mjs` can show which rules Claude keeps hitting. */
@@ -55,10 +65,10 @@ function record(root, payload, hook, outcome, command, output) {
 }
 
 /** Blocks the stop hook made in a row in this session; a new turn or a passing check starts again from zero. */
-function stopBlocks(root, payload, next) {
+function stopBlocks(root, payload, next, failing = []) {
   const path = statePath(root, payload.session_id, "stop");
   if (next !== undefined) {
-    writeState(path, { blocks: next });
+    writeState(path, { blocks: next, failing });
     return next;
   }
   if (payload.stop_hook_active !== true) return 0;
@@ -71,6 +81,12 @@ function stopBlocks(root, payload, next) {
 
 export function runChecks({ mode, root, stdin }) {
   const payload = parse(stdin);
+
+  if (mode === "turn") {
+    // A new message from the user: what they ask now may well be those files, so the last block no longer holds Claude back.
+    rmSync(statePath(root, payload.session_id, "stop"), { force: true });
+    return { code: 0, message: "" };
+  }
 
   const configPath = join(root, ".claude/guardrails.json");
   if (!existsSync(configPath)) {
@@ -85,18 +101,22 @@ export function runChecks({ mode, root, stdin }) {
       stopBlocks(root, payload, 0);
       return { code: 0, message: "" };
     }
-    const problem = failure(config.fullCheck, run);
+    const failing = failingFiles(root, run.output);
+    const untouched = notEdited(root, payload.session_id, failing);
+    const problem = failure(config.fullCheck, run, untouched);
     const blocks = stopBlocks(root, payload);
     if (blocks >= MAX_STOP_BLOCKS) {
+      stopBlocks(root, payload, blocks, failing);
       record(root, payload, "stop", "released", config.fullCheck, run.output);
       return { code: 0, message: `Still failing after blocking ${MAX_STOP_BLOCKS} times in a row, so not blocking again. Tell the user what is left.\n${problem.message}` };
     }
-    stopBlocks(root, payload, blocks + 1);
+    stopBlocks(root, payload, blocks + 1, failing);
     record(root, payload, "stop", "blocked", config.fullCheck, run.output);
     return problem;
   }
 
   const files = filesToCheck(payload, root).map((file) => resolve(root, file));
+  remember(root, payload.session_id, files);
   for (const [extension, template] of Object.entries(config.fast ?? {})) {
     const matching = files.filter((file) => extname(file) === `.${extension}`);
     if (matching.length === 0) continue;
@@ -162,8 +182,59 @@ function changedSinceLastRun(root, session) {
   return Object.keys(current).filter((file) => current[file] !== seen[file]);
 }
 
+function relativeTo(root, file) {
+  return relative(resolve(root), resolve(root, file)).split("\\").join("/");
+}
+
+/** Files of the project that the check output names, with or without a line number. */
+function failingFiles(root, output) {
+  const named = new Set(parseViolations(output, root).map((violation) => violation.file));
+  for (const word of output.match(PATH_WORD) ?? []) named.add(relativeTo(root, word));
+  return [...named].filter((file) => !file.startsWith("..") && isFile(join(root, file))).sort();
+}
+
+function isFile(path) {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function edited(root, session) {
+  try {
+    return new Set(JSON.parse(readFileSync(statePath(root, session, "edited"), "utf8")).files ?? []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Record the files this session edited, through an edit tool or a shell command, so its own work can be told apart. */
+function remember(root, session, files) {
+  if (files.length === 0) return;
+  const known = edited(root, session);
+  const before = known.size;
+  for (const file of files) known.add(relativeTo(root, file));
+  if (known.size !== before) writeState(statePath(root, session, "edited"), { files: [...known].sort() });
+}
+
+function notEdited(root, session, files) {
+  const known = edited(root, session);
+  return files.filter((file) => !known.has(file));
+}
+
+/** Files the last stop hook block in this session failed in, that the session has not edited: outside the task. */
+export function outsideTheTask(root, session) {
+  try {
+    const failing = JSON.parse(readFileSync(statePath(root, session, "stop"), "utf8")).failing ?? [];
+    return notEdited(root, session, failing);
+  } catch {
+    return [];
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const mode = process.argv.includes("--full") ? "full" : "fast";
+  const mode = process.argv.includes("--full") ? "full" : process.argv.includes("--turn") ? "turn" : "fast";
   const stdin = process.stdin.isTTY ? "" : readFileSync(0, "utf8");
   const result = runChecks({ mode, root: process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), stdin });
   if (result.message) console.error(result.message);

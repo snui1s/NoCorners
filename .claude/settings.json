@@ -23,7 +23,10 @@
     ],
     "UserPromptSubmit": [
       {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/skills/setup-guardrails/assets/hooks/corrections-context.mjs\" --prompt" }]
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/skills/setup-guardrails/assets/hooks/corrections-context.mjs\" --prompt" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/skills/setup-guardrails/assets/hooks/run-checks.mjs\" --turn" }
+        ]
       }
     ],
     "Stop": [

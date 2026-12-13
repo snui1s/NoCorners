@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Claude Code PreToolUse hook: stop Claude from loosening the checks that constrain it, and from committing, pushing or
-// changing a pull request unasked.
+// Claude Code PreToolUse hook: stop Claude from loosening the checks that constrain it, from committing, pushing or
+// changing a pull request unasked, and from editing files outside the task just to get past the stop hook.
 // It never denies on its own: for a protected file or such a command it asks the user, who decides in the permission prompt.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { outsideTheTask } from "./run-checks.mjs";
 
 // Matched anywhere in the path, so apps/web/tools/oxlint/... is covered in a monorepo.
 const PROTECTED_FOLDERS = ["/tools/guardrails/", "/tools/oxlint/", "/.claude/hooks/guardrails/"];
@@ -154,6 +156,10 @@ function ask(reason) {
   return { decision: "ask", reason };
 }
 
+function outOfScope(files) {
+  return `The last full check failed in ${files}, which was not edited earlier in this session. Claude edits it only if its own change broke it or the user asked for it; old problems elsewhere are reported, not fixed on the side. Confirm that the user wants it changed.`;
+}
+
 export function decide({ root, stdin }) {
   const payload = parse(stdin);
   const tool = payload.tool_name;
@@ -175,6 +181,8 @@ export function decide({ root, stdin }) {
     if (OPAQUE_WRITES.test(command)) {
       return ask("This command applies a patch, which may change guardrail files without naming them. Confirm that the user wants it applied.");
     }
+    const outside = WRITE_VERBS.test(command) ? outsideTheTask(root, payload.session_id).filter((file) => command.includes(file)) : [];
+    if (outside.length > 0) return ask(outOfScope(outside.join(", ")));
     return { decision: "allow", reason: "" };
   }
 
@@ -193,6 +201,7 @@ export function decide({ root, stdin }) {
   if (isProtected(rel, extra)) {
     return ask(`${rel} configures the guardrails that check Claude's work. Confirm that the user wants it changed.`);
   }
+  if (outsideTheTask(root, payload.session_id).includes(rel)) return ask(outOfScope(rel));
   return { decision: "allow", reason: "" };
 }
 
