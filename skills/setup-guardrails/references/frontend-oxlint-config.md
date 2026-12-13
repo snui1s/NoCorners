@@ -12,7 +12,7 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
 {
   "ignorePatterns": [
     ".agents/**", ".claude/**", ".codex/**", ".cursor/**", ".gemini/**", ".opencode/**", ".windsurf/**",
-    "tools/oxlint/**"
+    "tools/oxlint/**", "tools/guardrails/**"
   ],
   "plugins": ["typescript", "unicorn", "oxc", "react"],
   "jsPlugins": [

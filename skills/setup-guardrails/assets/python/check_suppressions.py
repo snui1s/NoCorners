@@ -72,7 +72,13 @@ def _python_files(paths: list[str]) -> list[Path]:
         path = Path(raw)
         files.extend(sorted(path.rglob("*.py")) if path.is_dir() else [path])
     skipped = {".venv", "node_modules"}
-    return [f for f in files if not skipped.intersection(f.parts)]
+    return [f for f in files if not skipped.intersection(f.parts) and not _own_tool(f)]
+
+
+def _own_tool(path: Path) -> bool:
+    """NoCorners' own checkers in tools/guardrails or tools/oxlint: tested where they come from, not the project's code."""
+    parts = path.parts
+    return any(parts[i] == "tools" and parts[i + 1] in {"guardrails", "oxlint"} for i in range(len(parts) - 1))
 
 
 def main(argv: list[str]) -> int:

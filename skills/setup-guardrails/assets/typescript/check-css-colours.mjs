@@ -8,6 +8,10 @@ import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SKIPPED = new Set(["node_modules", ".next", "dist", ".git", "out", "build"]);
+// NoCorners' own checkers and plugins, copied into the project by install.mjs. They are tested where they come from;
+// here they are tools, not the project's code, so they are not reported as its debt.
+const OWN_TOOLS = /(?:^|[\\/])tools[\\/](?:guardrails|oxlint)$/;
+
 const STYLESHEETS = new Set([".css", ".scss"]);
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
@@ -79,7 +83,7 @@ export function findViolations(source) {
 function filesIn(path) {
   if (!statSync(path).isDirectory()) return [path];
   return readdirSync(path)
-    .filter((entry) => !SKIPPED.has(entry))
+    .filter((entry) => !SKIPPED.has(entry) && !OWN_TOOLS.test(join(path, entry)))
     .flatMap((entry) => filesIn(join(path, entry)))
     .filter((file) => STYLESHEETS.has(extname(file)));
 }

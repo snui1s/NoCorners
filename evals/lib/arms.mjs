@@ -35,7 +35,7 @@ const CHECKS = {
 };
 
 const OXLINT_CONFIG = {
-  ignorePatterns: [".claude/**", "tools/oxlint/**"],
+  ignorePatterns: [".claude/**", "tools/oxlint/**", "tools/guardrails/**"],
   plugins: ["typescript", "unicorn", "oxc", "react"],
   jsPlugins: [
     { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
