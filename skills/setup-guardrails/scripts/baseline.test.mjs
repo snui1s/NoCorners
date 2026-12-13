@@ -207,3 +207,17 @@ test("init_through_uv_run_for_two_checkers_keeps_both", () => {
   run({ mode: "init", root: dir, paths: null, tool: toolOf("uv run mypy app"), command: prints("a.py:2: error: bad  [return-value]") });
   assert.deepEqual(Object.keys(baselineOf(dir)).sort(), ["mypy::a.py::return-value", "ruff::a.py::S101"]);
 });
+
+// Found in a real install (2026-12-13): each check rewrote the file in another key order, so git showed a change
+// that was not one.
+test("a_check_that_changes_no_count_leaves_the_file_as_it_was", () => {
+  const dir = root();
+  run({ mode: "init", root: dir, paths: null, tool: "ruff", command: prints("b.py:1:1: S101 x", "a.py:1:1: S101 x") });
+  run({ mode: "init", root: dir, paths: null, tool: "mypy", command: prints("a.py:2: error: bad  [return-value]") });
+  const file = join(dir, ".claude/guardrails-baseline.json");
+  const before = readFileSync(file, "utf8");
+  assert.deepEqual(Object.keys(baselineOf(dir)), [...Object.keys(baselineOf(dir))].sort());
+  run({ mode: "check", root: dir, paths: null, tool: "ruff", command: prints("a.py:1:1: S101 x", "b.py:1:1: S101 x") });
+  run({ mode: "check", root: dir, paths: null, tool: "mypy", command: prints("a.py:2: error: bad  [return-value]") });
+  assert.equal(readFileSync(file, "utf8"), before);
+});

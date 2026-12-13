@@ -111,9 +111,14 @@ function readBaseline(root) {
   }
 }
 
+// Keys in a fixed order, so the file changes only when a count does, not each time the checks run.
+export function sortedCounts(counts) {
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
 function writeBaseline(root, counts) {
   mkdirSync(dirname(join(root, BASELINE)), { recursive: true });
-  writeFileSync(join(root, BASELINE), `${JSON.stringify({ version: 2, counts }, null, 2)}\n`);
+  writeFileSync(join(root, BASELINE), `${JSON.stringify({ version: 2, counts: sortedCounts(counts) }, null, 2)}\n`);
   const lines = rows(counts).map(({ tool, file, rule, count }) => `| ${file} | ${tool} | ${rule} | ${count} |`);
   writeFileSync(
     join(root, KNOWN_DEBT),
@@ -184,7 +189,7 @@ export function run({ mode, root, paths, command, tool, cwd }) {
     const summary = worse.map(({ key, was, now }) => `${partsOf(key).file}  ${partsOf(key).rule}: was ${was}, now ${now}`);
     return { code: 1, message: `New violations (the baseline only allows the existing ones):\n${summary.join("\n")}\n${shown.join("\n")}` };
   }
-  if (JSON.stringify(next) !== JSON.stringify({ ...others, ...mine })) writeBaseline(root, next);
+  if (JSON.stringify(sortedCounts(next)) !== JSON.stringify(sortedCounts({ ...others, ...mine }))) writeBaseline(root, next);
   return { code: 0, message: "" };
 }
 

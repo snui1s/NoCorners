@@ -6,6 +6,10 @@ import { basename, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SKIPPED = new Set(["node_modules", ".next", "dist", ".git"]);
+// NoCorners' own checkers and plugins, copied into the project by install.mjs. They are tested where they come from;
+// here they are tools, not the project's code, so they are not reported as its debt.
+const OWN_TOOLS = /(?:^|[\\/])tools[\\/](?:guardrails|oxlint)$/;
+
 const SOURCES = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 const ENV_FILE = /^\.env(\..+)?$/;
 // Next.js, Vite (its default envPrefix), Create React App, Expo and Gatsby. --prefix adds a custom Vite envPrefix.
@@ -51,7 +55,7 @@ function wanted(file) {
 function filesIn(path) {
   if (!statSync(path).isDirectory()) return [path];
   return readdirSync(path)
-    .filter((entry) => !SKIPPED.has(entry))
+    .filter((entry) => !SKIPPED.has(entry) && !OWN_TOOLS.test(join(path, entry)))
     .flatMap((entry) => filesIn(join(path, entry)))
     .filter(wanted);
 }
