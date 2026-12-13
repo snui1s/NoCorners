@@ -38,13 +38,13 @@ With another coding agent (Codex, Cursor and many others), through the [`skills`
 npx skills add snui1s/NoCorners
 ```
 
-This installs the six skills only. The hooks and automatic checks are Claude Code features, so another agent gets the rules as advice, without the checks that block a shortcut. The results below were measured with Claude. `npx skills add snui1s/NoCorners --list` was run and finds all six skills; installing into a particular agent was not tested.
+This installs the seven skills only. The hooks and automatic checks are Claude Code features, so another agent gets the rules as advice, without the checks that block a shortcut. The results below were measured with Claude. `npx skills add snui1s/NoCorners --list` was run and finds all seven skills; installing into a particular agent was not tested.
 
 Or without the plugin system: clone the repository and copy the folders in `skills/` into `.claude/skills/` of your project, or into `~/.claude/skills/` to use them in every project.
 
 Requirements for the checks: Node.js 22 or later (the hooks and checkers are Node scripts) and, for the Python checks, the project's own Python with ruff and mypy.
 
-The skills only advise. To put the checks into a project, run `/nocorners:setup` there (or ask Claude to use the `setup-guardrails` skill); it installs the lint, type, hook and CI pieces described below.
+The skills only advise. To put the checks into a project, run `/nocorners:setup` there (or ask Claude to use the `setup-guardrails` skill); it installs the lint, type, hook and CI pieces described below. To start a new project that follows the rules from the first line, run `/nocorners:new nextjs fastapi` (or any of `nextjs`, `react`, `fastapi`) in an empty folder; see [quickstart](#7-quickstart).
 
 ## Core idea: skills advise, tools enforce
 
@@ -57,7 +57,7 @@ A skill is only text for Claude to read. It loads when its `description` matches
 
 A rule a machine can check should not live only in a skill.
 
-## The six skills
+## The seven skills
 
 They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SKILL.md` that routes to details in `references/`.
 
@@ -69,6 +69,7 @@ They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SK
 | [`frontend-react`](#4-frontend-react) | Changing screens, components, API calls, state, auth, env variables or frontend tests in any React web app (Vite, React Router, Create React App, Gatsby, Next.js) |
 | [`frontend-nextjs`](#5-frontend-nextjs) | Next.js only, on top of `frontend-react`: pages and layouts, server and client components, `server-only`, `proxy.ts`, caching, `next/image` and `next/font` |
 | [`ui-design`](#6-ui-design) | Anything about look and feel: colour, type, motion, accessibility |
+| [`quickstart`](#7-quickstart) | Starting a new project from parts: `nextjs`, `react` (Vite), `fastapi` |
 
 ---
 
@@ -438,6 +439,29 @@ The 8 rules: 85 Hover Only Where Hover Exists · 86 Viewport Units · 87 Inputs 
 
 ---
 
+## 7. quickstart
+
+`/nocorners:new <parts>` starts a new project in an empty folder from parts: `nextjs` (Next.js App Router), `react` (React with Vite) and `fastapi` (FastAPI with uv), alone or together. Each part has one recipe in `skills/quickstart/parts/`. The recipe runs the stack's official generator at its latest version, so nothing in the plugin pins a framework version. It then shapes the result by pointing at the other skills instead of restating them.
+
+What you get is a bare skeleton:
+- the folder layout the skills describe;
+- a `/health` endpoint with one error shape and CORS limited to the frontends' origins;
+- a frontend whose single API client shows the health result, with loading and error states;
+- the Next.js route files and icon;
+- neutral design tokens;
+- tests for each part.
+
+Then `setup-guardrails` installs the checks. Before Claude reports, it verifies:
+- the full check passes with an empty baseline;
+- the builds and tests pass;
+- the page shows the API's state, with the servers running.
+
+There is no database, auth, deployment or sample feature, and Claude does not commit. The report lists what a finished app still needs, including choosing the product's visual direction.
+
+To add a stack, write one recipe with the same sections (Kind, Folder, Generate, Shape it, Connect, Run, Verify); NoCorners must have a skill and guardrails for it first. `scripts/quickstart.test.mjs` keeps the recipes, the skill's parts table and the command in step.
+
+---
+
 ## Rules not enforced by tools
 
 These live only in the skills. A machine cannot check them yet, so they rely on review.
@@ -519,6 +543,7 @@ Still not proven: the `PreToolUse` permission prompt (no session tried to edit a
 .claude-plugin/              plugin.json and marketplace.json (what makes this installable as a plugin)
 commands/setup.md            the /nocorners:setup command
 commands/codify.md           the /nocorners:codify command (turn a correction into a check)
+commands/new.md              the /nocorners:new command (start a new project from parts)
 .github/workflows/test.yml   CI for this repository
 .github/                     issue and pull request templates
 CONTRIBUTING.md              how rules get in, how to run the tests
@@ -530,6 +555,7 @@ skills/
   frontend-react/     SKILL.md, references/{components,data-and-state,security,testing}.md
   frontend-nextjs/    SKILL.md, references/{structure,security,app-router}.md
   ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles,visual-identity,thai-text}.md
+  quickstart/         SKILL.md, parts/{nextjs,react,fastapi}.md
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
 evals/                        the eval suite: fixture, 8 trap tasks, runner and report (see evals/README.md)
 docs/superpowers/             design, plan, trial notes
