@@ -222,3 +222,31 @@ test("no_tsconfig_warning_when_it_reaches_only_src_or_excludes_the_tools", () =>
   const references = JSON.stringify({ files: [], references: [{ path: "./tsconfig.app.json" }] });
   assert.deepEqual(install(project({ "package.json": "{}", "tsconfig.json": references })).warnings, []);
 });
+
+test("reads_a_tsconfig_with_comments_and_trailing_commas", () => {
+  // tsconfig files are JSON with comments; "@/*" in paths must not be taken for a comment.
+  const jsonc = `{
+  // compiler settings
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] }, },
+  /* every folder */
+  "include": ["**/*.ts", "**/*.tsx",],
+}`;
+  const warnings = install(project({ "package.json": "{}", "tsconfig.json": jsonc })).warnings;
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /add "tools\/oxlint" and "tools\/guardrails" to its "exclude"/);
+});
+
+test("follows_a_relative_extends_for_include_and_exclude", () => {
+  const extending = JSON.stringify({ extends: "./tsconfig.base.json" });
+  const wide = project({ "package.json": "{}", "tsconfig.json": extending, "tsconfig.base.json": JSON.stringify({ include: ["**/*"] }) });
+  assert.equal(install(wide).warnings.length, 1);
+  const narrow = project({ "package.json": "{}", "tsconfig.json": extending, "tsconfig.base.json": JSON.stringify({ include: ["src"] }) });
+  assert.deepEqual(install(narrow).warnings, []);
+});
+
+test("says_so_when_it_cannot_tell_what_the_tsconfig_includes", () => {
+  const fromPackage = project({ "package.json": "{}", "tsconfig.json": JSON.stringify({ extends: "@tsconfig/next/tsconfig.json" }) });
+  assert.match(install(fromPackage).warnings[0], /could not tell/);
+  const broken = project({ "package.json": "{}", "tsconfig.json": "{ not json" });
+  assert.match(install(broken).warnings[0], /could not read/);
+});

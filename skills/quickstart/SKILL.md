@@ -29,7 +29,7 @@ Each recipe has the same sections: Kind, Folder, Generate, Shape it, Connect, Ru
    - The frontend's API client reads `NEXT_PUBLIC_API_URL` (Next.js) or `VITE_API_URL` (Vite); default `http://localhost:8000`. Each frontend has an `.env.example` with it.
    - The API allows the origins in `CORS_ORIGINS` (comma-separated); its default is exactly the dev origins of the frontends made, none for an API alone.
    - Ports: API 8000, Next.js 3000, Vite 5173. A second frontend of the same kind takes the next port (3001, 5174).
-7. **Root files.** A `README.md` that says what each folder is and gives each part's Run commands; a root `.gitignore` for anything the parts' own ignore files do not cover (`.env`, `.claude/.guardrails-state/`).
+7. **Root files.** A `README.md` that says what each folder is and gives each part's Run commands; a root `.gitignore` for anything the parts' own ignore files do not cover (`.env`, `.claude/.guardrails-state/`, and `__pycache__/`, since `uv init --vcs none` writes no ignore file).
 8. **Git.** Run `git init` if there is no repository. Do not commit: the first commit is the user's.
 9. **Guardrails.** Follow [setup-guardrails](../setup-guardrails/SKILL.md), with these differences for a fresh skeleton:
    - Run its installer once per frontend, naming the folders, because with two `package.json` files and no `--web` it installs the frontend tools at the root: `install.mjs --web web --api api`, then `install.mjs --web admin` for a second frontend.

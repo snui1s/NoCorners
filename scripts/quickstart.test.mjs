@@ -83,3 +83,9 @@ test("frontend_recipes_use_the_skills_folder_layout", () => {
     assert.doesNotMatch(text, /src\/hooks\//, `${part}: the skills have no hooks/ folder`);
   }
 });
+
+test("the_root_gitignore_covers_what_no_part_ignores", () => {
+  // uv init --vcs none writes no .gitignore, so Python's caches must be named at the root.
+  const step = readFileSync(join(SKILL, "SKILL.md"), "utf8").split("**Root files.**")[1].split("\n")[0];
+  for (const entry of [".env", ".claude/.guardrails-state/", "__pycache__/"]) assert.ok(step.includes(`\`${entry}\``), entry);
+});
