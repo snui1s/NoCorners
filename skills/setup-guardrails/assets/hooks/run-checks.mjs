@@ -117,17 +117,31 @@ export function runChecks({ mode, root, stdin }) {
 
   const files = filesToCheck(payload, root).map((file) => resolve(root, file));
   remember(root, payload.session_id, files);
-  for (const [extension, template] of Object.entries(config.fast ?? {})) {
+  for (const [extension, entry] of Object.entries(config.fast ?? {})) {
     const matching = files.filter((file) => extname(file) === `.${extension}`);
-    if (matching.length === 0) continue;
-    const command = template.replaceAll("{files}", matching.map((file) => `"${file}"`).join(" "));
-    const run = execute(command, root);
-    if (run.status !== 0) {
-      record(root, payload, "fast", "blocked", command, run.output);
-      return failure(command, run);
+    for (const [template, own] of commandsFor(root, entry, matching)) {
+      const command = template.replaceAll("{files}", own.map((file) => `"${file}"`).join(" "));
+      const run = execute(command, root);
+      if (run.status !== 0) {
+        record(root, payload, "fast", "blocked", command, run.output);
+        return failure(command, run);
+      }
     }
   }
   return { code: 0, message: "" };
+}
+
+/**
+ * A fast entry is one command for every matching file, or a map from folder to command, so that two frontends each
+ * get only their own files (each has its own lint config and plugin copies). Files in no listed folder are skipped.
+ */
+function commandsFor(root, entry, files) {
+  if (files.length === 0) return [];
+  if (typeof entry === "string") return [[entry, files]];
+  const inside = (folder) => (file) => `${relativeTo(root, file)}/`.startsWith(`${folder.replace(/\/+$/, "")}/`);
+  return Object.entries(entry)
+    .map(([folder, template]) => [template, files.filter(inside(folder))])
+    .filter(([, own]) => own.length > 0);
 }
 
 // One file per Claude Code session, so parallel sessions do not overwrite each other's record.

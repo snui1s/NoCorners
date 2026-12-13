@@ -1,6 +1,7 @@
 """Layer and vendor boundaries, checked by import scan.
 
-Rendered from a template: replace PACKAGE and VENDOR_SDKS, then keep this file in tests/.
+Rendered from a template: replace PACKAGE and VENDOR_SDKS, then keep this file in
+tests/.
 """
 
 import ast
@@ -8,32 +9,60 @@ from pathlib import Path
 
 PACKAGE = "{{PACKAGE}}"
 SRC = Path(__file__).resolve().parent.parent / "src" / PACKAGE
-# Third-party SDK module -> the only subpackage (relative to the package) allowed to import it.
+# Third-party SDK module -> the only subpackage (relative to the package) allowed to
+# import it.
 VENDOR_SDKS: dict[str, str] = {{VENDOR_SDKS}}
 # Query builders a route module must not use: routes call services, services query.
 # Importing Session or a model class as a type is fine.
-ROUTE_FORBIDDEN = {"sqlalchemy.select", "sqlalchemy.insert", "sqlalchemy.update", "sqlalchemy.delete"}
-# Database work through a session in a route. A receiver counts as a session when its annotation names a
-# Session type, or, with no annotation, when it has one of these names. request.session is the web session.
+ROUTE_FORBIDDEN = {
+    "sqlalchemy.select",
+    "sqlalchemy.insert",
+    "sqlalchemy.update",
+    "sqlalchemy.delete",
+}
+# Database work through a session in a route. A receiver counts as a session when
+# its annotation names a Session type, or, with no annotation, when it has one of
+# these names. request.session is the web session.
 SESSION_METHODS = {
-    "execute", "scalar", "scalars", "scalar_one", "query", "get", "add", "add_all",
-    "delete", "merge", "commit", "flush", "refresh",
+    "execute",
+    "scalar",
+    "scalars",
+    "scalar_one",
+    "query",
+    "get",
+    "add",
+    "add_all",
+    "delete",
+    "merge",
+    "commit",
+    "flush",
+    "refresh",
 }
 SESSION_NAMES = {"db", "db_session", "session"}
-# A module is a route module when it is named routes.py or declares endpoints, whatever its name.
+# A module is a route module when it is named routes.py or declares endpoints,
+# whatever its name.
 ROUTE_DECLARERS = {"fastapi.APIRouter", "fastapi.FastAPI"}
-# Route modules that already queried the database when this test was added: path (relative to the package) -> the
-# number of query sites accepted. Such a file may not gain a query; lower the number as queries move into services.
+# Route modules that already queried the database when this test was added:
+# path (relative to the package) -> the number of query sites accepted. Such a file
+# may not gain a query; lower the number as queries move into services.
 ROUTE_DEBT: dict[str, int] = {}
 
 
 def test_the_scan_finds_the_code_it_is_meant_to_check() -> None:
-    assert SRC.is_dir(), f"{SRC} not found: set PACKAGE and keep the src/<package> layout, or change SRC"
-    assert _route_modules(), f"no route module under {SRC}: the layer test would pass without checking anything"
+    assert SRC.is_dir(), (
+        f"{SRC} not found: set PACKAGE and keep the src/<package> layout, or change SRC"
+    )
+    assert _route_modules(), (
+        f"no route module under {SRC}: "
+        "the layer test would pass without checking anything"
+    )
 
 
 def _imports(path: Path) -> set[str]:
-    """Imported names, plus module.attribute for each use through a module alias (`sa.select`)."""
+    """Imported names, plus module.attribute for each use through a module alias.
+
+    For example `sa.select` after `import sqlalchemy as sa`.
+    """
     tree = ast.parse(path.read_text(encoding="utf-8"))
     names: set[str] = set()
     modules: dict[str, str] = {}
@@ -47,17 +76,28 @@ def _imports(path: Path) -> set[str]:
             names.add(base)
             names.update(f"{base}.{alias.name}".lstrip(".") for alias in node.names)
     for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules:
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id in modules
+        ):
             names.add(f"{modules[node.value.id]}.{node.attr}")
     return names
 
 
 def _route_modules() -> list[Path]:
-    return [path for path in SRC.rglob("*.py") if path.name == "routes.py" or _imports(path) & ROUTE_DECLARERS]
+    return [
+        path
+        for path in SRC.rglob("*.py")
+        if path.name == "routes.py" or _imports(path) & ROUTE_DECLARERS
+    ]
 
 
 class _Names:
-    """What a module binds: query builders imported by name, module aliases, and session parameters."""
+    """What a module binds.
+
+    Query builders imported by name, module aliases, and session parameters.
+    """
 
     def __init__(self, tree: ast.AST) -> None:
         self.builders: dict[str, str] = {}
@@ -68,7 +108,9 @@ class _Names:
             if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 self._import_from(node.module, node)
             elif isinstance(node, ast.Import):
-                self.modules.update({alias.asname or alias.name: alias.name for alias in node.names})
+                self.modules.update(
+                    {alias.asname or alias.name: alias.name for alias in node.names}
+                )
             elif isinstance(node, ast.arg) and _is_session(node):
                 self.sessions.add(node.arg)
 
@@ -92,7 +134,10 @@ def _called(func: ast.expr, names: _Names) -> str | None:
     if not (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name)):
         return None
     receiver = func.value.id
-    if receiver in names.modules and f"{names.modules[receiver]}.{func.attr}" in ROUTE_FORBIDDEN:
+    if (
+        receiver in names.modules
+        and f"{names.modules[receiver]}.{func.attr}" in ROUTE_FORBIDDEN
+    ):
         return f"{names.modules[receiver]}.{func.attr}"
     if receiver in names.sessions and func.attr in SESSION_METHODS:
         return f"{receiver}.{func.attr}"
@@ -100,11 +145,17 @@ def _called(func: ast.expr, names: _Names) -> str | None:
 
 
 def _query_sites(path: Path) -> list[str]:
-    """Each import or call of a query builder and each database call through a session, with its line."""
+    """Each query-builder import or call and each session call, with its line."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     names = _Names(tree)
-    calls = [(node.lineno, _called(node.func, names)) for node in ast.walk(tree) if isinstance(node, ast.Call)]
-    sites = names.imports + [f"line {line} calls {called}" for line, called in calls if called is not None]
+    calls = [
+        (node.lineno, _called(node.func, names))
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+    ]
+    sites = names.imports + [
+        f"line {line} calls {called}" for line, called in calls if called is not None
+    ]
     return sorted(sites, key=lambda site: int(site.split()[1]))
 
 
@@ -119,14 +170,25 @@ def test_routes_do_not_build_queries() -> None:
         if accepted == 0:
             offenders += [f"{relative} {site}" for site in sites]
         else:
-            summary = f"{relative} has {len(sites)} query sites, {accepted} accepted in ROUTE_DEBT"
+            summary = (
+                f"{relative} has {len(sites)} query sites, "
+                f"{accepted} accepted in ROUTE_DEBT"
+            )
             offenders.append(f"{summary}: " + "; ".join(sites))
-    assert offenders == [], "routes call services; move the query into the service:\n" + "\n".join(offenders)
+    assert offenders == [], (
+        "routes call services; move the query into the service:\n"
+        + "\n".join(offenders)
+    )
 
 
 def test_services_do_not_import_the_web_framework() -> None:
-    # A service is called by routes, workers and tests alike, so it must not depend on HTTP types.
-    services = [path for path in SRC.rglob("*.py") if path.name == "service.py" or "services" in path.parts]
+    # A service is called by routes, workers and tests alike, so it must not depend
+    # on HTTP types.
+    services = [
+        path
+        for path in SRC.rglob("*.py")
+        if path.name == "service.py" or "services" in path.parts
+    ]
     offenders = [
         f"{path.relative_to(SRC).as_posix()} imports {name}"
         for path in services

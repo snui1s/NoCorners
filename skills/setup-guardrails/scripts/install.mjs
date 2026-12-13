@@ -4,7 +4,7 @@
 // plugins relative to its config and Node resolves @oxlint/plugins from the plugin's own folder.
 //
 //   node install.mjs [project folder] [--web <folder>] [--api <folder>]
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -76,10 +76,78 @@ export function install(target, options = {}) {
   }
 
   const layout = { web: web.folder, api: api.folder };
+  const warnings = web.folder === null ? [] : tsconfigWarnings(root, web.folder);
   if (copied.length === 0) {
-    return { ok: false, copied, skipped, layout, message: "Nothing installed: every destination already exists. Review the existing files first." };
+    return { ok: false, copied, skipped, warnings, layout, message: "Nothing installed: every destination already exists. Review the existing files first." };
   }
-  return { ok: true, copied, skipped, layout, message: "Installed." };
+  return { ok: true, copied, skipped, warnings, layout, message: "Installed." };
+}
+
+const OWN_TOOLS = ["tools/oxlint", "tools/guardrails"];
+
+/** JSON with comments and trailing commas, as tsconfig files are written. Strings are left alone (`"@/*"` is a path). */
+export function parseJsonc(text) {
+  let out = "";
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (char === '"') {
+      let end = i + 1;
+      while (end < text.length && text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      out += text.slice(i, end + 1);
+      i = end;
+    } else if (char === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      out += "\n";
+    } else if (char === "/" && text[i + 1] === "*") {
+      const close = text.indexOf("*/", i + 2);
+      i = close === -1 ? text.length : close + 1;
+    } else if (char === "," && /^\s*[}\]]/.test(text.slice(i + 1))) {
+      continue;
+    } else {
+      out += char;
+    }
+  }
+  return JSON.parse(out);
+}
+
+/**
+ * The include, files and exclude tsc would use, following `extends` to relative files. `undefined` when they come from
+ * a package (`extends: "@tsconfig/next/..."`) that this cannot read.
+ */
+function tsconfigScope(path, depth = 0) {
+  const config = parseJsonc(readFileSync(path, "utf8"));
+  const own = { include: config.include, files: config.files, exclude: config.exclude };
+  if (own.include !== undefined || own.files !== undefined || config.extends === undefined) return own;
+  const base = config.extends;
+  if (typeof base !== "string" || !/^\.\.?\//.test(base) || depth > 4) return undefined;
+  const basePath = resolve(dirname(path), base.endsWith(".json") ? base : `${base}.json`);
+  const inherited = tsconfigScope(basePath, depth + 1);
+  return inherited === undefined ? undefined : { ...inherited, exclude: own.exclude ?? inherited.exclude };
+}
+
+/**
+ * A tsconfig whose include reaches every folder (`**`) type-checks the copied plugins and checkers too, and they are
+ * not written for the project's compiler settings: tsc and `next build` then fail on files that are not the project's.
+ */
+function tsconfigWarnings(root, folder) {
+  const path = join(root, folder, "tsconfig.json");
+  const shown = folder === "." ? "tsconfig.json" : `${folder}/tsconfig.json`;
+  const advice = `"exclude" must list "tools/oxlint" and "tools/guardrails" (keep "node_modules") if it includes every folder`;
+  if (!existsSync(path)) return [];
+  let scope;
+  try {
+    scope = tsconfigScope(path);
+  } catch {
+    return [`could not read ${shown} (or a file it extends); check by hand: its ${advice}.`];
+  }
+  if (scope === undefined) return [`could not tell what ${shown} includes, because it extends a package; check by hand: its ${advice}.`];
+  // tsc includes every file only when neither `include` nor `files` is given.
+  const include = scope.include ?? (scope.files === undefined ? ["**/*"] : []);
+  const exclude = (scope.exclude ?? []).map((entry) => entry.replace(/^\.\//, "").replace(/\/(\*\*)?$/, ""));
+  const reachesTools = include.some((entry) => /^(\.\/)?\*\*/.test(entry) || /^(\.\/)?tools(\/|$)/.test(entry));
+  const missing = OWN_TOOLS.filter((tool) => !exclude.includes(tool) && !exclude.includes("tools"));
+  if (!reachesTools || missing.length === 0) return [];
+  return [`${shown} type-checks every folder, including the copied tools: add ${missing.map((tool) => `"${tool}"`).join(" and ")} to its "exclude" (keep "node_modules"), or tsc and the build fail on NoCorners' own files.`];
 }
 
 function parseArguments(args) {
@@ -101,6 +169,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const result = install(target, options);
   for (const path of result.copied) console.log(`copied  ${path}`);
   for (const line of result.skipped) console.log(`skipped ${line}`);
+  for (const line of result.warnings) console.log(`warning ${line}`);
   if (!result.ok) {
     console.error(result.message);
     process.exit(1);

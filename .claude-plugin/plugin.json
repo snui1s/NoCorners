@@ -5,5 +5,5 @@
   "author": { "name": "snui1s" },
   "homepage": "https://github.com/snui1s/NoCorners",
   "repository": "https://github.com/snui1s/NoCorners",
-  "keywords": ["guardrails", "lint", "fastapi", "nextjs", "code-quality"]
+  "keywords": ["guardrails", "lint", "fastapi", "nextjs", "code-quality", "quickstart"]
 }

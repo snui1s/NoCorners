@@ -284,3 +284,16 @@ test("a_bash_command_that_changed_a_file_counts_as_editing_it", () => {
   runChecks({ mode: "full", root, stdin: stopIn("s", false) });
   assert.deepEqual(outsideTheTask(root, "s"), []);
 });
+
+test("a_fast_entry_can_send_each_folder_its_own_files", () => {
+  // Two frontends each lint with their own config; one run over both folders mixes their plugin copies.
+  // basename, not split('/'): on Windows the hook passes backslash paths.
+  const echo = (folder) => `node -e "console.log('${folder}:' + process.argv.slice(1).map((f) => require('path').basename(f)).join(','))" {files}`;
+  const root = project({ fast: { tsx: { web: `${echo("web")} && node -e "process.exit(0)"`, admin: `${echo("admin")} && node -e "process.exit(1)"` } } });
+  const edit = (path) => JSON.stringify({ tool_input: { file_path: join(root, path) } });
+  assert.equal(runChecks({ mode: "fast", root, stdin: edit("web/src/App.tsx") }).code, 0);
+  const admin = runChecks({ mode: "fast", root, stdin: edit("admin/src/app/page.tsx") });
+  assert.equal(admin.code, 2);
+  assert.match(admin.message, /admin:page\.tsx/);
+  assert.equal(runChecks({ mode: "fast", root, stdin: edit("other/x.tsx") }).code, 0);
+});
