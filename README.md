@@ -546,6 +546,7 @@ commands/codify.md           the /nocorners:codify command (turn a correction in
 commands/new.md              the /nocorners:new command (start a new project from parts)
 .github/workflows/test.yml   CI for this repository
 .github/                     issue and pull request templates
+CHANGELOG.md                 what changed in each version
 CONTRIBUTING.md              how rules get in, how to run the tests
 LICENSE                      MIT
 skills/
