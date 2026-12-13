@@ -60,8 +60,10 @@ def test_a_route_that_delegates_to_its_service_passes(tmp_path: Path) -> None:
             "db.get",
         ),
         (
-            "from typing import Annotated\nfrom sqlalchemy.ext.asyncio import AsyncSession\n\n"
-            "async def f(conn: Annotated[AsyncSession, 1]):\n    return await conn.execute(1)\n",
+            (
+                "from typing import Annotated\nfrom sqlalchemy.ext.asyncio import AsyncSession\n\n"
+                "async def f(conn: Annotated[AsyncSession, 1]):\n    return await conn.execute(1)\n"
+            ),
             "conn.execute",
         ),
         ("def f(db):\n    db.add(1)\n    db.commit()\n", "db.commit"),

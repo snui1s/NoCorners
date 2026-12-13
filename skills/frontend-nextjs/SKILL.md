@@ -1,6 +1,6 @@
 ---
 name: frontend-nextjs
-description: Next.js App Router specifics for TypeScript frontends, on top of frontend-react. Use when adding or changing a Next.js page, layout, route file, server or client component, server-only module, route protection with proxy.ts, NEXT_PUBLIC variables, caching (fetch, "use cache", revalidateTag), next/image or next/font. Covers server components first, the "use client" boundary, the app/ folder and route groups, loading, error and not-found files, metadata, and caching that changed between Next.js 14, 15 and 16.
+description: Next.js App Router specifics for TypeScript frontends, on top of frontend-react. Use when adding or changing a Next.js page, layout, route file, server or client component, server-only module, route protection with proxy.ts, NEXT_PUBLIC variables, caching (fetch, "use cache", revalidateTag), next/image or next/font, or creating the app folder and root layout of a new site. Covers server components first, the "use client" boundary, the app/ folder and route groups, the files a new app needs before it goes live (not-found, error, global-error, icon), metadata, and caching that changed between Next.js 14, 15 and 16.
 ---
 
 # Frontend (Next.js)
@@ -14,6 +14,7 @@ Everything in [frontend-react](../frontend-react/SKILL.md) applies: one API clie
 3. **Secrets stay on the server.** `NEXT_PUBLIC_*` is public; modules that use secrets start with `import "server-only"`. Details: [security](references/security.md).
 4. **Protect pages on the server**, in a layout, a server component or `proxy.ts`, not by hiding UI.
 5. **Make caching explicit.** The defaults differ between Next.js versions (15 stopped caching `fetch`; 16 adds `"use cache"` and `proxy.ts`). Details: [app-router](references/app-router.md).
+6. **The root layout comes with its route files.** In the change that creates `app/layout.tsx`, also create `not-found.tsx`, `error.tsx`, `global-error.tsx` and an icon, even when the request names only a layout and a page. No page imports them, so nothing later reminds anyone, and without them a live site shows Next's unstyled 404, a blank screen on an error and no tab icon. Say in your reply that you added them and why. Starting code: [launch](references/launch.md#starting-files).
 
 ## Adding a page: checklist
 

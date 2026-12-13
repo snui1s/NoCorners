@@ -3,3 +3,5 @@ node_modules
 out
 tsconfig.tsbuildinfo
 next-env.d.ts
+# Written by Next.js itself when it runs (its agent rules); not part of the site.
+AGENTS.md

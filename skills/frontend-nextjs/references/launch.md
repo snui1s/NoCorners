@@ -13,6 +13,60 @@ The first four are checked by `check-route-files.mjs` from [setup-guardrails](..
 | `global-error.tsx` | The root layout itself can fail; this replaces it. | Must render its own `<html>` and `<body>`. |
 | `icon.svg` or `icon.png` (or `public/favicon.ico`) | The browser tab shows the site's own icon. | An SVG used as an icon does not load the page's fonts: draw text as paths or embed the font. |
 
+### Starting files
+
+Short versions to adapt: use the project's own layout components and design tokens, and the product's own mark for the icon. They follow Next.js 16.3 and later, where the error files get `retry` (it fetches again; before 16.3 use `reset`, which only re-renders) and `error` is `unknown`: check `error instanceof Error` before reading it.
+
+```tsx
+// app/not-found.tsx
+import Link from "next/link";
+
+export default function NotFound() {
+  return (
+    <main>
+      <h1>Page not found</h1>
+      <p>This address does not lead to a page.</p>
+      <Link href="/">Go to the home page</Link>
+    </main>
+  );
+}
+```
+
+```tsx
+// app/error.tsx
+"use client";
+
+export default function Error({ retry }: { error: unknown; retry: () => void }) {
+  return (
+    <main>
+      <h1>Something went wrong</h1>
+      <p>Try again. If it keeps happening, come back later.</p>
+      <button type="button" onClick={retry}>Try again</button>
+    </main>
+  );
+}
+```
+
+```tsx
+// app/global-error.tsx: replaces the root layout, so it brings its own <html> and <body>.
+"use client";
+
+export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+  return (
+    <html lang="en">
+      <body>
+        <main>
+          <h1>Something went wrong</h1>
+          <button type="button" onClick={retry}>Try again</button>
+        </main>
+      </body>
+    </html>
+  );
+}
+```
+
+`app/icon.svg`: the product's mark as paths, with no text that depends on a web font. Next adds the `<link rel="icon">` itself.
+
 Opt in with `--require` for a public site: `apple-icon.png` (180x180, the iPhone home-screen icon), `opengraph-image.png` (1200x630, the picture shown when a link is shared), `robots.ts`, `sitemap.ts`, `manifest.ts` (if it can be installed as an app) and `loading.tsx`. A signed-in app needs no sitemap; skip what does not apply, in `guardrails.json`.
 
 ## In the pages themselves
