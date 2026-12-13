@@ -1,5 +1,9 @@
 # Merge into pyproject.toml. Selection checked against a real FastAPI project:
 # see README.md in this folder for the kept and dropped rules.
+[tool.ruff]
+# NoCorners' own checkers, copied in by install.mjs: tested where they come from, not the project's code.
+extend-exclude = ["tools/guardrails"]
+
 [tool.ruff.lint]
 select = [
   "E", "F", "I", "UP", "B",

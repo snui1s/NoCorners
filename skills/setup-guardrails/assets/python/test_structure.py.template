@@ -27,7 +27,7 @@ ROUTE_DECLARERS = {"fastapi.APIRouter", "fastapi.FastAPI"}
 ROUTE_DEBT: dict[str, int] = {}
 
 
-def test_the_scan_finds_the_code_it_is_meant_to_check():
+def test_the_scan_finds_the_code_it_is_meant_to_check() -> None:
     assert SRC.is_dir(), f"{SRC} not found: set PACKAGE and keep the src/<package> layout, or change SRC"
     assert _route_modules(), f"no route module under {SRC}: the layer test would pass without checking anything"
 
@@ -56,44 +56,60 @@ def _route_modules() -> list[Path]:
     return [path for path in SRC.rglob("*.py") if path.name == "routes.py" or _imports(path) & ROUTE_DECLARERS]
 
 
+class _Names:
+    """What a module binds: query builders imported by name, module aliases, and session parameters."""
+
+    def __init__(self, tree: ast.AST) -> None:
+        self.builders: dict[str, str] = {}
+        self.modules: dict[str, str] = {}
+        self.sessions: set[str] = set()
+        self.imports: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                self._import_from(node.module, node)
+            elif isinstance(node, ast.Import):
+                self.modules.update({alias.asname or alias.name: alias.name for alias in node.names})
+            elif isinstance(node, ast.arg) and _is_session(node):
+                self.sessions.add(node.arg)
+
+    def _import_from(self, module: str, node: ast.ImportFrom) -> None:
+        for alias in node.names:
+            name = f"{module}.{alias.name}"
+            if name in ROUTE_FORBIDDEN:
+                self.builders[alias.asname or alias.name] = name
+                self.imports.append(f"line {node.lineno} imports {name}")
+
+
+def _is_session(node: ast.arg) -> bool:
+    annotation = "" if node.annotation is None else ast.unparse(node.annotation)
+    return "Session" in annotation or (not annotation and node.arg in SESSION_NAMES)
+
+
+def _called(func: ast.expr, names: _Names) -> str | None:
+    """The query builder or session method a call reaches, if any."""
+    if isinstance(func, ast.Name):
+        return names.builders.get(func.id)
+    if not (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name)):
+        return None
+    receiver = func.value.id
+    if receiver in names.modules and f"{names.modules[receiver]}.{func.attr}" in ROUTE_FORBIDDEN:
+        return f"{names.modules[receiver]}.{func.attr}"
+    if receiver in names.sessions and func.attr in SESSION_METHODS:
+        return f"{receiver}.{func.attr}"
+    return None
+
+
 def _query_sites(path: Path) -> list[str]:
     """Each import or call of a query builder and each database call through a session, with its line."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    builders: dict[str, str] = {}
-    modules: dict[str, str] = {}
-    sessions: set[str] = set()
-    sites: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            for alias in node.names:
-                name = f"{node.module}.{alias.name}"
-                if name in ROUTE_FORBIDDEN:
-                    builders[alias.asname or alias.name] = name
-                    sites.append(f"line {node.lineno} imports {name}")
-        elif isinstance(node, ast.Import):
-            for alias in node.names:
-                modules[alias.asname or alias.name] = alias.name
-        elif isinstance(node, ast.arg):
-            annotation = "" if node.annotation is None else ast.unparse(node.annotation)
-            if "Session" in annotation or (not annotation and node.arg in SESSION_NAMES):
-                sessions.add(node.arg)
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        if isinstance(func, ast.Name) and func.id in builders:
-            sites.append(f"line {node.lineno} calls {builders[func.id]}")
-        elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
-            receiver = func.value.id
-            if receiver in modules and f"{modules[receiver]}.{func.attr}" in ROUTE_FORBIDDEN:
-                sites.append(f"line {node.lineno} calls {modules[receiver]}.{func.attr}")
-            elif receiver in sessions and func.attr in SESSION_METHODS:
-                sites.append(f"line {node.lineno} calls {receiver}.{func.attr}")
+    names = _Names(tree)
+    calls = [(node.lineno, _called(node.func, names)) for node in ast.walk(tree) if isinstance(node, ast.Call)]
+    sites = names.imports + [f"line {line} calls {called}" for line, called in calls if called is not None]
     return sorted(sites, key=lambda site: int(site.split()[1]))
 
 
-def test_routes_do_not_build_queries():
-    offenders = []
+def test_routes_do_not_build_queries() -> None:
+    offenders: list[str] = []
     for path in _route_modules():
         relative = path.relative_to(SRC).as_posix()
         sites = _query_sites(path)
@@ -103,11 +119,12 @@ def test_routes_do_not_build_queries():
         if accepted == 0:
             offenders += [f"{relative} {site}" for site in sites]
         else:
-            offenders.append(f"{relative} has {len(sites)} query sites, {accepted} accepted in ROUTE_DEBT: " + "; ".join(sites))
+            summary = f"{relative} has {len(sites)} query sites, {accepted} accepted in ROUTE_DEBT"
+            offenders.append(f"{summary}: " + "; ".join(sites))
     assert offenders == [], "routes call services; move the query into the service:\n" + "\n".join(offenders)
 
 
-def test_services_do_not_import_the_web_framework():
+def test_services_do_not_import_the_web_framework() -> None:
     # A service is called by routes, workers and tests alike, so it must not depend on HTTP types.
     services = [path for path in SRC.rglob("*.py") if path.name == "service.py" or "services" in path.parts]
     offenders = [
@@ -119,8 +136,8 @@ def test_services_do_not_import_the_web_framework():
     assert offenders == []
 
 
-def test_vendor_sdks_stay_inside_their_integration_package():
-    offenders = []
+def test_vendor_sdks_stay_inside_their_integration_package() -> None:
+    offenders: list[str] = []
     for path in SRC.rglob("*.py"):
         relative = path.relative_to(SRC).as_posix()
         for name in _imports(path):

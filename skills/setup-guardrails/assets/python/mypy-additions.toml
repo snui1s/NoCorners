@@ -5,3 +5,4 @@
 strict = true
 warn_unreachable = true
 disallow_any_explicit = false  # turn on once the codebase is clean; it flags every `Any`
+exclude = ["^tools/guardrails/"]  # NoCorners' own checkers, tested where they come from

@@ -8,6 +8,10 @@ import { pathToFileURL } from "node:url";
 
 const EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs"]);
 const SKIPPED = new Set(["node_modules", ".next", "dist", ".git"]);
+// NoCorners' own checkers and plugins, copied into the project by install.mjs. They are tested where they come from;
+// here they are tools, not the project's code, so they are not reported as its debt.
+const OWN_TOOLS = /(?:^|[\\/])tools[\\/](?:guardrails|oxlint)$/;
+
 const REASON = /--\s*\S/;
 
 // Comment slop: patterns that add no information. The reasons are in no-shortcuts/references/comment-slop.md.
@@ -101,7 +105,7 @@ export function findViolations(source) {
 function filesIn(path) {
   if (!statSync(path).isDirectory()) return [path];
   return readdirSync(path)
-    .filter((entry) => !SKIPPED.has(entry))
+    .filter((entry) => !SKIPPED.has(entry) && !OWN_TOOLS.test(join(path, entry)))
     .flatMap((entry) => filesIn(join(path, entry)))
     .filter((file) => EXTENSIONS.has(extname(file)));
 }
