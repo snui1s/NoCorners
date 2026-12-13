@@ -65,14 +65,25 @@ describe("Page", () => {
     expect(within(list).getAllByRole("link")).toHaveLength(7);
   });
 
-  it("offers three install commands, each copy button named for its command", () => {
+  it("offers the install commands and the new-project command, each copy button named for its command", () => {
     render(<Page />);
     const names = screen.getAllByRole("button", { name: /^Copy / }).map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual([
       "Copy /plugin marketplace add snui1s/NoCorners",
       "Copy /plugin install nocorners@nocorners",
+      "Copy /nocorners:new nextjs fastapi",
       "Copy npx skills add snui1s/NoCorners",
     ]);
+  });
+
+  it("says the new-project command is for an empty folder", () => {
+    const { container } = render(<Page />);
+    expect(container.textContent).toContain("To start a new project in an empty folder");
+  });
+
+  it("links to the release notes from the footer", () => {
+    render(<Page />);
+    expect(screen.getByRole("link", { name: "Release notes" })).toHaveAttribute("href", "/changelog");
   });
 
   it("says plainly that other agents get the rules without the checks", () => {
