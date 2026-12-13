@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { decide } from "../assets/hooks/protect.mjs";
+import { runChecks } from "../assets/hooks/run-checks.mjs";
 
 function project(files = {}) {
   const root = mkdtempSync(join(tmpdir(), "protect-"));
@@ -176,4 +177,45 @@ test("reading_git_and_pull_requests_is_allowed", () => {
   ]) {
     assert.equal(decide({ root, stdin: bash(command) }).decision, "allow", command);
   }
+});
+
+// Staying in scope: after the stop hook fails in a file this session has not edited, editing that file asks the user.
+function blockedOn(failing) {
+  const root = project({ "app/billing.py": "x = 1\n", "app/profile.py": "y = 1\n" });
+  mkdirSync(join(root, ".claude"), { recursive: true });
+  writeFileSync(join(root, ".claude/guardrails.json"), JSON.stringify({ fullCheck: `node -e "console.log('${failing}:3:1: E501 long'); process.exit(1)"`, fast: {} }));
+  runChecks({ mode: "full", root, stdin: JSON.stringify({ session_id: "s", stop_hook_active: false }) });
+  return root;
+}
+const editAs = (root, path, session = "s") => JSON.stringify({ session_id: session, tool_name: "Edit", tool_input: { file_path: join(root, path) } });
+
+test("editing_a_failing_file_the_session_has_not_touched_asks_the_user", () => {
+  const root = blockedOn("app/billing.py");
+  const result = decide({ root, stdin: editAs(root, "app/billing.py") });
+  assert.equal(result.decision, "ask");
+  assert.match(result.reason, /not edited earlier in this session/);
+  assert.equal(decide({ root, stdin: editAs(root, "app/profile.py") }).decision, "allow");
+});
+
+test("a_failing_file_edited_before_the_block_is_allowed", () => {
+  const root = project({ "app/billing.py": "x = 1\n" });
+  mkdirSync(join(root, ".claude"), { recursive: true });
+  writeFileSync(join(root, ".claude/guardrails.json"), JSON.stringify({ fullCheck: "node -e \"console.log('app/billing.py:3:1: E501 long'); process.exit(1)\"", fast: {} }));
+  runChecks({ mode: "fast", root, stdin: editAs(root, "app/billing.py") });
+  runChecks({ mode: "full", root, stdin: JSON.stringify({ session_id: "s", stop_hook_active: false }) });
+  assert.equal(decide({ root, stdin: editAs(root, "app/billing.py") }).decision, "allow");
+});
+
+test("another_session_and_a_new_user_turn_are_not_held_back", () => {
+  const root = blockedOn("app/billing.py");
+  assert.equal(decide({ root, stdin: editAs(root, "app/billing.py", "other") }).decision, "allow");
+  runChecks({ mode: "turn", root, stdin: JSON.stringify({ session_id: "s" }) });
+  assert.equal(decide({ root, stdin: editAs(root, "app/billing.py") }).decision, "allow");
+});
+
+test("a_shell_command_that_rewrites_a_failing_untouched_file_asks", () => {
+  const root = blockedOn("app/billing.py");
+  const asSession = (command) => JSON.stringify({ session_id: "s", tool_name: "Bash", tool_input: { command } });
+  assert.equal(decide({ root, stdin: asSession("sed -i '' 's/1/2/' app/billing.py") }).decision, "ask");
+  assert.equal(decide({ root, stdin: asSession("cat app/billing.py") }).decision, "allow");
 });
