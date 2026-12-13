@@ -1,5 +1,6 @@
 """Tests for test_structure.py.template: render it into a scratch project and run its checks."""
 
+import ast
 import importlib.util
 from pathlib import Path
 from types import ModuleType
@@ -116,3 +117,29 @@ def test_a_query_added_to_a_file_with_route_debt_fails(tmp_path: Path) -> None:
     module = _render(tmp_path, LEGACY_ROUTE + NEW_LEGACY_ENDPOINT, name="legacy_routes.py", debt='{"documents/legacy_routes.py": 3}')
     with pytest.raises(AssertionError, match="has 5 query sites, 3 accepted in ROUTE_DEBT"):
         module.test_routes_do_not_build_queries()
+
+
+# ruff's default line length. A project that sets none must still pass its own structure tests.
+RUFF_DEFAULT_LINE_LENGTH = 88
+
+
+@pytest.mark.parametrize("name", ["test_structure.py.template", "test_route_table.py.template"])
+def test_the_rendered_template_fits_ruffs_default_line_length(name: str) -> None:
+    text = TEMPLATE.with_name(name).read_text(encoding="utf-8")
+    rendered = text.replace("{{PACKAGE}}", "pkg").replace("{{VENDOR_SDKS}}", "{}")
+    long = [
+        f"line {number}: {len(line)}"
+        for number, line in enumerate(rendered.splitlines(), start=1)
+        if len(line) > RUFF_DEFAULT_LINE_LENGTH
+    ]
+    assert long == []
+
+
+@pytest.mark.parametrize("name", ["test_structure.py.template", "test_route_table.py.template"])
+def test_every_function_in_the_template_is_annotated_for_mypy_strict(name: str) -> None:
+    text = TEMPLATE.with_name(name).read_text(encoding="utf-8")
+    rendered = text.replace("{{PACKAGE}}", "pkg").replace("{{VENDOR_SDKS}}", "{}")
+    tree = ast.parse(rendered)
+    functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)]
+    unannotated = [node.name for node in functions if node.returns is None]
+    assert unannotated == []

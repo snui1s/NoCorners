@@ -4,7 +4,7 @@
 // plugins relative to its config and Node resolves @oxlint/plugins from the plugin's own folder.
 //
 //   node install.mjs [project folder] [--web <folder>] [--api <folder>]
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -76,10 +76,35 @@ export function install(target, options = {}) {
   }
 
   const layout = { web: web.folder, api: api.folder };
+  const warnings = web.folder === null ? [] : tsconfigWarnings(root, web.folder);
   if (copied.length === 0) {
-    return { ok: false, copied, skipped, layout, message: "Nothing installed: every destination already exists. Review the existing files first." };
+    return { ok: false, copied, skipped, warnings, layout, message: "Nothing installed: every destination already exists. Review the existing files first." };
   }
-  return { ok: true, copied, skipped, layout, message: "Installed." };
+  return { ok: true, copied, skipped, warnings, layout, message: "Installed." };
+}
+
+const OWN_TOOLS = ["tools/oxlint", "tools/guardrails"];
+
+/**
+ * A tsconfig whose include reaches every folder (`**`) type-checks the copied plugins and checkers too, and they are
+ * not written for the project's compiler settings: tsc and `next build` then fail on files that are not the project's.
+ */
+function tsconfigWarnings(root, folder) {
+  const path = join(root, folder, "tsconfig.json");
+  let config;
+  try {
+    config = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return [];
+  }
+  // tsc includes every file only when neither `include` nor `files` is given.
+  const include = config.include ?? (config.files === undefined ? ["**/*"] : []);
+  const exclude = (config.exclude ?? []).map((entry) => entry.replace(/^\.\//, "").replace(/\/(\*\*)?$/, ""));
+  const reachesTools = include.some((entry) => /^(\.\/)?\*\*/.test(entry) || /^(\.\/)?tools(\/|$)/.test(entry));
+  const missing = OWN_TOOLS.filter((tool) => !exclude.includes(tool) && !exclude.includes("tools"));
+  if (!reachesTools || missing.length === 0) return [];
+  const shown = folder === "." ? "tsconfig.json" : `${folder}/tsconfig.json`;
+  return [`${shown} type-checks every folder, including the copied tools: add ${missing.map((tool) => `"${tool}"`).join(" and ")} to its "exclude" (keep "node_modules"), or tsc and the build fail on NoCorners' own files.`];
 }
 
 function parseArguments(args) {
@@ -101,6 +126,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const result = install(target, options);
   for (const path of result.copied) console.log(`copied  ${path}`);
   for (const line of result.skipped) console.log(`skipped ${line}`);
+  for (const line of result.warnings) console.log(`warning ${line}`);
   if (!result.ok) {
     console.error(result.message);
     process.exit(1);

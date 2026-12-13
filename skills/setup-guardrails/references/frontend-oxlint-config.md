@@ -63,6 +63,8 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
 
 `typescript/no-non-null-assertion` flags `value!`. On the Next.js sample it found 18 uses (6 outside tests), so adopt it with a baseline in an existing project.
 
+The copied plugins and checkers are not the project's code and are not written for its compiler settings. When the frontend's `tsconfig.json` includes every folder (`**/*.ts`, the Next.js default), add `"tools/oxlint"` and `"tools/guardrails"` to its `exclude`, keeping `"node_modules"`; otherwise `tsc` and `next build` fail on them. `install.mjs` prints a warning when this is needed.
+
 Do not broadly ignore all dot-directories; some repositories keep owned source there. For Vite+, put these under `lint.ignorePatterns`, `lint.jsPlugins`, `lint.rules` and add the same ignore patterns to `fmt.ignorePatterns` so `vp check` does not reformat the plugins.
 
 ## Monorepos
@@ -74,7 +76,14 @@ Do not broadly ignore all dot-directories; some repositories keep owned source t
 
 With a `package.json` at the root, everything goes to the root. With several nested packages and none at the root it installs at the root and tells you to pass `--web <folder>`.
 
-In `guardrails.json`, run the frontend commands inside that package with `baseline.mjs --cwd apps/web` (for example `node .claude/hooks/guardrails/baseline.mjs check --cwd apps/web --paths {files} -- npx oxlint --format unix {files}`); paths are still recorded from the repository root, so `--paths` and the baseline agree. ruff and Oxlint 1.95 find their own config from a file path, so running them on absolute paths works too.
+In `guardrails.json`, run the frontend commands inside that package with `baseline.mjs --cwd apps/web` (for example `node .claude/hooks/guardrails/baseline.mjs check --cwd apps/web --paths {files} -- npx oxlint --format unix {files}`); paths are still recorded from the repository root, so `--paths` and the baseline agree. ruff and Oxlint 1.95 find their own config from a file path, so running them on absolute paths works too. Two frontend packages cannot share one Oxlint run, because both configs load plugins named `anti-slop` from different copies; in `fast`, give the extension a map from folder to command, and `run-checks.mjs` sends each command only its folder's files:
+
+```json
+"tsx": {
+  "web": "node .claude/hooks/guardrails/baseline.mjs check --tool oxlint-web --cwd web --paths {files} -- npx oxlint --format unix {files}",
+  "admin": "node .claude/hooks/guardrails/baseline.mjs check --tool oxlint-admin --cwd admin --paths {files} -- npx oxlint --format unix {files}"
+}
+```
 
 ## Effect rules (opt-in)
 

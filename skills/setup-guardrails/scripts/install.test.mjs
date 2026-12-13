@@ -201,3 +201,24 @@ test("the_command_line_accepts_web_and_api_flags", () => {
   assert.equal(run.status, 0, run.stderr);
   assert.ok(existsSync(join(root, "apps/a/tools/oxlint/anti-slop/index.ts")));
 });
+
+const NEXT_TSCONFIG = JSON.stringify({ compilerOptions: { strict: true }, include: ["next-env.d.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules"] });
+
+test("warns_when_the_tsconfig_would_type_check_the_copied_tools", () => {
+  const root = project({ "package.json": "{}", "tsconfig.json": NEXT_TSCONFIG });
+  const result = install(root);
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /tsconfig\.json/);
+  assert.match(result.warnings[0], /add "tools\/oxlint" and "tools\/guardrails" to its "exclude"/);
+});
+
+test("no_tsconfig_warning_when_it_reaches_only_src_or_excludes_the_tools", () => {
+  const onlySrc = project({ "package.json": "{}", "tsconfig.json": JSON.stringify({ include: ["src"] }) });
+  assert.deepEqual(install(onlySrc).warnings, []);
+  const excluded = JSON.stringify({ include: ["**/*.ts"], exclude: ["node_modules", "tools/oxlint", "tools/guardrails"] });
+  assert.deepEqual(install(project({ "package.json": "{}", "tsconfig.json": excluded })).warnings, []);
+  assert.deepEqual(install(project({ "pyproject.toml": "[project]\nname='x'\n" })).warnings, []);
+  // Vite's root tsconfig lists no files and only points at its project references.
+  const references = JSON.stringify({ files: [], references: [{ path: "./tsconfig.app.json" }] });
+  assert.deepEqual(install(project({ "package.json": "{}", "tsconfig.json": references })).warnings, []);
+});
