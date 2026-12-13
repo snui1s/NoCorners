@@ -23,6 +23,11 @@ export function Install() {
       <Command text={INSTALL.marketplace} />
       <Command text={INSTALL.plugin} />
       <p className="mt-6 max-w-[34em] text-sm text-ink-2">
+        To start a new project in an empty folder, with the rules and checks in place from the first line. Use any of
+        nextjs, react and fastapi.
+      </p>
+      <Command text={INSTALL.newProject} />
+      <p className="mt-6 max-w-[34em] text-sm text-ink-2">
         Other AI agents: the rules only, without the automatic checks. Needs Node 22.20 or newer.
       </p>
       <Command text={INSTALL.skills} />
