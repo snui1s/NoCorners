@@ -100,3 +100,16 @@ test("real ruff removes an unused import, keeps __init__.py, and a failing check
   assert.equal(applyGroups(undo, ["unused-imports"], { verify, fixers: realFixers(defaultToolsDir()), backupDir: scratch() }).status, "restored");
   assert.equal(read(undo, "m.py"), files["m.py"]);
 });
+
+test("a fixer's edits to agent folders and NoCorners' own tools are undone, the rest stay", () => {
+  const root = project({ "src/a.ts": "export const a = 1;\n", ".agents/skills/x/run.mjs": "export const b = 2;\n" });
+  const fixer = (folder) => {
+    writeFileSync(join(folder, "src/a.ts"), "const a = 1;\n");
+    writeFileSync(join(folder, ".agents/skills/x/run.mjs"), "const b = 2;\n");
+  };
+  const result = applyGroups(root, ["unused-exports"], { verify: pass, fixers: { "unused-exports": fixer }, backupDir: scratch() });
+  assert.equal(result.status, "applied");
+  assert.equal(read(root, "src/a.ts"), "const a = 1;\n");
+  assert.equal(read(root, ".agents/skills/x/run.mjs"), "export const b = 2;\n");
+  assert.deepEqual(result.changes.changed, ["src/a.ts"]);
+});
