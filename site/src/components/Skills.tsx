@@ -5,7 +5,7 @@ export function Skills() {
     <section id="skills" className="border-t border-rule pb-10 pt-14">
       <p className="font-mono text-label uppercase tracking-[0.08em] text-code">02</p>
       <h2 className="mb-4 mt-2 font-display text-[clamp(1.8rem,4.2vw,2.8rem)] leading-[1.15] tracking-[-0.02em]">
-        Seven skills.
+        Nine skills.
       </h2>
       <ol aria-label="Skills" className="mt-5 list-none p-0">
         {SKILLS.map((s, i) => (

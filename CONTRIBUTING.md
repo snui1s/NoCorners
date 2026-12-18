@@ -70,6 +70,10 @@ node evals/setup.mjs
 node --test evals/*.test.mjs
 ```
 
+`bash scripts/ci-local.sh` runs all of the above in the CI's order on your machine (it covers your operating system only; the CI also runs Linux and Windows).
+
+On GitHub the tests run on a pull request only when a maintainer adds the `ci` label, and again when it is merged into `main`. To run them again on the same pull request, remove the label and add it back.
+
 Keep one change per pull request, and fill in the template. NoCorners holds itself to its own rules: no suppressions, no excuse comments, no unrelated edits.
 
 The repository runs its own guardrails. `.claude/settings.json` points the hooks at `skills/setup-guardrails/assets/hooks/`, so a session here uses the hooks as they are in your branch. `.claude/guardrails.json` holds the full check (the first command above): skill validation and both suppression checkers, against the baseline in `.claude/guardrails-baseline.json`. The tests are left out of the Stop hook because the rule tests need the Oxlint toolchain; run them yourself. When you correct Claude here, log it in [docs/corrections.md](docs/corrections.md).

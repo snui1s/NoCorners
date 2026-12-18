@@ -1,12 +1,21 @@
 name: test
 
 on:
+  # A pull request is checked here only when it gets the `ci` label, so pushes while working do not queue a run.
+  # Check it on your own machine first with `bash scripts/ci-local.sh`. To run again, remove the label and add it back.
   pull_request:
+    types: [labeled]
   push:
     branches: [main]
 
+# A newer run for the same pull request or branch replaces an older one that is still going.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
