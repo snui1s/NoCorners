@@ -18,10 +18,15 @@ describe("Changelog", () => {
   it("shows code as code and links each pull request number to GitHub", () => {
     render(<Changelog />);
     const newest = screen.getByRole("region", { name: RELEASES[0]?.version });
-    expect(within(newest).getByText("/nocorners:new").tagName).toBe("CODE");
-    const links = within(newest).getAllByRole("link", { name: "#28" });
+    const items = RELEASES[0]?.groups.flatMap((group) => group.items) ?? [];
+    const code = /`([^`]+)`/.exec(items.join("\n"))?.[1];
+    const pull = /\(#(\d+)/.exec(items.join("\n"))?.[1];
+    expect(code).toBeDefined();
+    expect(pull).toBeDefined();
+    expect(within(newest).getAllByText(code ?? "")[0]?.tagName).toBe("CODE");
+    const links = within(newest).getAllByRole("link", { name: `#${pull}` });
     expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(link).toHaveAttribute("href", "https://github.com/snui1s/NoCorners/pull/28");
+    for (const link of links) expect(link).toHaveAttribute("href", `https://github.com/snui1s/NoCorners/pull/${pull}`);
   });
 
   it("points the header links at the home page, since this page has no sections", () => {

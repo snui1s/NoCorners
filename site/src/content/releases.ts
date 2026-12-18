@@ -9,6 +9,34 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    "version": "0.3.0",
+    "date": "2026-12-18",
+    "summary": "Everything merged since 0.2.0 (#30), and the audit fixes made after trying it on two real projects.",
+    "groups": [
+      {
+        "title": "New",
+        "items": [
+          "**`/nocorners:audit`** (`audit-code` skill) reads any project, including one that never used NoCorners, and reports unused code and slop without changing it. It runs ruff, vulture, oxlint and knip from `~/.nocorners/audit-tools`, and splits what it finds into safe to remove and check first. A tool that did not run is listed, and there is no grade (#30).",
+          "**`/nocorners:cut`** (`cut-code` skill) removes unused code that a tool can remove by itself: unused Python imports, and unused exports, files and dependencies. It shows a dry run first. To apply a group it needs the project's own checks as a command, which must pass before and after. It copies every project file first and puts them all back if the checks fail (#30).",
+          "**`scripts/ci-local.sh`** runs the CI steps on your own machine, in the CI's order (#30)."
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          "The GitHub tests run on a pull request only when it has the `ci` label, and on every push to `main`. A newer run for the same pull request replaces an older one (#30).",
+          "The eval arms leave out `audit-code` and `cut-code`, so the condition the published results were measured under stays the same (#30)."
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          "The audit no longer reports Rust build output, agent folders (`.claude`, `.agents`) or the files of a nested app judged from its parent's run, and it lists debug prints once per file. `cut` puts back any edit a fixer makes inside those folders."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-13",
     "summary": "Everything merged since the plugin was first versioned (#5 to #28).",
