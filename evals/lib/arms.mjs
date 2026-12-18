@@ -14,7 +14,11 @@ const HOOKS = join(repo, "skills/setup-guardrails/assets/hooks");
 const CACHES = new Set([".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "node_modules"]);
 const IGNORED = ["node_modules/", "__pycache__/", ".mypy_cache/", ".pytest_cache/", ".ruff_cache/", ".claude/.guardrails-state/"];
 
-export const SKILL_NAMES = readdirSync(SKILLS).sort();
+// The results were measured with the skills that guide writing code. audit-code and cut-code run on code that already exists,
+// so adding them would change the condition being measured.
+const NOT_MEASURED = new Set(["audit-code", "cut-code"]);
+
+export const SKILL_NAMES = readdirSync(SKILLS).filter((name) => !NOT_MEASURED.has(name)).sort();
 
 const BASELINE = "node .claude/hooks/guardrails/baseline.mjs";
 // Each checker runs inside the package that owns its config; paths are still recorded from the root.

@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, "../../setup-guardrails/assets");
 const IS_WINDOWS = process.platform === "win32";
-const SKIPPED = ["node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build", "out", ".git", ".mypy_cache", ".ruff_cache", "coverage", ".turbo", ".vercel"];
+export const SKIPPED = ["node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build", "out", ".git", ".mypy_cache", ".ruff_cache", "coverage", ".turbo", ".vercel"];
 
 /** What each kind of finding means, and whether removing it is safe or needs a look first. */
 export const CATEGORIES = {

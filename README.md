@@ -38,7 +38,7 @@ With another coding agent (Codex, Cursor and many others), through the [`skills`
 npx skills add snui1s/NoCorners
 ```
 
-This installs the eight skills only. The hooks and automatic checks are Claude Code features, so another agent gets the rules as advice, without the checks that block a shortcut. The results below were measured with Claude. `npx skills add snui1s/NoCorners --list` was run and found the first seven skills (`audit-code` came later and was not listed again); installing into a particular agent was not tested.
+This installs the nine skills only. The hooks and automatic checks are Claude Code features, so another agent gets the rules as advice, without the checks that block a shortcut. The results below were measured with Claude. `npx skills add snui1s/NoCorners --list` was run and found the first seven skills (`audit-code` and `cut-code` came later and were not listed again); installing into a particular agent was not tested.
 
 Or without the plugin system: clone the repository and copy the folders in `skills/` into `.claude/skills/` of your project, or into `~/.claude/skills/` to use them in every project.
 
@@ -57,7 +57,7 @@ A skill is only text for Claude to read. It loads when its `description` matches
 
 A rule a machine can check should not live only in a skill.
 
-## The eight skills
+## The nine skills
 
 They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SKILL.md` that routes to details in `references/`.
 
@@ -71,6 +71,7 @@ They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SK
 | [`ui-design`](#6-ui-design) | Anything about look and feel: colour, type, motion, accessibility |
 | [`quickstart`](#7-quickstart) | Starting a new project from parts: `nextjs`, `react` (Vite), `fastapi` |
 | [`audit-code`](#8-audit-code) | Judging code you did not write: unused code, swallowed errors, leftovers, switched-off checks |
+| [`cut-code`](#9-cut-code) | Removing the unused code an audit found, with a backup and the project's own checks as proof |
 
 ---
 
@@ -478,6 +479,21 @@ Tried on one real project (`cafe_finder`, 4,245 files outside `node_modules`, `.
 
 ---
 
+## 9. cut-code
+
+`/nocorners:cut [folder]` removes the unused code that a tool can remove by itself. With no options it only shows the plan. It changes a project only when told to apply a group, and then:
+
+1. it runs the project's own checks (you give the command, for example typecheck and tests) and stops if they already fail;
+2. it copies every file the project owns to `~/.nocorners/cut-backups/<time>` (git is not needed, so a project that is not committed is covered);
+3. it runs the tool's own safe fix: ruff for unused Python imports, knip for unused exports, unused files and unused dependencies;
+4. it runs the checks again, and if they fail it puts every file back.
+
+It does not cut unused functions or classes (vulture cannot remove them, and most of what it flags is registered by a framework), unused variables (ruff's fix is unsafe) or debug leftovers. Removing a dependency edits `package.json` only; you update the lockfile. `--restore <backup folder>` undoes an applied cut later.
+
+Tried on scratch projects only, with and without git: one cut that passed removed an import, an `export`, an orphan file and a dependency; one whose check failed afterwards restored every file. It was not run on a real project.
+
+---
+
 ## Rules not enforced by tools
 
 These live only in the skills. A machine cannot check them yet, so they rely on review.
@@ -561,6 +577,7 @@ commands/setup.md            the /nocorners:setup command
 commands/codify.md           the /nocorners:codify command (turn a correction into a check)
 commands/new.md              the /nocorners:new command (start a new project from parts)
 commands/audit.md            the /nocorners:audit command (read-only audit of any project)
+commands/cut.md              the /nocorners:cut command (remove unused code, with a backup)
 .github/workflows/test.yml   CI for this repository
 .github/                     issue and pull request templates
 CHANGELOG.md                 what changed in each version
@@ -575,6 +592,7 @@ skills/
   ui-design/          SKILL.md, references/{tokens,responsive,accessibility,craft-guidelines,ux-principles,visual-identity,thai-text}.md
   quickstart/         SKILL.md, parts/{nextjs,react,fastapi}.md
   audit-code/         SKILL.md, scripts/audit.mjs
+  cut-code/           SKILL.md, scripts/cut.mjs
 scripts/validate-skills.mjs   checks frontmatter, length and links of every skill
 evals/                        the eval suite: fixture, 8 trap tasks, runner and report (see evals/README.md)
 docs/superpowers/             design, plan, trial notes

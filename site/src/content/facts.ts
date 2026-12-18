@@ -45,6 +45,7 @@ export const INSTALL = {
 export const SKILLS: { name: string; summary: string }[] = [
   { name: "no-shortcuts", summary: "Fix the cause. Never switch a warning off without a clear reason. Stay inside what was asked." },
   { name: "setup-guardrails", summary: "Sets up the automatic checks in your project." },
+  { name: "cut-code", summary: "Removes unused code that a tool can remove safely, with a backup, and puts it all back if your tests fail." },
   { name: "audit-code", summary: "Reads any project and lists unused code and sloppy code, without changing it." },
   { name: "quickstart", summary: "Starts a new project that already follows the rules: Next.js, React or FastAPI, alone or together." },
   { name: "backend-fastapi", summary: "How to organise a Python API: clear layers, one place that decides who may do what, one way to report errors." },
