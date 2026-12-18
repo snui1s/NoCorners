@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
-import { SKIPPED, audit, defaultToolsDir, packageFolders, toolPaths } from "../../audit-code/scripts/audit.mjs";
+import { OWN_TOOLS, SKIPPED, audit, defaultToolsDir, packageFolders, toolPaths } from "../../audit-code/scripts/audit.mjs";
 
 const MAX_FILES = 20000;
 const MAX_BYTES = 200 * 1024 * 1024;
@@ -152,6 +152,15 @@ export function importsDiff(root, toolsDir) {
   return output.replace(/\r?\n*Would fix .*$/s, "").trim();
 }
 
+/** A fixer works on the whole folder, but the audit leaves agent folders and NoCorners' own tools out; put those back as they were. */
+export function keepOutOfScope(root, backupDir, manifest) {
+  const { changed, deleted } = changesSince(root, manifest);
+  for (const file of [...changed, ...deleted].filter((name) => OWN_TOOLS.test(name))) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    copyFileSync(join(backupDir, "files", file), join(root, file));
+  }
+}
+
 /**
  * Applies the named groups in a transaction: checks must pass before, the files are backed up, the fixers run, the checks
  * run again, and a failure puts everything back. `fixers` and `verify` are parameters so the restore path can be tested.
@@ -161,6 +170,7 @@ export function applyGroups(root, ids, { verify, fixers, backupDir }) {
   if (!before.ok) return { status: "checks-failing-before", output: before.output };
   const manifest = takeBackup(root, backupDir);
   for (const id of ids) fixers[id](root);
+  keepOutOfScope(root, backupDir, manifest);
   const changes = changesSince(root, manifest);
   const after = verify(root);
   if (!after.ok) {

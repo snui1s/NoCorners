@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, "../../setup-guardrails/assets");
 const IS_WINDOWS = process.platform === "win32";
-export const SKIPPED = ["node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build", "out", ".git", ".mypy_cache", ".ruff_cache", "coverage", ".turbo", ".vercel"];
+export const SKIPPED = ["node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build", "out", ".git", ".mypy_cache", ".ruff_cache", "coverage", ".turbo", ".vercel", "target"];
 
 /** What each kind of finding means, and whether removing it is safe or needs a look first. */
 export const CATEGORIES = {
@@ -67,8 +67,8 @@ export const vultureExcludes = () => SKIPPED.map((name) => `*/${name}/*`).join("
 
 const norm = (path) => path.split("\\").join("/");
 
-/** NoCorners' own checkers print on purpose and are tested where they come from; they are not the project's code. */
-export const OWN_TOOLS = /(?:^|\/)(?:\.claude\/hooks\/guardrails|tools\/(?:guardrails|oxlint))\//;
+/** Agent folders (.claude, .agents) and NoCorners' own checkers hold tooling and copied skills, not the project's code. */
+export const OWN_TOOLS = /(?:^|\/)(?:\.claude|\.agents|tools\/(?:guardrails|oxlint))\//;
 
 function projectFiles(root) {
   const found = { python: false, script: false };
@@ -99,6 +99,13 @@ export function packageFolders(root) {
   };
   visit(root, 3);
   return found;
+}
+
+/** The package folder that owns a file: the deepest one in `folders` that contains it. A parent run cannot see how a nested app loads its own files. */
+export function ownerFolder(root, file, folders) {
+  const path = resolve(root, file);
+  const inside = folders.filter((folder) => path === folder || path.startsWith(folder + (IS_WINDOWS ? "\\" : "/")));
+  return inside.sort((a, b) => b.length - a.length)[0];
 }
 
 /** `path:line: message` lines from the two suppression checkers. */
@@ -225,7 +232,7 @@ export function audit(root, toolsDir) {
       for (const folder of folders) {
         const result = run(process.execPath, [tools.knip, "--directory", folder, "--reporter", "json", "--no-progress"], folder);
         if (result.stdout.trim().startsWith("{")) {
-          findings.push(...parseKnip(result.stdout, root, folder));
+          findings.push(...parseKnip(result.stdout, root, folder).filter((finding) => ownerFolder(root, finding.file, folders) === folder));
           ran.push({ name: `knip (${norm(relative(root, folder)) || "."})` });
         } else note(`knip (${norm(relative(root, folder)) || "."})`, `gave no report: ${(result.stderr || result.stdout).trim().split(/\r?\n/)[0] ?? "unknown"}`);
       }
@@ -235,7 +242,13 @@ export function audit(root, toolsDir) {
     ran.push({ name: "check-suppressions.mjs" });
   }
 
-  return { root, findings: findings.filter((finding) => !OWN_TOOLS.test(finding.file)), ran, notRun, languages: files };
+  const seen = new Set();
+  const unique = findings.filter((finding) => {
+    const key = `${finding.file}:${finding.line}:${finding.code}:${finding.message}`;
+    const inSkipped = finding.file.split("/").some((part) => SKIPPED.includes(part));
+    return !inSkipped && !OWN_TOOLS.test(finding.file) && !seen.has(key) && seen.add(key);
+  });
+  return { root, findings: unique, ran, notRun, languages: files };
 }
 
 const NOT_CHECKED = [
@@ -260,6 +273,13 @@ export function renderReport(result) {
     const items = result.findings.filter((finding) => finding.category === key).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
     if (items.length === 0) continue;
     lines.push("", `## ${info.title}`, "", `_${info.advice}_`, "");
+    if (key === "leftover") {
+      // One line per file: a command-line tool prints on purpose, and a line per print drowns the rest.
+      const byFile = new Map();
+      for (const item of items) byFile.set(item.file, [...(byFile.get(item.file) ?? []), item.line]);
+      for (const [file, at] of byFile) lines.push(`- ${file}: ${at.length} place${at.length === 1 ? "" : "s"} (line ${at.slice(0, 5).join(", ")}${at.length > 5 ? ", ..." : ""})`);
+      continue;
+    }
     for (const item of items) lines.push(`- ${item.file}:${item.line}: [${item.code}] ${item.message}`);
   }
   lines.push("", "## Tools", "");

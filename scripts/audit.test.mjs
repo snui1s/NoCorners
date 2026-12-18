@@ -120,6 +120,7 @@ test("a folder with no code gives an empty report, not an error", () => {
 test("NoCorners' own tool folders are not reported as the project's code", async () => {
   const { OWN_TOOLS } = await import("../skills/audit-code/scripts/audit.mjs");
   assert.ok(OWN_TOOLS.test(".claude/hooks/guardrails/baseline.mjs"));
+  assert.ok(OWN_TOOLS.test(".agents/skills/setup-guardrails/scripts/install.mjs"));
   assert.ok(OWN_TOOLS.test("web/tools/guardrails/typescript/check-route-files.mjs"));
   assert.ok(!OWN_TOOLS.test("web/src/tools/helper.ts"));
 });
@@ -143,4 +144,28 @@ test("knip unused files are read from each issue", () => {
 test("vulture skips whole folders, never every path that contains a word like out", async () => {
   const { vultureExcludes } = await import("../skills/audit-code/scripts/audit.mjs");
   assert.ok(vultureExcludes().split(",").every((pattern) => /^\*\/[^/*]+\/\*$/.test(pattern)));
+});
+
+test("build output of a Rust app is not audited, and prints are listed once per file", async () => {
+  const { SKIPPED } = await import("../skills/audit-code/scripts/audit.mjs");
+  assert.ok(SKIPPED.includes("target"));
+  const finding = (line) => ({ file: "bin/cli.js", line, category: "leftover", code: "no-console", message: "m" });
+  const report = renderReport({ root: "/p", findings: [finding(1), finding(2), finding(9)], ran: [], notRun: [], languages: {} });
+  assert.match(report, /- bin\/cli\.js: 3 places \(line 1, 2, 9\)/);
+  assert.equal((report.match(/^- bin\/cli\.js:\d+:/gm) ?? []).length, 0);
+});
+
+test("a file belongs to the deepest package folder, so a parent run does not judge a nested app", async () => {
+  const { ownerFolder } = await import("../skills/audit-code/scripts/audit.mjs");
+  const root = project({ "package.json": "{}", "website/package.json": "{}", "website/astro.config.mjs": "", "src/a.ts": "" });
+  const folders = [root, join(root, "website")];
+  assert.equal(ownerFolder(root, "website/astro.config.mjs", folders), join(root, "website"));
+  assert.equal(ownerFolder(root, "src/a.ts", folders), root);
+});
+
+test("findings inside build output are dropped even when a checker walked into it", () => {
+  const root = project({ "src-tauri/target/release/out/a.ts": "const b = 1 as any;\n", "src/a.ts": "const a = 1 as any;\n" });
+  const files = audit(root, mkdtempSync(join(tmpdir(), "audit-tools-"))).findings.map((finding) => finding.file);
+  assert.ok(files.includes("src/a.ts"));
+  assert.ok(files.every((file) => !file.includes("target/")));
 });
