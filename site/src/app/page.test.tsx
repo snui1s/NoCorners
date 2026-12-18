@@ -10,7 +10,7 @@ describe("Page", () => {
     const h2 = [...container.querySelectorAll("h2")].map((h) => h.textContent);
     expect(h2).toEqual([
       "Advice gets skipped. A gate does not.",
-      "Seven skills.",
+      "Eight skills.",
       "Does it work? Here are the numbers.",
       "Install it.",
     ]);
@@ -21,10 +21,10 @@ describe("Page", () => {
     expect(container.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
   });
 
-  it("lists seven skills", () => {
+  it("lists eight skills", () => {
     render(<Page />);
     const list = screen.getByRole("list", { name: "Skills" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(8);
   });
 
   it("states the run counts and the caveat", () => {
@@ -62,7 +62,7 @@ describe("Page", () => {
     for (const a of within(list).getAllByRole("link")) {
       expect(a.getAttribute("href")).toMatch(/^https:\/\/github\.com\/snui1s\/NoCorners\/tree\/main\/skills\/[a-z-]+$/);
     }
-    expect(within(list).getAllByRole("link")).toHaveLength(7);
+    expect(within(list).getAllByRole("link")).toHaveLength(8);
   });
 
   it("offers the install commands and the new-project command, each copy button named for its command", () => {

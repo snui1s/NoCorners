@@ -5,9 +5,9 @@ import { CHECK_OUTPUT, INSTALL, LAUNCH_FILES_MISSED, RESULTS, SKILLS } from "./f
 const readme = readFileSync(resolve(process.cwd(), "../README.md"), "utf8");
 
 describe("facts", () => {
-  it("lists seven distinct skills", () => {
-    expect(SKILLS).toHaveLength(7);
-    expect(new Set(SKILLS.map((s) => s.name)).size).toBe(7);
+  it("lists eight distinct skills", () => {
+    expect(SKILLS).toHaveLength(8);
+    expect(new Set(SKILLS.map((s) => s.name)).size).toBe(8);
   });
 
   it("install commands are plugin commands", () => {
