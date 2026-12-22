@@ -1,6 +1,6 @@
 # Mobile Web
 
-Rules 85–92. A site that works with a mouse can still feel wrong on a phone: stuck hover, a grey flash on tap, a layout the wrong height, a page that zooms into a field. These rules are the small fixes that make a website feel like an app. Follow the platform's own signals (media queries, `env()`, `dvh`), never the user-agent string or the screen width, and never assume touch and mouse exclude each other (a tablet with a trackpad, a laptop with a touch screen).
+Rules 85–92. A site that works with a mouse can still feel wrong on a phone: stuck hover, a grey flash on tap, a layout the wrong height, a page that zooms into a field. These rules are the small fixes that make a website feel like an app. Follow the platform's own signals (media queries, `env()`, `dvh`), never the user-agent string or the screen width, and never assume touch and mouse exclude each other (a tablet with a trackpad, a laptop with a touch screen). Where the main action goes on a phone is rule 39 in [ux-principles](ux-principles.md).
 
 Written from the mobile-native skill in [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, Copyright (c) 2026 Emil Kowalski), rephrased. Rules marked *guideline* cannot be checked exactly.
 
@@ -30,3 +30,16 @@ Written from the mobile-native skill in [emilkowalski/skills](https://github.com
 92. **Theme Colour And Real Hardware** *(guideline)*:
     * Give `theme-color` once per scheme (`media="(prefers-color-scheme: light)"` and `dark`) so the browser bar matches the page.
     * Emulation cannot show sticky hover, tap delay, rubber-banding, safe areas or the on-screen keyboard. Before calling a mobile fix done, open the dev server by its IP on a real phone.
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] **85** Hover styles are inside `(hover: hover) and (pointer: fine)`.
+- [ ] **86** `100dvh` for an app shell, `100svh` for a hero, never `100vh`.
+- [ ] **87** Inputs are 16px or larger, and zoom is not disabled.
+- [ ] **88** The pressed state shows on `:active`; buttons and links use `touch-action: manipulation`.
+- [ ] **89** `viewport-fit=cover` is set and fixed edges pad with the safe-area insets.
+- [ ] **90** `overscroll-behavior` stops pull-to-refresh where it gets in the way; carousels use `touch-action: pan-y`.
+- [ ] **91** `user-select: none` is on controls only.
+- [ ] **92** `theme-color` is set per scheme, and the page was tried on a real phone.

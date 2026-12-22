@@ -33,3 +33,15 @@ A second function builds the list query (`visible_documents`) so list endpoints 
 Keep a table of every route and run the same three checks over it (see [testing](testing.md)). A new endpoint is added to the table in the same change.
 
 Enforced by tests, not lint. Judgement: choosing the permission model.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Every route that touches an owned resource goes through the access module first.
+- [ ] A stranger gets the same 404, status and body, as for a missing resource.
+- [ ] Permission levels are defined once and compared by rank.
+- [ ] The acting user comes from the session, never from an id in the request.
+- [ ] Lists are filtered by the access module's query helper, soft-deleted rows included.
+- [ ] An admin gets no private data unless a requirement says so, and a test proves it.
+- [ ] The route has its row in the access table.

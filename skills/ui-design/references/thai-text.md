@@ -37,3 +37,17 @@ Rule 11's Latin values (1.3–1.5 for body) are too tight for Thai. Thai stacks 
 - On headings that wrap, use `text-wrap: balance` so one word does not sit alone on the last line. On long paragraphs, `text-wrap: pretty` (slower, so only for longer text). A browser that does not know the value wraps as usual.
 - Thai has no uppercase and takes no letter-spacing (rule 53). Small labels stay at body size.
 - A symbol such as `↗` or `→` may be missing from a Thai font and fall back to another font. Check it, or use an icon.
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] `lang="th"` is set on the document, or on the Thai text inside another language.
+- [ ] The font has the `thai` subset and loads through `next/font`.
+- [ ] Looped and loopless fonts are not mixed in one paragraph.
+- [ ] Latin and Thai side by side look the same size.
+- [ ] Body line height is about 1.6 (loopless) or 1.7 (looped); headings that wrap are 1.4 or more.
+- [ ] Tone marks and lower vowels do not touch other lines and are not cut by `truncate` or `overflow: hidden`.
+- [ ] Wrapping headings use `text-wrap: balance`.
+- [ ] Thai has no letter-spacing or uppercase styling, and small labels stay at body size.
+- [ ] Symbols such as `→` exist in the font, or an icon is used.

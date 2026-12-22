@@ -76,3 +76,21 @@ These are the moves of the product direction (rule 60). Another direction sets i
     * Do not invent numbers, customer logos, testimonials or names to fill a layout. Use real data, or sample data that looks real and is marked as sample: `428 ms`, `updated 3 minutes ago`, not `10,000+ teams`, `John Doe` or `Acme Corp`. A real figure, such as a measured uptime, is fine.
     * Filler phrases say nothing, in English ("Unlock your potential", "Seamless", "Supercharge") or in Thai ("ปลดล็อกศักยภาพ", "ครบจบในที่เดียว"). Say what the product does (rule 48).
     * Sentence shapes that fit any product are filler too: "No X, no Y, no Z. Just …", a two-part headline whose second half changes colour, "Elevate your workflow", "Blazing fast". Write a fact only this product has: a size, a time, a format, a limit.
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] **50** A new product has a paired display, body and mono font, not Inter or the system font alone; an existing one keeps its fonts.
+- [ ] **51** Neither text nor the page is pure black or white.
+- [ ] **52** No decorative gradient, gradient text or glow.
+- [ ] **53** Large Latin headings are set tight; Thai is not.
+- [ ] **54** Spacing and radius differ by role, not one value everywhere.
+- [ ] **55** No filler: icon-in-a-circle rows, fake window frames, stacked glass, numbered cards of equal text.
+- [ ] **56** The hero is asymmetric, with the real product on the other side (product direction).
+- [ ] **57** Every bento cell shows real UI or responds; cells differ in size.
+- [ ] **58** Sections are separated by a hairline or a change in density, not one repeated wrapper.
+- [ ] **59** The page closes with large type on the page background, not a gradient banner.
+- [ ] **60** One direction was chosen and said in one line.
+- [ ] **61** One or two signature details, none in a form.
+- [ ] **62** Numbers, names and quotes are real or marked as sample; no filler phrases.

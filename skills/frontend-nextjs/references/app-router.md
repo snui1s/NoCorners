@@ -27,3 +27,14 @@ Rules whatever the version:
 - Fonts through `next/font`, which self-hosts them; no runtime request to a font CDN.
 - Heavy client-only libraries load with a dynamic `import()`, as in [frontend-react components](../../frontend-react/references/components.md).
 - Keep `"use client"` at the leaves (see [structure.md](structure.md)); every client component adds to the bundle.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] The project's Next.js version was read before choosing how to cache.
+- [ ] Each cached read states a lifetime or a tag, and is invalidated when the data changes.
+- [ ] Nothing that depends on a user's cookies is cached under a shared key.
+- [ ] `loading.tsx` has the shape of the page; `notFound()` is used for a missing resource.
+- [ ] Title and description come from `metadata` or `generateMetadata`.
+- [ ] Images use `next/image` with a size; fonts use `next/font`.

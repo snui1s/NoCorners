@@ -36,3 +36,15 @@ When an endpoint is added, add its row. Include a test that an admin does not ga
 - A test that must be skipped or loosened to pass is a finding to report, not something to hide (see no-shortcuts).
 - A bug fix starts with a failing test that reproduces it.
 - Run the project's whole check (lint, types, tests) before calling work done.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] The service, the endpoint (success, validation failure, auth failure) and the access table are covered.
+- [ ] A bug fix has a test that failed first.
+- [ ] Test names say the behaviour.
+- [ ] Asserts look at responses and stored state, not at mock calls.
+- [ ] Only the outside world is faked.
+- [ ] No `time.sleep`; the clock is injected.
+- [ ] Nothing was skipped or loosened to pass.

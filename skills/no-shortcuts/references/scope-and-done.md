@@ -31,3 +31,23 @@ Work is finished only when all of these hold, with evidence from this session:
 - The final message lists the files changed and why, one line each, and anything left open: a check that could not pass, a question for the user, a problem noticed elsewhere.
 
 If one of these cannot be met, say which and why. Do not call the work done.
+
+## Report the checklists
+
+Most skills end in a `## Checklist`, and so do the reference files that hold rules. Before you finish, go through the lists of the files that match the change, not all of them. Fix what fails. Then add one line to the final message, for all skills together:
+
+`Checklists: backend layers, errors, testing. 18 pass, 1 fixed (no timeout on the vendor call), 3 not applicable. Not checked: access table (no database here).`
+
+Look at the code or the screen before you count a line as a pass. Name every line you could not check. Do not print the lists. A change with no rule to check (a typo, a rename in one file) needs no line.
+
+## Checklist
+
+- [ ] The diff holds only what the request needs; other problems are reported, not fixed.
+- [ ] No new package, or the user agreed to it first.
+- [ ] A decision that is hard to reverse was proposed as an ADR.
+- [ ] The full check passes, run after the last edit.
+- [ ] New behaviour has a test that failed first.
+- [ ] Nothing was suppressed, skipped or loosened.
+- [ ] The missing parts of anything new were listed.
+- [ ] The final message names each changed file with its reason, and what is left open.
+- [ ] Nothing was committed, pushed or opened as a pull request without being asked.

@@ -41,3 +41,16 @@ Remove what an audit found unused, only the parts a tool can remove by itself, a
 - Debug leftovers: a command-line tool's print may be its real output.
 
 If the project is too large to back up (20,000 files or 200 MB outside dependencies and build output), the script refuses. Cut a smaller folder.
+
+## Checklist
+
+Report these as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.
+
+- [ ] The dry run was shown, and the user agreed to each group.
+- [ ] The user agreed to the check command, and it passed before the cut.
+- [ ] It passed again after the cut, or everything was put back and the reply says so.
+- [ ] The diff holds only what the dry run showed.
+- [ ] The reply says what the check command does not cover.
+- [ ] The reply gives the backup folder and the undo command.
+- [ ] A changed `package.json` came with a reminder to update the lockfile.
+- [ ] Nothing was committed or installed in the project.

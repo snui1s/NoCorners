@@ -29,3 +29,17 @@ Jobs are delivered at least once, so every step checks the document's state firs
 Test the worker with fakes for every external system (scanner, vendor client, AI provider). A fake provider ships next to the real one and is used by tests and local dev.
 
 Judgement-only; nothing lints this. Review it in code review.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Nothing slow or flaky runs inside an HTTP request.
+- [ ] Running a step twice is harmless: it checks the record's state first.
+- [ ] A job held by a worker that died goes back to the queue.
+- [ ] Retries wait, stop after a fixed count, and end in a dead-letter state with a reason.
+- [ ] States are named and live in one place; no boolean per step.
+- [ ] Every wait has a timeout, and a stuck job is reported.
+- [ ] The worker handles SIGTERM.
+- [ ] The queue carries ids, not copies of data.
+- [ ] The worker is tested with fakes, the repeat delivery included.

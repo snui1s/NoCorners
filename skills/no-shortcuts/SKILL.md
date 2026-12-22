@@ -55,3 +55,7 @@ Do not just promise to remember. Fix the code and log the correction in `docs/co
 - Finish the work and leave it uncommitted. Say what changed and what you could do next, then wait.
 - A request such as "commit" covers only the commit; "push" and "PR" each need their own word.
 - Where the guardrails are installed, the `PreToolUse` hook asks the user before each of these commands. A prompt you did not expect means the user did not ask: stop, do not look for another way to run it.
+
+## Checklist
+
+Go through the list in [scope-and-done](references/scope-and-done.md#checklist) for every change, and the list in each other reference file that matches what happened: comments written, a check that failed, a correction. Its section "Report the checklists" says how to report them, for every NoCorners skill.

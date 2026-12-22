@@ -19,3 +19,14 @@
 Anything slow or flaky goes to a queue: see [jobs.md](jobs.md). Measure before optimising anything else; keep the simple version until a number says otherwise.
 
 Machine-enforced: ruff `ASYNC`. Judgement: queries, indexes, pagination; check query counts in tests for list endpoints that matter.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] No blocking call inside `async def`.
+- [ ] Every outbound call has a timeout.
+- [ ] No query inside a loop; related rows load in one query or one batch.
+- [ ] Every list has a page size limit that the server enforces.
+- [ ] One session per request; the service commits, the route does not.
+- [ ] Columns used to filter, join or sort a large table have an index in the same change.

@@ -113,3 +113,34 @@ Sources, both MIT and rephrased here: the reduced-motion tiers and the performan
 96. **Content On Hover Or Focus:**
     * Whatever appears on hover or focus (tooltip, popover, hover card) meets WCAG 1.4.13 (level AA). It can be dismissed with Escape without moving the pointer or the focus; the pointer can move onto it without it closing (needed when it holds a link); and it stays until the pointer leaves, the focus moves or the user dismisses it, never on a timer.
     * The open delay for the first tooltip follows rule 8.
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] **63** Reduced motion is handled in tiers: remove, soften, keep.
+- [ ] **64** A global reduced-motion rule uses `0.01ms` and one iteration, not `0s`.
+- [ ] **65** The resting style is the visible one; large entrances are opt-in.
+- [ ] **66** Script-driven motion reads the setting, listens for changes and first renders static.
+- [ ] **67** Anything that moves by itself for over 5 seconds can be paused.
+- [ ] **68** `box-shadow` is not animated; a pseudo-element's opacity is.
+- [ ] **69** Layout changes animate with `transform` or FLIP.
+- [ ] **70** Script reads all layout values before it writes any.
+- [ ] **71** `will-change` is there only for a problem that was seen, on the moving element.
+- [ ] **72** A recording shows no layout or paint work per frame.
+- [ ] **73** Durations are tokens; a response takes 100–250ms; no text waits for a reveal.
+- [ ] **74** Exits are shorter than entrances; no `ease-in`.
+- [ ] **75** Enter and exit use `@starting-style` and `allow-discrete`, and an exit really plays.
+- [ ] **76** Loading, success and error change on one element that keeps its place and size.
+- [ ] **77** Actions repeated all day, or started from the keyboard, do not animate.
+- [ ] **78** Each animation has a purpose you can name.
+- [ ] **79** No `transition: all`.
+- [ ] **80** What can be triggered quickly uses transitions, and nobody waits for an animation.
+- [ ] **81** Popovers grow from their trigger; modals from the centre.
+- [ ] **82** One entrance per container; everyday menus do not stagger.
+- [ ] **83** Items leave together, the way they came.
+- [ ] **84** No per-frame CSS variable on a parent; animated blur is small and brief.
+- [ ] **93** Every link and button changes on hover without moving what is beside it; static cards do not.
+- [ ] **94** Nothing needed appears only on hover.
+- [ ] **95** The hover change also happens on `:focus-visible`, which is never behind a hover query.
+- [ ] **96** Content shown on hover closes with Escape, can be pointed at, and does not time out.

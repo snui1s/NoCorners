@@ -76,3 +76,12 @@ document.deleted_at = now
 Before writing a comment, ask: if I renamed a variable or extracted a function, would this comment be unnecessary? If yes, do that instead.
 
 A comment that mentions "hack", "workaround", "temporary", "for now" or "should be" is a signal to fix the code, not to keep the note.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Each comment says why, not what.
+- [ ] No comment excuses a hack; the code was fixed instead.
+- [ ] No comment says "workaround", "temporary" or "for now".
+- [ ] Comments made untrue by this change are gone.

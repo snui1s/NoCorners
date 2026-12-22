@@ -38,10 +38,12 @@ A reference to something outside the code stays when it is the reason for the co
 
 Keep a comment to one line; two only when the second carries a new fact, never three. A workaround note is one line about the constraint (the platform trap, the silent failure, the protocol rule), not a paragraph with the history and a chain of "because". Value is not a licence to run long.
 
-## Checklist before finishing
+## Checklist
 
-- Does every comment add something the code does not show?
-- No separators, banners, emoji, end markers, step narration, empty labels, vague TODOs or signature echoes?
-- At most one comment per logical block, each one line (two only for a second fact)?
-- Required annotations (`SAFETY:`, lint-disable reasons, TODO ids) still present?
-- If this was a comments-only task, is the code unchanged?
+Check the lines this change touches, and report them as [scope-and-done](scope-and-done.md#report-the-checklists) says.
+
+- [ ] Every comment adds something the code does not show.
+- [ ] No separators, banners, emoji, end markers, step narration, empty labels, vague TODOs or signature echoes.
+- [ ] At most one comment per logical block, each one line (two only for a second fact).
+- [ ] Required annotations (`SAFETY:`, lint-disable reasons, TODO ids) are still present.
+- [ ] In a comments-only task the code is unchanged.

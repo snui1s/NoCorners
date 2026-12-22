@@ -25,3 +25,14 @@ Validation errors (`RequestValidationError`) and framework HTTP errors are mappe
 - A background job records a short machine-readable failure reason on the record, not free text from an exception.
 
 Machine-enforced: broad `except` and silenced errors are flagged by ruff (`B`, `S`). Judgement: which failures are the caller's to fix.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Expected failures raise `ApiProblem` with a stable snake_case code that the API contract lists.
+- [ ] Every error, validation and framework errors included, has the one shape.
+- [ ] An unexpected error logs its trace and returns only the generic code.
+- [ ] No `except Exception` that hides a failure.
+- [ ] Login and lookup failures do not reveal whether an account exists.
+- [ ] A failed job stores a short machine-readable reason.

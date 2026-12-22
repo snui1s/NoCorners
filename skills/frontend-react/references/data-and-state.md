@@ -36,3 +36,17 @@ It owns: the base path, `credentials: "same-origin"`, the CSRF token for state-c
 - Validate on the client for speed with the same rules as the backend (shared validation functions with tests); the backend still decides.
 - Disable the submit button while pending; show field errors next to the field with `role="alert"`; keep the user's input after an error.
 - Never trust the client for security (see the backend skill's access rules).
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] No component calls `fetch` or builds a URL; the API client does.
+- [ ] Responses are parsed and typed once, in the client.
+- [ ] Errors show a message in the user's language, never raw server text.
+- [ ] A new client function has tests for success, an error code and the CSRF retry.
+- [ ] No data `fetch` in `useEffect`.
+- [ ] No state mirrors props or other state.
+- [ ] What can be shared as a link is in the URL.
+- [ ] No new global store without a reason.
+- [ ] Forms keep the input after an error, show errors beside the field and block a double submit.

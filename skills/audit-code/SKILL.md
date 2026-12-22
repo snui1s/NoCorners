@@ -39,3 +39,14 @@ Report what is wrong with code you did not write. Do not fix it, and do not inst
 ## Not covered
 
 Duplicate functions and layers that only wrap another layer have no reliable detector, so the report lists them under "Not checked". Say so if the user asks about them. Do not guess.
+
+## Checklist
+
+Report these as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.
+
+- [ ] Nothing in the audited project changed (`git status` is the same as before, where it is a repository).
+- [ ] The user agreed before any tool was installed.
+- [ ] The reply says which tools ran and which did not.
+- [ ] "Check first" findings were looked at before anything was called dead.
+- [ ] No grade or score was made up.
+- [ ] Nothing was removed or fixed.

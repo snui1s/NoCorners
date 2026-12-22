@@ -40,3 +40,7 @@ Before copying a pattern from existing code, check that the file is not listed i
 - Validate anything an LLM or external system returns before saving it; never persist unchecked output.
 - Settings come from environment variables through one settings class with bounds on values; secrets never appear in code, logs or error bodies.
 - Every request and job carries a correlation id in its logs (request id, document or job id, user id).
+
+## Before you finish
+
+Go through the checklist above when it applies, then the `## Checklist` at the end of each reference file that matches the change (a new endpoint: layers, access-control, errors, security, performance, testing). Fix what fails, and report it in one line as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.

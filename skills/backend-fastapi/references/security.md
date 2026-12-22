@@ -32,3 +32,20 @@ Defaults for any endpoint that takes input from outside. The access-control rule
 - Decide on purpose whether `/docs` and `/openapi.json` are public; a private app usually turns them off in production.
 
 Machine-enforced: ruff `S` (SQL strings, hard-coded secrets, weak hashes, `assert`). Judgement: everything else here; check it in review.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Request bodies reject extra fields and bound every string, list and number.
+- [ ] Body size is capped before parsing.
+- [ ] No SQL is built from strings.
+- [ ] LLM, webhook and vendor output is validated before it is saved.
+- [ ] Uploads are counted while streaming, typed by their first bytes, stored under a server id and scanned.
+- [ ] Passwords use argon2id; only hashes of tokens are stored; secrets compare in constant time.
+- [ ] Cookie sessions need a CSRF token and set `HttpOnly`, `Secure` and `SameSite`.
+- [ ] Login, registration and reset are rate-limited.
+- [ ] CORS lists exact origins.
+- [ ] Logs and error bodies hold no secret, token, document content or stack trace.
+- [ ] New settings are in `.env.example` by name, without values.
+- [ ] Whether `/docs` is public was decided on purpose.

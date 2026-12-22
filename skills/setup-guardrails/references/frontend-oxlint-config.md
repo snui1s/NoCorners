@@ -14,7 +14,7 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     ".agents/**", ".claude/**", ".codex/**", ".cursor/**", ".gemini/**", ".opencode/**", ".windsurf/**",
     "tools/oxlint/**", "tools/guardrails/**"
   ],
-  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
   "jsPlugins": [
     { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
     { "name": "anti-slop-react", "specifier": "./tools/oxlint/anti-slop-react/index.ts" }
@@ -44,6 +44,7 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
     "anti-slop-react/no-unneeded-use-client": "warn",
     "typescript/no-non-null-assertion": "error",
     "react/no-danger": "error",
+    "jsx-a11y/alt-text": ["error", { "img": ["Image"] }],
     "no-restricted-globals": ["error", { "name": "fetch", "message": "Call the backend through the API client module, not fetch." }],
     "no-restricted-properties": [
       "error",
@@ -59,7 +60,7 @@ Pin `@oxlint/plugins` to exactly the same version as `oxlint` so a future upgrad
 }
 ```
 
-`plugins` lists Oxlint's built-in plugins to turn on; it replaces the default set, so keep `typescript`, `unicorn` and `oxc` next to `react` (without `react`, `react/no-danger` does nothing; checked on Oxlint 1.95). `react/no-danger` bans `dangerouslySetInnerHTML`. `no-restricted-globals` makes `fetch` an error everywhere except the API client folder (change `src/lib/api-client/**` to the project's client path) and tests. `no-restricted-properties` closes the same rule for `window.fetch`, `globalThis.fetch` and `self.fetch`, which `no-restricted-globals` does not see (checked on Oxlint 1.95). If the project has more than one config file, change the client path in both overrides. On the Next.js sample it found one `fetch` outside the client (a PDF download) and no `dangerouslySetInnerHTML`.
+`plugins` lists Oxlint's built-in plugins to turn on; it replaces the default set, so keep `typescript`, `unicorn` and `oxc` next to `react` (without `react`, `react/no-danger` does nothing; checked on Oxlint 1.95). `react/no-danger` bans `dangerouslySetInnerHTML`. `jsx-a11y/alt-text` reports an image with no `alt`; the `img` option adds `next/image`'s `Image`, which the rule does not see by itself. A decorative image passes with `alt=""`. Turning on the `jsx-a11y` plugin also turns on its other correctness rules as warnings (for example a heading with no content), so record or update the baseline in an existing project (both checked on Oxlint 1.95). `no-restricted-globals` makes `fetch` an error everywhere except the API client folder (change `src/lib/api-client/**` to the project's client path) and tests. `no-restricted-properties` closes the same rule for `window.fetch`, `globalThis.fetch` and `self.fetch`, which `no-restricted-globals` does not see (checked on Oxlint 1.95). If the project has more than one config file, change the client path in both overrides. On the Next.js sample it found one `fetch` outside the client (a PDF download) and no `dangerouslySetInnerHTML`.
 
 `typescript/no-non-null-assertion` flags `value!`. On the Next.js sample it found 18 uses (6 outside tests), so adopt it with a baseline in an existing project.
 

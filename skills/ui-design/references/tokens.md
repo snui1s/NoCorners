@@ -33,3 +33,17 @@ Components then use `bg-brand`, `text-ink`, `rounded-md`.
 - A scrim or overlay uses a token or `color-mix` of tokens.
 - Buttons come from one shared style module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area). A new variant goes in that module.
 - Tailwind: utilities in the component; no stylesheet rules outside a cascade layer, since they beat utilities.
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] No literal colour, radius, shadow, duration or easing in a component.
+- [ ] Every colour token has a light and a dark value, and contrast was checked in both.
+- [ ] Greys are tinted; text and page are not pure black or white.
+- [ ] Status colours come with an icon or text.
+- [ ] Spacing is on the 4px grid.
+- [ ] A nested radius is computed from the inner token plus the padding.
+- [ ] Scrims and overlays come from a token or `color-mix` of tokens.
+- [ ] Buttons come from the shared style module.
+- [ ] No stylesheet rule sits outside a cascade layer.

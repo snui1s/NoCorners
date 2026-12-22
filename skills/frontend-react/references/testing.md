@@ -50,3 +50,16 @@ for (const path of ["/", "/inbox", "/settings"]) {
 ```
 
 `boundingBox()` measures the element, not a `::after` hit area. Give small controls their size with padding or `min-h-11 min-w-11` so this test can see it.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Elements are found by role and name.
+- [ ] Asserts look at what a person sees, and at focus.
+- [ ] Only the network edge is faked.
+- [ ] Menus and dialogs are tested from the keyboard: Escape, focus return, Tab.
+- [ ] Loading, empty, error and success are covered.
+- [ ] A bug fix has a test that failed first.
+- [ ] Touch targets were measured in a real browser at 360px, or reported as not measured.
+- [ ] Format, types, lint and tests all pass.

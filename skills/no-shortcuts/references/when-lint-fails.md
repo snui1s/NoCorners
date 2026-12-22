@@ -29,3 +29,13 @@ A lint, type or test failure is information about the code. Work through this or
 ## What to tell the user
 
 When you finish, report any check you could not satisfy by fixing code: the rule, the location, and the decision you need from them. Do not bury it.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] The code changed, not the rule.
+- [ ] No ignore list, severity, `strict` option or cast was used to get past it.
+- [ ] No test was deleted or skipped.
+- [ ] Any suppression was approved by the user and has a rule code and a reason.
+- [ ] Every check that still fails is in the reply.
