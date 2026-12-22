@@ -1,7 +1,7 @@
 // Needs an Oxlint toolchain: set OXLINT_DIR to a folder whose node_modules has oxlint and @oxlint/plugins
 // at the same version (see assets/oxlint-react/README.md). Without it the suite fails loudly instead of skipping.
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -116,4 +116,30 @@ test("palette_classes_pass_by_default_and_fail_when_the_option_is_on", () => {
   const code = 'export const A = () => <div className="bg-red-500 text-slate-900" />;\n';
   assert.ok(!has(lint("a.tsx", code), "no-hardcoded-colour-in-classname"));
   assert.ok(has(lint("a.tsx", code, { forbidPalette: true }), "no-hardcoded-colour-in-classname"));
+});
+
+/** Lints with the built-in rules of the config block projects are told to copy, without the plugins that need installing. */
+function lintWithReferenceConfig(code) {
+  assert.ok(toolchain, "OXLINT_DIR must point at a folder containing node_modules/oxlint");
+  const reference = readFileSync(resolve(here, "../references/frontend-oxlint-config.md"), "utf8");
+  const config = JSON.parse(/## Config\s+```json\s+([\s\S]*?)```/.exec(reference)[1]);
+  const builtIn = ([name]) => !name.startsWith("anti-slop");
+  const withoutPlugins = (rules) => Object.fromEntries(Object.entries(rules).filter(builtIn));
+  const work = mkdtempSync(join(toolchain, "run-"));
+  writeFileSync(
+    join(work, "oxlint.json"),
+    JSON.stringify({ plugins: config.plugins, rules: withoutPlugins(config.rules) }),
+  );
+  writeFileSync(join(work, "a.tsx"), code);
+  const bin = join(toolchain, "node_modules", ".bin", process.platform === "win32" ? "oxlint.cmd" : "oxlint");
+  const run = spawnSync(bin, ["-c", "oxlint.json", "--format", "json", "a.tsx"], { cwd: work, encoding: "utf8", shell: true });
+  return JSON.parse(run.stdout).diagnostics.map((d) => d.code ?? "");
+}
+
+test("reference_config_flags_an_image_without_alt_and_allows_a_decorative_one", () => {
+  const next = 'import Image from "next/image";\n';
+  assert.ok(has(lintWithReferenceConfig('export const A = () => <img src="/a.png" />;\n'), "alt-text"));
+  assert.ok(has(lintWithReferenceConfig(`${next}export const A = () => <Image src="/a.png" width={1} height={1} />;\n`), "alt-text"));
+  assert.ok(!has(lintWithReferenceConfig('export const A = () => <img src="/a.png" alt="" />;\n'), "alt-text"));
+  assert.ok(!has(lintWithReferenceConfig(`${next}export const A = () => <Image src="/a.png" alt="Sales doubled" width={1} height={1} />;\n`), "alt-text"));
 });

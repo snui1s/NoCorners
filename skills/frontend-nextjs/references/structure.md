@@ -24,3 +24,13 @@ Route groups in parentheses share a layout without changing the URL, for example
 - A page composes components and a loading skeleton in `Suspense`; it holds no business logic.
 - Provide `not-found` and error UI for the route.
 - Metadata (title, language) is set in the layout; set `lang` correctly.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] Components are server components unless they need state, effects, events or a browser API.
+- [ ] `"use client"` is on the smallest component, not on a page or layout.
+- [ ] No client file imports a server-only module, and props across the boundary are serialisable.
+- [ ] The page composes components and holds no business logic.
+- [ ] The route has its loading, not-found and error UI.

@@ -51,7 +51,7 @@ export const SKILLS: { name: string; summary: string }[] = [
   { name: "backend-fastapi", summary: "How to organise a Python API: clear layers, one place that decides who may do what, one way to report errors." },
   { name: "frontend-react", summary: "How to build React screens: one place that talks to the server, and no secrets in code the browser downloads." },
   { name: "frontend-nextjs", summary: 'Next.js habits: do the work on the server first and keep browser-side code small.' },
-  { name: "ui-design", summary: "92 design rules: colours, spacing, motion, phone screens, Thai text." },
+  { name: "ui-design", summary: "96 design rules: colours, spacing, motion, phone screens, Thai text." },
 ];
 
 const SEP = String.fromCharCode(92);

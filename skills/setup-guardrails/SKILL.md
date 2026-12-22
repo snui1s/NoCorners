@@ -91,3 +91,17 @@ Optional: cloudflare's type-aware rules (`@cloudflare/oxlint-config`) catch floa
 In a monorepo, run each frontend or Python command inside its package with `baseline.mjs --cwd <folder>`, as the Monorepos section of that reference shows.
 
 Complete when Oxlint runs with both plugins registered and any findings in existing code are reported, not suppressed.
+
+## Checklist
+
+Report these as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.
+
+- [ ] The installer exited 0, and its copied and skipped lists match the repository.
+- [ ] No existing setting, hook or rule was removed or lowered.
+- [ ] ruff, mypy, the suppression checkers, Oxlint and `tsc` ran, for the languages the project has.
+- [ ] The structure test ran, and `ROUTE_DEBT` holds only what the user accepted.
+- [ ] A baseline was recorded before the hooks, and the user knows the worst files.
+- [ ] The user saw the merged `.claude/settings.json`.
+- [ ] A bare `# noqa` in a scratch file made the hook exit 2, and removing it made it exit 0.
+- [ ] The CI steps that install dependencies are filled in, or reported as open.
+- [ ] Every step's "Complete when" line holds, or the reply says which does not.

@@ -44,3 +44,17 @@ Each recipe has the same sections: Kind, Folder, Generate, Shape it, Connect, Ru
 1. Write `parts/<name>.md` with the same sections, pointing at skill sections instead of restating rules.
 2. A NoCorners skill must cover the stack, with guardrails support in setup-guardrails; write those first if they are missing.
 3. Add the part to the table above and to `commands/new.md`, then run one end-to-end trial.
+
+## Checklist
+
+Report these as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.
+
+- [ ] The folder was empty, and every tool was there, before anything was generated.
+- [ ] No demo content of the generators is left.
+- [ ] The fixed names and ports in step 6 are used, and each part has its `.env.example`.
+- [ ] Every recipe's Verify section passes.
+- [ ] The full check passes with no baseline and nothing suppressed.
+- [ ] The page showed the health result with the servers running, and they were stopped after.
+- [ ] The user saw `.claude/settings.json` before it was written.
+- [ ] The report lists what a finished app still needs.
+- [ ] Nothing was committed.

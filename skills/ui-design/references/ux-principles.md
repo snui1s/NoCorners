@@ -14,6 +14,7 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 33. **Type Scale & Weights:**
     * The page title (H1 or display) is at least `2x`–`2.5x` the body size.
     * Use at most 3 font weights on a page (for example `400`, `500`, `600`).
+    * Font sizes come from the type scale. Headings of the same level are the same size on every section of the page, and two sizes that differ by only a few pixels (56, 54 and 52) read as a mistake: use one, or make the step clear.
 
 34. **Leading the Eye** *(guideline)*:
     * Reading and data pages follow an F-pattern: content and actions aligned left.
@@ -43,6 +44,7 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
     * Every touch target is at least `44x44px` (rule 28).
     * Put actions used in sequence close together, for example "Next" right below the last field.
     * Keep destructive actions (Delete, Reset) away from the confirm or primary button, and style them differently.
+    * On a phone, the main action of a long screen or a form flow stays within thumb reach: at the bottom of the screen, not only in a top corner. A bar fixed there respects the safe area (rule 89) and never covers the last line of content.
 
 40. **Doherty Threshold (400ms):**
     * Every input gets visible feedback within `400ms`. Show the pressed or pending state on the button at once.
@@ -50,6 +52,7 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 
 41. **Jakob's Law:**
     * Follow the conventions users know: the logo top left and linking home, account and profile top right, search as a field with a magnifier icon, links that look like links.
+    * Show where the user is. The navigation item of the current page looks different by more than colour and carries `aria-current="page"`. A site three or more levels deep also has breadcrumbs, as an ordered list in a `<nav aria-label="Breadcrumb">`.
     * Keep novelty for the hero and brand identity, not for navigation or forms.
 
 ## Part 9: Colour Architecture & Surfaces
@@ -96,3 +99,27 @@ Rules 31–49, continuing the [craft guidelines](craft-guidelines.md). They cove
 
 49. **Front-Load Text:**
     * Put the key words first in headings, labels, list items and error messages. Readers scan the first two or three words of each line ("Password too short", not "The password you entered is too short").
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] **31** At most one primary button per screen, dialog or card.
+- [ ] **32** With the screen blurred, the most important element still stands out.
+- [ ] **33** The title is at least twice the body size; at most 3 weights; same-level headings are one size, with no near-equal sizes.
+- [ ] **34** The layout follows how the page is read: F for reading and data, Z for a product landing page.
+- [ ] **35** Menus and top navigation have 5–7 items at most.
+- [ ] **36** Long forms are split into groups of 3–4 fields; no card inside a card.
+- [ ] **37** Advanced and rare settings are folded away.
+- [ ] **38** The safest common option is preselected; nothing that costs, shares or subscribes is.
+- [ ] **39** Actions used in sequence are close; destructive ones are apart; on a phone the main action is within thumb reach.
+- [ ] **40** Every input shows a response within 400ms.
+- [ ] **41** Logo, account, search and links are where users expect them; the current page is marked with `aria-current="page"`.
+- [ ] **42** The accent colour is only on the main action and focal point.
+- [ ] **43** Status colours mean status only, always with an icon or text.
+- [ ] **44** Layers are separated by surface and a hairline, not by heavy shadow.
+- [ ] **45** Every data or input component has all five states: ideal, empty, loading, edge, error.
+- [ ] **46** Inputs have the right type, validate on blur, and submit stays enabled except while pending.
+- [ ] **47** What can be undone offers Undo; only what cannot be undone asks to confirm.
+- [ ] **48** Buttons name their result; headlines say what the product does.
+- [ ] **49** Key words come first in headings, labels and errors.

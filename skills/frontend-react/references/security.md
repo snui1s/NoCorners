@@ -33,3 +33,16 @@ Everything in the browser bundle is public. Each framework inlines variables wit
 - The browser calls only your own API (see the main rules). Oxlint `no-restricted-globals` makes `fetch` an error outside the API client folder.
 
 Machine-enforced: `react/no-danger`, `fetch` outside the API client, secret names behind a client prefix. Judgement: internal URLs, redirects, route protection.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] No secret, key or internal URL behind a client prefix.
+- [ ] No `dangerouslySetInnerHTML` without a sanitiser on the server.
+- [ ] A URL from user input has its scheme checked before `href` or `src`.
+- [ ] Redirect targets are checked against internal paths.
+- [ ] No token in `localStorage`.
+- [ ] A hidden button is not the only protection; the backend decides.
+- [ ] A 401 clears the session in one place and leads to sign-in.
+- [ ] The browser calls only your own API.

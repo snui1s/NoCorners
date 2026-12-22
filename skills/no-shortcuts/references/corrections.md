@@ -32,3 +32,13 @@ The user can also start this at any time with `/nocorners:codify`.
 - It must not need an exemption on day one. Run it on the existing code; if it reports old violations, record a baseline (see `setup-guardrails`) instead of weakening the rule.
 - Keep the message actionable: say what to do instead, not only what is wrong.
 - Never satisfy a correction by lowering another check.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] The code was fixed first.
+- [ ] The correction has a row in `docs/corrections.md`; a repeat raised Seen on the old row.
+- [ ] A repeat came with a proposed check or design change, and the user was asked.
+- [ ] A new check has a test that failed first, one case it rejects and one it allows.
+- [ ] No other check was loosened.

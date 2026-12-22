@@ -25,24 +25,29 @@ Decide how it looks from tokens and craft rules, not from per-component guesses.
 
 ## Before you finish: verify and fix every item
 
-If an item fails in your code, fix it before you reply. Do not print the checklist; mention only the items you changed or could not fix, and why.
+Go through the core list below for every UI change. Then open the `## Checklist` at the end of each reference file that matches the work, and go through its lines too. Skip files that do not match; every numbered rule is on exactly one of those lists. If an item fails in your code, fix it before you reply.
+
+Do not print the lists. End your reply with one line (one for all skills together, see [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists)) that says what was checked, and name every item you could not check: `Checklists: ui-design core, ux-principles, mobile. 38 pass, 2 fixed (14, 35), 9 not applicable. Not checked: 92 (needs a real phone).` Never count an item as a pass without looking at the code or the screen for it.
+
+### Core list
 
 1. At most one primary button per screen, dialog or card (rule 31).
-2. Hierarchy reads from size, weight and contrast; at most 3 font weights (rules 32, 33).
+2. Hierarchy reads from size, weight and contrast; at most 3 font weights; same-level headings share one size (rules 32, 33).
 3. Data and input components have all five states: ideal, empty, loading skeleton, long-text and missing-image edge, error with a fix (rule 45).
-4. Touch targets 44x44px; destructive actions sit away from confirm (rules 28, 39).
+4. Touch targets 44x44px; destructive actions sit away from confirm; on a phone the main action is within thumb reach (rules 28, 39).
 5. Feedback within 400ms: pressed or pending state at once (rule 40).
 6. Forms: steps or groups of 3–4 fields, validation on blur, submit stays enabled (rules 36, 46).
 7. Reversible actions use Undo; confirm only what cannot be undone (rule 47).
 8. Status colours only for status; accent only for the main action (rules 42, 43).
-9. Grouping by whitespace; no card inside a card; nested radii are concentric (rules 21, 36).
+9. Grouping by whitespace, with a smaller gap inside a group than around it; no card inside a card; nested radii are concentric (rules 18, 21, 36).
 10. Buttons name their result; key words come first (rules 48, 49).
-11. Dynamic numbers use `tabular-nums`; images and embeds reserve their space (rules 27, 30).
+11. Dynamic numbers use `tabular-nums`; images and embeds reserve their space (rules 27, 30). Every image has a useful `alt`, or `alt=""` if decorative; heading levels do not skip ([accessibility](references/accessibility.md)). The current page is marked in the navigation (rule 41).
 12. Fits a 360px screen: large type and gaps grow with `clamp()` or screen variants (rule 20).
 13. Tokens and elevation: no raw colour values. Light mode separates layers with surface contrast and a hairline border; a faint layered shadow only on floating layers (dropdown, dialog, toast), never a default `shadow-lg` on cards. Dark mode lightens higher surfaces (rules 22, 24–26, 44).
 14. New screens and products only: a direction chosen; fonts paired, not Inter or the system font alone; no pure `#000`/`#FFF` text or page; no decorative gradient or glow; no filler decoration or fake window frame; specific copy, with numbers and names real or marked as sample (rules 50–52, 55, 60, 62).
 15. Motion added or changed: reduced motion handled in tiers, not one `animation: none` rule; movement uses `transform` and `opacity` (never `top`, `left`, `width`, `height` or `box-shadow` directly); durations are tokens in the 100–250ms band for a response; exits are shorter than entrances and use `ease-out` (rules 63, 68, 73, 74); it needed to animate at all (rules 77, 78).
 16. Used on a phone: every link and button changes on hover and on `:focus-visible` (rules 93–96), hover rules inside `(hover: hover) and (pointer: fine)`; `dvh` or `svh`, not `100vh`; inputs 16px or larger and zoom never disabled; pressed state on `:active`; fixed edges respect safe areas (rules 85–89).
+17. A public page: the speed targets in the [launch checklist](../frontend-nextjs/references/launch.md) were measured on a production build, or reported as not measured.
 
 ## Craft guidelines (30 rules)
 

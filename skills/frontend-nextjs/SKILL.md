@@ -34,3 +34,7 @@ Before you say it is done, run the [launch checklist](references/launch.md): the
 - A secret behind `NEXT_PUBLIC_`.
 - A response that depends on the user's cookies cached under a shared key.
 - Images without `next/image` sizes, or fonts from a runtime font CDN instead of `next/font`.
+
+## Before you finish
+
+Go through the checklist above when it applies, then the `## Checklist` at the end of each reference file that matches the change (a new page: structure, app-router; a protected page or a secret: security). Fix what fails, and report it in one line as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.

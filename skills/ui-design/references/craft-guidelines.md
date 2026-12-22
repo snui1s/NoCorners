@@ -72,6 +72,7 @@ Reduced motion, performance, timing and state changes continue in [motion](motio
 
 18. **Proximity & Grouping:**
     * Spacing must reflect content relationships. Section headings should always have **more top margin/padding than bottom margin/padding** (`margin-top > margin-bottom`) so they visually belong to the content below them.
+    * The gap inside a group is smaller than the gap around it, at every level: a label sits closer to its input than to the next field, a title closer to its description than to the edge of the card, a caption closer to its picture than to the next paragraph. Equal gaps group nothing.
 
 19. **Button & Input Proportions:**
     * With a `~1.4x` line height, the text height should occupy roughly **50% of the total box height**, paired with wider horizontal padding than vertical padding.
@@ -116,3 +117,38 @@ Reduced motion, performance, timing and state changes continue in [motion](motio
 
 30. **Zero Layout Shift (CLS Prevention):**
     * Always reserve explicit space (`aspect-ratio`, `width`, and `height`) for images, videos, embeds, and custom web fonts so content never jumps while loading.
+
+## Checklist
+
+Check only what this change touched. Mark each line pass, fixed, or not applicable; a line you could not check (it needs a browser or a real phone) is "not checked", never a pass. Report as [SKILL.md](../SKILL.md) says.
+
+- [ ] **1** Entrances start near `scale: 0.97` with `opacity: 0`, never from `scale: 0`.
+- [ ] **2** Buttons scale down slightly while pressed, from the shared button styles.
+- [ ] **3** A rejected input shakes and changes state, with reduced motion handled.
+- [ ] **4** Wizard steps slide in from the direction of navigation.
+- [ ] **5** Accordions animate to `height: auto` without a height measured in script.
+- [ ] **6** Movement uses `transform`, never `top` or `left`.
+- [ ] **7** Switching the theme turns transitions off for that moment.
+- [ ] **8** Only the first tooltip waits; the next ones open at once.
+- [ ] **9** A released drag keeps its speed in a spring.
+- [ ] **10** Pulling past the end of a carousel resists, then springs back.
+- [ ] **11** Headings have a tighter line height than body text; Thai uses the values in thai-text.
+- [ ] **12** Boxes with text have more horizontal than vertical padding.
+- [ ] **13** Text beside text aligns on the baseline; text beside an icon aligns on the centre.
+- [ ] **14** Text is left-aligned unless there is a reason; no centred title over left-aligned text, no long centred paragraph.
+- [ ] **15** Text lines stay under about 75 characters.
+- [ ] **16** Body text is regular weight; bold is kept for what matters.
+- [ ] **17** The gap between two text blocks follows their size.
+- [ ] **18** The gap inside a group is smaller than the gap around it; headings sit closer to what follows than to what came before.
+- [ ] **19** Text fills about half the height of a button or input.
+- [ ] **20** Large type and gaps start from a size that fits 360px and grow.
+- [ ] **21** Nested corners are concentric: outer radius is inner radius plus padding.
+- [ ] **22** Borders are the translucent hairline token, not a solid grey.
+- [ ] **23** Uneven icons (a play triangle) are nudged until they look centred.
+- [ ] **24** Greys carry a slight tint.
+- [ ] **25** Shadows are layered and faint, in light mode, on floating layers only.
+- [ ] **26** In dark mode higher surfaces are lighter and accents less saturated.
+- [ ] **27** Numbers that change use `tabular-nums`.
+- [ ] **28** Every touch target is at least 44x44px, small icons included.
+- [ ] **29** Likes, toggles and saves show at once; loading uses a skeleton shaped like the content.
+- [ ] **30** Images, videos, embeds and fonts reserve their space.

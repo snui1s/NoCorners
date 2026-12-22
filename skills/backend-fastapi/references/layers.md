@@ -38,3 +38,14 @@ The route is three things: validate (`FolderPatch`), authenticate (`current_user
 - No `select(...)` in a route. The structure test flags query builders and session calls in any route module, whatever the file is called.
 - Reuse a helper from the feature's package before writing a new one; a second copy of the same query is a bug waiting to diverge.
 - Machine-enforced: route modules do not build or run queries. Judgement: what counts as business logic.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] The route body is one call to a service function.
+- [ ] No query or session call in a route module.
+- [ ] `service.py` imports no FastAPI request or response types.
+- [ ] No lower layer imports a higher one.
+- [ ] Only `integrations/<vendor>/` talks to a vendor.
+- [ ] No second copy of a helper or query that already exists.

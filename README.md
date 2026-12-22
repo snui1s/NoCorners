@@ -57,6 +57,8 @@ A skill is only text for Claude to read. It loads when its `description` matches
 
 A rule a machine can check should not live only in a skill.
 
+Every skill has a checklist, and so does every reference file that holds rules. Claude goes through the lists that match the change and adds one line to its reply: how many lines passed, what it fixed and what it could not check. That is Claude checking its own work, so read the line as a report, not as proof; what the tools check is proof. `scripts/checklists.test.mjs` fails when a skill or a rule file has no list, or a numbered `ui-design` rule is on none.
+
 ## The nine skills
 
 They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SKILL.md` that routes to details in `references/`.
@@ -238,7 +240,7 @@ Ignored on purpose: `B008` (FastAPI puts `Depends()` in defaults), `RUF001-003` 
 | `require-readable-spacing` | Requires readable blank lines between statement groups |
 | `require-safety-comment-for-type-assertion` | Every type assertion except `as const` needs a `SAFETY:` comment |
 
-Also enabled, from Oxlint's built-in rules: `typescript/no-non-null-assertion` (`value!`), `react/no-danger` (`dangerouslySetInnerHTML`), and `no-restricted-globals` with `no-restricted-properties` for `fetch`, `window.fetch`, `globalThis.fetch` and `self.fetch` outside the API client folder. The first and the last are off in test files.
+Also enabled, from Oxlint's built-in rules: `typescript/no-non-null-assertion` (`value!`), `react/no-danger` (`dangerouslySetInnerHTML`), `jsx-a11y/alt-text` (an `img` or `next/image` with no `alt`), and `no-restricted-globals` with `no-restricted-properties` for `fetch`, `window.fetch`, `globalThis.fetch` and `self.fetch` outside the API client folder. `typescript/no-non-null-assertion` and the `fetch` rules are off in test files.
 
 Effect rules (enabled only when the project uses `effect`, or on request): `no-manual-effect-error-tag`, `no-manual-tag-comparison`, `no-manual-tagged-construction`, `no-service-constructor-imports`, `prefer-effect-match`.
 
@@ -368,7 +370,9 @@ Details in `references/`: [tokens](skills/ui-design/references/tokens.md), [resp
 
 - **Tokens:** defined in one place and exposed to Tailwind. Every colour has a light and a dark value. Neutral greys carry a slight tint (no pure `#808080`), and text and the page background are not pure `#000` or `#FFF`. Status colours pass contrast and come with an icon or text. Spacing follows a 4px grid. Easing and durations are tokens too, including the values the craft guidelines give (a hairline border is `--border-subtle`, not a typed `rgba(...)`); a nested container's radius is the inner token plus the padding. Need a new colour? Add the token first; do not tint a component locally. Buttons come from one module (regular 44px tall; small and icon buttons may look smaller but keep a 44x44px hit area).
 - **Responsive:** name the screen variants once (phone, tablet, wide) plus `touch:` for coarse pointers. Inputs are at least 16px on touch screens so iOS does not zoom. No fixed widths that overflow 360px. Large headings and gaps start at phone size and grow with `clamp()` or screen variants. Tables become cards or scroll inside their own box. Reserve space to avoid layout shift. Dialogs fit the viewport.
-- **Accessibility:** use the right element first and add `role` or `aria-*` only when needed. Icon-only buttons have an `aria-label`, and toggles use `aria-pressed`. Use native `<dialog>` with `showModal()`. Errors use `role="alert"` and passive status uses `role="status"`. Turn off animation under `prefers-reduced-motion`.
+- **Accessibility:** use the right element first and add `role` or `aria-*` only when needed. Every image has an `alt` that says what it tells the reader (`alt=""` if decorative), and heading levels do not skip. Icon-only buttons have an `aria-label`, and toggles use `aria-pressed`. Use native `<dialog>` with `showModal()`. Errors use `role="alert"` and passive status uses `role="status"`. Turn off animation under `prefers-reduced-motion`.
+
+**Checklists:** `SKILL.md` has a core list for every UI change, and each file in `references/` ends with its own, so every one of the 96 rules is on a list.
 
 ### The 30 craft rules ([craft-guidelines.md](skills/ui-design/references/craft-guidelines.md))
 

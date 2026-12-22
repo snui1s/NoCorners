@@ -35,3 +35,7 @@ Before copying a pattern from existing code, check that the file is not listed i
 - State copied from props into `useState` and kept in sync by an effect; derive it instead.
 - A secret, key or internal URL behind a client prefix such as `VITE_` or `NEXT_PUBLIC_`.
 - Business rules duplicated from the backend. The UI may hide an action, but the backend is the authority.
+
+## Before you finish
+
+Go through the checklist above when it applies, then the `## Checklist` at the end of each reference file that matches the change (a new screen: components, data-and-state, testing; anything with input, auth or a URL: security). Fix what fails, and report it in one line as [scope-and-done](../no-shortcuts/references/scope-and-done.md#report-the-checklists) says.

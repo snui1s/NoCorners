@@ -23,3 +23,15 @@ src/
 - Every screen that loads data has loading, empty and error states, and a not-found state for a missing resource.
 - Set the document title and `lang` in one place (the root layout or the HTML template), not per component.
 - Heavy client-only libraries (PDF viewers, editors, charts) load with a dynamic `import()` inside the component that needs them, so other screens do not pay for them.
+
+## Checklist
+
+Check the lines this change touches, and report them as [scope-and-done](../../no-shortcuts/references/scope-and-done.md#report-the-checklists) says. A line you could not check is "not checked", never a pass.
+
+- [ ] One component per file; file, component and test share the name.
+- [ ] Props are a named type; no long list of boolean props.
+- [ ] The screen composes components and holds no business logic.
+- [ ] Loading, empty, error and not-found states exist.
+- [ ] Helpers sit beside the component or in `lib/`, with tests.
+- [ ] The document title and `lang` are set in one place.
+- [ ] Heavy client-only libraries load with a dynamic `import()`.
