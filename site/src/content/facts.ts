@@ -36,6 +36,7 @@ export const LAUNCH_FILES_MISSED = { withoutChecks: "6 of 6", withChecks: "0 of 
 export const INSTALL = {
   marketplace: "/plugin marketplace add snui1s/NoCorners",
   plugin: "/plugin install nocorners@nocorners",
+  setup: "/nocorners:setup",
   newProject: "/nocorners:new nextjs fastapi",
   skills: "npx skills add snui1s/NoCorners",
   zip: "https://github.com/snui1s/NoCorners/archive/refs/heads/main.zip",

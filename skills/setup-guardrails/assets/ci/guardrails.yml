@@ -31,4 +31,4 @@ jobs:
       # Add the steps that install your dependencies here (for example setup-python and pip install -e ".[dev]",
       # and npm ci in the web package), so the commands in .claude/guardrails.json can run.
       - name: Full check
-        run: node .claude/hooks/guardrails/run-checks.mjs --full
+        run: node .claude/hooks/guardrails/check.mjs

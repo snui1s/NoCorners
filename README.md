@@ -23,14 +23,44 @@ In 72 scored runs, Claude did the task without a shortcut in 67% of runs on a ba
 
 This document lists every rule, so anyone who installs it can see what it puts into their project. Want to add one? See [Contributing](#contributing).
 
-## Install
+## Start here
 
-As a Claude Code plugin:
+**1. Install the plugin**, in Claude Code. This adds the rules, which are advice:
 
 ```
 /plugin marketplace add snui1s/NoCorners
 /plugin install nocorners@nocorners
 ```
+
+**2. Turn on the checks**, in your project. Without this step nothing is blocked:
+
+```
+/nocorners:setup
+```
+
+No project yet? In an empty folder, `/nocorners:new nextjs fastapi` makes one with the checks already on.
+
+**3. Watch it block.** Save this shortcut as `try-me.ts` in your frontend:
+
+```ts
+export const total = 1 as any;
+```
+
+Then run the checks yourself, in a terminal at the root of the project:
+
+```
+node .claude/hooks/guardrails/check.mjs
+```
+
+It exits with an error, and the output includes:
+
+```
+try-me.ts:1: `as any` is not allowed; narrow or decode the value
+```
+
+Delete `try-me.ts` after. Claude gets the same message when it tries this, right after the edit, and cannot finish until it is fixed.
+
+## Other ways to install
 
 With another coding agent (Codex, Cursor and many others), through the [`skills`](https://github.com/vercel-labs/skills) installer (Node.js 22.20 or later):
 
@@ -38,13 +68,13 @@ With another coding agent (Codex, Cursor and many others), through the [`skills`
 npx skills add snui1s/NoCorners
 ```
 
-This installs the nine skills only. The hooks and automatic checks are Claude Code features, so another agent gets the rules as advice, without the checks that block a shortcut. The results below were measured with Claude. `npx skills add snui1s/NoCorners --list` was run and found the first seven skills (`audit-code` and `cut-code` came later and were not listed again); installing into a particular agent was not tested.
+This installs the nine skills as advice. The hooks that check after every edit are a Claude Code feature, but the checkers are plain scripts: ask your agent to use the `setup-guardrails` skill, and it puts the same checks in a git pre-commit hook and in CI ([how](#checks-without-claude-code)). They run at commit time, not after each edit. The results below were measured with Claude and its hooks. Installing for Codex was tried with skills 1.10.1: all nine skills arrive, and the guardrails installer runs from there. No agent other than Claude Code was then given a task.
 
 Or without the plugin system: clone the repository and copy the folders in `skills/` into `.claude/skills/` of your project, or into `~/.claude/skills/` to use them in every project.
 
 Requirements for the checks: Node.js 22 or later (the hooks and checkers are Node scripts) and, for the Python checks, the project's own Python with ruff and mypy.
 
-The skills only advise. To put the checks into a project, run `/nocorners:setup` there (or ask Claude to use the `setup-guardrails` skill); it installs the lint, type, hook and CI pieces described below. To start a new project that follows the rules from the first line, run `/nocorners:new nextjs fastapi` (or any of `nextjs`, `react`, `fastapi`) in an empty folder; see [quickstart](#7-quickstart).
+`/nocorners:setup` installs the lint, type, hook and CI pieces described below. `/nocorners:new` takes any of `nextjs`, `react` and `fastapi`; see [quickstart](#7-quickstart).
 
 ## Core idea: skills advise, tools enforce
 
@@ -61,7 +91,7 @@ Every skill has a checklist, and so does every reference file that holds rules. 
 
 ## The nine skills
 
-They live in `skills/` (a Claude Code plugin; see Install). Each has a short `SKILL.md` that routes to details in `references/`.
+They live in `skills/` (a Claude Code plugin; see [Start here](#start-here)). Each has a short `SKILL.md` that routes to details in `references/`.
 
 | Skill | Loads when |
 |---|---|
@@ -267,15 +297,26 @@ A ratchet, used by default in `guardrails.json`. `init` records the count per ch
 - **`PostToolUse`** (after `Edit`, `Write`, `MultiEdit`, `NotebookEdit` or `Bash`): checks the edited file with the commands set per extension in `.claude/guardrails.json`. On failure it blocks (exit 2) and returns the message to Claude to fix. After a `Bash` command it checks the files that changed since the previous run, so `sed -i` cannot bypass it. That record is kept per Claude Code session in `.claude/.guardrails-state/` and written atomically.
 - **`SessionStart` and `UserPromptSubmit`** (`corrections-context.mjs`, and `run-checks.mjs --turn`, which ends the last block's hold on files outside the task): carry corrections across sessions; see [Corrections become checks](#corrections-become-checks).
 - **`PostToolUse` on `Read`** (`debt-notice.mjs`): when Claude opens a file listed in the baseline, it adds one line to Claude's context with the file's count of old violations, its top three rules, and a reminder not to copy its patterns. Once per file per session. Code is what agents copy most, so the warning arrives where the copying starts.
-- **`Stop`**: runs `fullCheck` before Claude may stop, and blocks if it fails. In the default `guardrails.json` every checker runs through `baseline.mjs`, so only new violations block.
+- **`Stop`**: runs every check in `fullCheck` before Claude may stop, and blocks if any fails, with all the failures in one message. In the default `guardrails.json` every checker runs through `baseline.mjs`, so only new violations block.
 - Loop guard: the stop hook blocks at most 3 times in a row per session, then reports without blocking and tells Claude to say what is left. The count starts again on a new user turn or when the check passes. (Claude Code also stops any stop hook after 8 continuations in a row.)
-- Check output is cut to the first 20 lines, with a count of the rest, so a long report does not flood Claude's context.
+- Check output is cut to the first 20 lines per check (fewer when more than three fail), with a count of the rest, so a long report does not flood Claude's context.
 - Block statistics: every block is appended to `.claude/.guardrails-state/stats.jsonl` (session, hook, rules). `node .claude/hooks/guardrails/stats.mjs` prints each rule's blocks, sessions and worst single session. A rule Claude hits many times in one session is looping: its message or its skill text needs work. Recording never breaks a check.
 - If a tool is missing (no `.venv` or `node_modules`), it says what to install instead of hanging.
-- If `guardrails.json` is missing, it says what to create.
+- If `guardrails.json` is missing, it says what to create. If it cannot be read, or the hook itself crashes, it blocks: Claude Code ignores a hook that ends with any code but 0 or 2, so a crash would otherwise let Claude finish unchecked. A crash blocks a stop once, then Claude reports that the work is unchecked. `protect.mjs` asks the user when it crashes. Not covered: a hook file that is missing or cannot load, and a full check longer than the time Claude Code gives a hook. CI is the check behind both.
 - Commands run through the platform shell (cmd.exe on Windows), so write them to work there. Python scripts run through `python.mjs`, which uses `$PYTHON` or the first of `python3`, `python` and `py -3` that really runs, so the Windows Store alias for `python` is skipped. The example commands use bare `ruff` and `mypy`, which may resolve to a global install: use the project's own (`uv run ruff ...`, or the `.venv` paths) and confirm one command by hand.
 - **CI** (`.github/workflows/guardrails.yml`): a pull request that changes guardrail files fails unless it has the `guardrails-change` label, and the workflow runs the full check. The baseline may go down without the label, because fixing debt lowers it; a higher count or a new entry needs the label. Skipping a local hook does not skip the check. `CODEOWNERS.example` is a starting point for owner review.
 - The shell scan in `PreToolUse` is a heuristic: it looks for common writes (redirection, `sed -i`, `perl -pi`, `cp`, `mv`, `python -c`, `node -e` and so on) next to a protected path, and asks for every `git apply`, since a patch does not name its files. The git and pull request scan splits the command at `;`, `&&`, `|` and newlines outside quotes and reads the program at the start of each part, so `echo "git push"` passes and `cd api && git commit` and `bash -c "git push"` ask; a script that runs git itself is not seen. It can be fooled, and `ask` depends on the permission prompt; CI is the check that cannot be skipped.
+
+### Checks without Claude Code
+
+`check.mjs`, next to the hooks, runs the same full check from a terminal, a git hook, CI or another agent:
+
+```
+node .claude/hooks/guardrails/check.mjs                      # exit 1 when a check fails
+node .claude/hooks/guardrails/check.mjs --install-git-hook   # run it before every commit
+```
+
+It follows `core.hooksPath` and leaves an existing `pre-commit` alone. `git commit --no-verify` skips the git hook, so the CI job stays the gate that cannot be skipped.
 
 ---
 
@@ -519,6 +560,7 @@ A correction that is only remembered gets made again by the next session, which 
 - **Every new session sees the log.** A `SessionStart` hook puts the newest 12 `watch` and `open` rows into Claude's context.
 - **A repeat is noticed.** A `UserPromptSubmit` hook spots reproaches such as "I told you", "you did it again" or "บอกแล้ว" (not a plain "again") and points Claude at the log.
 - **A repeat becomes a check.** Claude raises the row's Seen count and proposes the strongest fix: design it out, then a check (lint rule, structure test, checker pattern), and prose only when a machine cannot check it. It writes the failing test first, asks before adding it, and marks the row `enforced`.
+- **It cannot be left open.** The `Stop` hook blocks once a turn while a row seen twice or more has neither a check nor a recorded decision that no machine can check it, and asks for the row when a repeat was noticed but not logged. It cannot tell whether a row says the truth, and it misses a correction phrased in a way the hook does not know.
 - **`/nocorners:codify`** starts the same process by hand, at the first sign of a mistake.
 
 Details: [corrections.md](skills/no-shortcuts/references/corrections.md).

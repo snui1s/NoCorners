@@ -2,7 +2,7 @@
 
 Every time a person corrects Claude (or a reviewer repeats a comment), the fix is not "remember it next time". It becomes a deterministic check or a better design. This file records which one, so the rules that still rely on memory stay visible.
 
-Log a correction the **first** time it happens, with status `watch`. A later session cannot remember the first time; this file can. The `SessionStart` hook shows every `watch` and `open` row to each new session, and when the same correction comes back, raise **Seen** and turn it into a check.
+Log a correction the **first** time it happens, with status `watch`. A later session cannot remember the first time; this file can. The `SessionStart` hook shows every `watch` and `open` row to each new session, and when the same correction comes back, raise **Seen** and turn it into a check. From the second time on, the `Stop` hook blocks until the row is `enforced`, or `open` with mechanism `prose` and a place in **Where**: a person decided that no machine can check it.
 
 Order of preference, strongest first:
 

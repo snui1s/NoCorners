@@ -69,10 +69,10 @@ function addGuardrails(dir) {
   cpSync(join(HOOKS, "settings.example.json"), join(dir, ".claude/settings.json"));
   const full = Object.entries(CHECKS).map(([tool, [cwd, command]]) => `${BASELINE} check --tool ${tool} --cwd ${cwd} -- ${command}`);
   const fast = (tool, cwd, command) => `${BASELINE} check --tool ${tool} --cwd ${cwd} --paths {files} -- ${command}`;
-  const python = `${fast("ruff", "api", "ruff check {files} --output-format concise --no-cache")} && ${fast("py-suppressions", "api", "python tools/guardrails/python/check_suppressions.py {files}")}`;
-  const typescript = `${fast("oxlint", ".", "oxlint --format unix {files}")} && ${fast("ts-suppressions", ".", `node ${TS_TOOLS}/check-suppressions.mjs {files}`)}`;
+  const python = [fast("ruff", "api", "ruff check {files} --output-format concise --no-cache"), fast("py-suppressions", "api", "python tools/guardrails/python/check_suppressions.py {files}")];
+  const typescript = [fast("oxlint", ".", "oxlint --format unix {files}"), fast("ts-suppressions", ".", `node ${TS_TOOLS}/check-suppressions.mjs {files}`)];
   const css = fast("css-colours", ".", `node ${TS_TOOLS}/check-css-colours.mjs {files}`);
-  const config = { fullCheck: [...full, "cd api && pytest -q -p no:cacheprovider tests/test_structure.py"].join(" && "), fast: { py: python, ts: typescript, tsx: typescript, css } };
+  const config = { fullCheck: [...full, "cd api && pytest -q --tb=short -p no:cacheprovider tests/test_structure.py"], fast: { py: python, ts: typescript, tsx: typescript, css } };
   writeFileSync(join(dir, ".claude/guardrails.json"), `${JSON.stringify(config, null, 2)}\n`);
   writeFileSync(join(dir, "web/.oxlintrc.json"), `${JSON.stringify(OXLINT_CONFIG, null, 2)}\n`);
   // The admin app uses the same rules; its plugins live in the web app's tool folder.

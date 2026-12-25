@@ -63,7 +63,7 @@ Skills are read by Claude, so they follow a few hard limits. `node scripts/valid
 Run what the CI runs, on Linux or Windows:
 
 ```
-node skills/setup-guardrails/assets/hooks/run-checks.mjs --full
+node skills/setup-guardrails/assets/hooks/check.mjs
 node --test scripts/*.test.mjs skills/setup-guardrails/scripts/*.test.mjs
 python -m pytest -q skills/setup-guardrails/assets/python/test_check_suppressions.py skills/setup-guardrails/assets/python/test_structure_template.py
 node evals/setup.mjs

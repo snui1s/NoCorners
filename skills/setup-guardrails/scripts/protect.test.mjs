@@ -219,3 +219,12 @@ test("a_shell_command_that_rewrites_a_failing_untouched_file_asks", () => {
   assert.equal(decide({ root, stdin: asSession("sed -i '' 's/1/2/' app/billing.py") }).decision, "ask");
   assert.equal(decide({ root, stdin: asSession("cat app/billing.py") }).decision, "allow");
 });
+
+test("a_crash_while_deciding_asks_the_user_instead_of_allowing", () => {
+  const root = project({});
+  // Reading a folder as a file throws.
+  mkdirSync(join(root, "pyproject.toml"));
+  const result = decide({ root, stdin: JSON.stringify({ tool_name: "Write", tool_input: { file_path: join(root, "pyproject.toml"), content: "x" } }) });
+  assert.equal(result.decision, "ask");
+  assert.match(result.reason, /could not/);
+});

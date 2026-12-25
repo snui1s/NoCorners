@@ -27,6 +27,8 @@ Fix the code. Then add a row to `docs/corrections.md` (template in `setup-guardr
 
 The user can also start this at any time with `/nocorners:codify`.
 
+Where the hooks are installed, the `Stop` hook reads the log: a row seen twice or more blocks once a turn until its status is `enforced`, or `open` with mechanism `prose` and the file that holds the rule. Choosing prose is the user's decision, so ask; never change the row only to get past the block.
+
 ## Rules for the new check
 
 - It must not need an exemption on day one. Run it on the existing code; if it reports old violations, record a baseline (see `setup-guardrails`) instead of weakening the rule.
