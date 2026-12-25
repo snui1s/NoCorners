@@ -18,17 +18,22 @@ export function Install() {
         Install it.
       </h2>
       <p className="mt-2 max-w-[34em] text-sm text-ink-2">
-        Claude Code: the rules and the automatic checks.
+        First, add the rules to Claude Code. On their own they are advice.
       </p>
       <Command text={INSTALL.marketplace} />
       <Command text={INSTALL.plugin} />
       <p className="mt-6 max-w-[34em] text-sm text-ink-2">
-        To start a new project in an empty folder, with the rules and checks in place from the first line. Use any of
-        nextjs, react and fastapi.
+        Then turn on the automatic checks in your project. This is the step that blocks shortcuts.
+      </p>
+      <Command text={INSTALL.setup} />
+      <p className="mt-6 max-w-[34em] text-sm text-ink-2">
+        No project yet? In an empty folder, this makes one with the checks already on. Use any of nextjs, react and
+        fastapi.
       </p>
       <Command text={INSTALL.newProject} />
       <p className="mt-6 max-w-[34em] text-sm text-ink-2">
-        Other AI agents: the rules only, without the automatic checks. Needs Node 22.20 or newer.
+        Other AI agents: this adds the rules. Then ask the agent to use setup-guardrails, and the same checks run before
+        each commit instead of after each edit. Needs Node 22.20 or newer.
       </p>
       <Command text={INSTALL.skills} />
       <a

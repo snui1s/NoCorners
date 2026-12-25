@@ -160,8 +160,16 @@ function outOfScope(files) {
   return `The last full check failed in ${files}, which was not edited earlier in this session. Claude edits it only if its own change broke it or the user asked for it; old problems elsewhere are reported, not fixed on the side. Confirm that the user wants it changed.`;
 }
 
+/** A crash would let the call through unasked (Claude Code ignores a hook that exits with 1), so it asks the user instead. */
 export function decide({ root, stdin }) {
-  const payload = parse(stdin);
+  try {
+    return judge(root, parse(stdin));
+  } catch (error) {
+    return ask(`The guardrails could not tell whether this is allowed (${error.message}). Confirm it yourself.`);
+  }
+}
+
+function judge(root, payload) {
   const tool = payload.tool_name;
   const input = payload.tool_input ?? {};
   const extra = configuredExtras(root);

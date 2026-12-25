@@ -65,12 +65,13 @@ describe("Page", () => {
     expect(within(list).getAllByRole("link")).toHaveLength(9);
   });
 
-  it("offers the install commands and the new-project command, each copy button named for its command", () => {
+  it("offers the install, setup and new-project commands, each copy button named for its command", () => {
     render(<Page />);
     const names = screen.getAllByRole("button", { name: /^Copy / }).map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual([
       "Copy /plugin marketplace add snui1s/NoCorners",
       "Copy /plugin install nocorners@nocorners",
+      "Copy /nocorners:setup",
       "Copy /nocorners:new nextjs fastapi",
       "Copy npx skills add snui1s/NoCorners",
     ]);
@@ -78,7 +79,7 @@ describe("Page", () => {
 
   it("says the new-project command is for an empty folder", () => {
     const { container } = render(<Page />);
-    expect(container.textContent).toContain("To start a new project in an empty folder");
+    expect(container.textContent).toContain("In an empty folder, this makes one");
   });
 
   it("links to the release notes from the footer", () => {
@@ -86,9 +87,10 @@ describe("Page", () => {
     expect(screen.getByRole("link", { name: "Release notes" })).toHaveAttribute("href", "/changelog");
   });
 
-  it("says plainly that other agents get the rules without the checks", () => {
+  it("says that the rules alone do not block, and when other agents are checked", () => {
     const { container } = render(<Page />);
-    expect(container.textContent).toContain("the rules only, without the automatic checks");
+    expect(container.textContent).toContain("On their own they are advice");
+    expect(container.textContent).toContain("before each commit instead of after each edit");
   });
 });
 

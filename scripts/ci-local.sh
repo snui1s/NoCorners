@@ -51,7 +51,7 @@ pytest_run() {
 
 step "Validate the skills" node scripts/validate-skills.mjs
 step "Install the website's packages" install_site "${1:-}"
-step "Guardrails on this repository" node skills/setup-guardrails/assets/hooks/run-checks.mjs --full
+step "Guardrails on this repository" node skills/setup-guardrails/assets/hooks/check.mjs
 step "Install the Oxlint toolchain" install_oxlint
 OXLINT_DIR="$(oxlint_dir)"
 export OXLINT_DIR

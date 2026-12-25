@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { outsideTheTask, runChecks } from "../assets/hooks/run-checks.mjs";
 
@@ -296,4 +297,100 @@ test("a_fast_entry_can_send_each_folder_its_own_files", () => {
   assert.equal(admin.code, 2);
   assert.match(admin.message, /admin:page\.tsx/);
   assert.equal(runChecks({ mode: "fast", root, stdin: edit("other/x.tsx") }).code, 0);
+});
+
+const failing = (line) => `node -e "console.log('${line}'); process.exit(1)"`;
+const leaves = (file) => `node -e "require('fs').writeFileSync('${file}', '')"`;
+
+test("a_list_of_checks_runs_to_the_end_and_one_block_names_every_failure", () => {
+  const root = project({ fullCheck: [failing("a.py:1:1: E501 first"), leaves("ran"), failing("b.ts:2:1: E502 second")] });
+  const result = runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.equal(result.code, 2);
+  assert.match(result.message, /2 checks failed/);
+  assert.match(result.message, /E501 first/);
+  assert.match(result.message, /E502 second/);
+  assert.ok(existsSync(join(root, "ran")));
+  assert.deepEqual(events(root).map((event) => event.rules), [["E501", "E502"]]);
+});
+
+test("many_failing_checks_share_the_space_so_each_is_seen", () => {
+  const noisy = (name) => `node -e "for (let i = 1; i <= 50; i++) console.log('${name}.py:' + i + ':1: S101 x'); process.exit(1)"`;
+  const root = project({ fullCheck: ["a", "b", "c", "d", "e", "f"].map(noisy) });
+  const { message } = runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.match(message, /f\.py:10:1/);
+  assert.doesNotMatch(message, /f\.py:11:1/);
+  assert.match(message, /40 more lines/);
+});
+
+test("fast_checks_in_a_list_and_for_other_extensions_all_run", () => {
+  const root = gitProject({ fast: { py: [failing("a.py:1:1: E1 x"), failing("a.py:2:1: E2 x")], ts: failing("b.ts:1:1: E3 x") } });
+  writeFileSync(join(root, "a.py"), "");
+  writeFileSync(join(root, "b.ts"), "");
+  const result = runChecks({ mode: "fast", root, stdin: JSON.stringify({ session_id: "s", tool_name: "Bash", tool_input: { command: "x" } }) });
+  for (const rule of [/E1/, /E2/, /E3/]) assert.match(result.message, rule);
+});
+
+test("a_folder_map_may_hold_lists_too", () => {
+  const root = project({ fast: { ts: { web: [failing("one"), failing("two")], admin: failing("three") } } });
+  const { message } = runChecks({ mode: "fast", root, stdin: JSON.stringify({ tool_input: { file_path: join(root, "web/a.ts") } }) });
+  assert.match(message, /one/);
+  assert.match(message, /two/);
+  assert.doesNotMatch(message, /three/);
+});
+
+test("the_checks_get_this_project_even_when_the_environment_names_another", () => {
+  const before = process.env.CLAUDE_PROJECT_DIR;
+  process.env.CLAUDE_PROJECT_DIR = tmpdir();
+  try {
+    const root = project({ fullCheck: ["node -e \"process.exit(process.env.CLAUDE_PROJECT_DIR === process.cwd() ? 0 : 1)\""] });
+    assert.equal(runChecks({ mode: "full", root: realpathSync.native(root), stdin: "" }).code, 0);
+  } finally {
+    if (before === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+    else process.env.CLAUDE_PROJECT_DIR = before;
+  }
+});
+
+function withLog(row, config = {}) {
+  const root = project(config);
+  mkdirSync(join(root, "docs"));
+  writeFileSync(join(root, "docs/corrections.md"), `| Date | Correction | Seen | Mechanism | Where | Status |\n|---|---|---|---|---|---|\n${row}\n`);
+  return root;
+}
+
+test("a_repeated_correction_with_no_check_blocks_once_a_turn_so_claude_can_ask", () => {
+  const root = withLog("| 2026-12-01 | Raw SQL in app/routes.py | 2 | none | - | watch |");
+  const first = runChecks({ mode: "full", root, stdin: stopIn("s", false) });
+  assert.equal(first.code, 2);
+  assert.match(first.message, /Raw SQL/);
+  assert.doesNotMatch(first.message, /not edited in this session/);
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", true) }).code, 0);
+  assert.equal(runChecks({ mode: "full", root, stdin: stopIn("s", false) }).code, 2);
+});
+
+const hook = fileURLToPath(new URL("../assets/hooks/run-checks.mjs", import.meta.url));
+const runHook = (root, mode, input) => spawnSync(process.execPath, [hook, mode], { input, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+
+// Claude Code reads any exit code but 0 and 2 as a broken hook and lets Claude carry on.
+test("a_config_that_cannot_be_read_blocks_instead_of_letting_claude_finish", () => {
+  const root = project({});
+  writeFileSync(join(root, ".claude/guardrails.json"), '{"fullCheck": [');
+  for (const mode of ["--full", "--fast"]) {
+    const result = runHook(root, mode, stopIn("s", false));
+    assert.equal(result.status, 2, mode);
+    assert.match(result.stderr, /guardrails\.json/);
+  }
+  for (const expected of [2, 2, 0]) assert.equal(runHook(root, "--full", stopIn("s", true)).status, expected);
+});
+
+test("a_crash_blocks_once_a_turn_and_never_holds_back_the_users_message", () => {
+  const root = project({ fullCheck: [], fast: {} });
+  // A file where the state folder belongs: nothing can be written there.
+  writeFileSync(join(root, ".claude/.guardrails-state"), "");
+  const first = runHook(root, "--full", stopIn("s", false));
+  assert.equal(first.status, 2);
+  assert.match(first.stderr, /did not run/);
+  const second = runHook(root, "--full", stopIn("s", true));
+  assert.equal(second.status, 0);
+  assert.match(second.stderr, /Tell the user/);
+  assert.equal(runHook(root, "--turn", stopIn("s", false)).status, 0);
 });
